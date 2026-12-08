@@ -1224,6 +1224,10 @@ class ChannelProcessingMixin:
             >>> loudness_diffuse = signal.loudness_zwtv(field_type="diffuse")
 
         Notes:
+            - A channel that contains NaN does not give NaN here: MoSQITo
+              returns finite values for it (for example 0 sone in the affected steps), so the result
+              looks valid. Check the input first, for example with
+              ``np.isnan(frame.data).any()``.
             - The output contains time-varying loudness values in sones
             - Typical loudness: 1 sone ≈ 40 phon (loudness level)
             - The time resolution is approximately 2ms (determined by the algorithm)
@@ -1293,6 +1297,10 @@ class ChannelProcessingMixin:
             >>> print(f"Diffuse field: {loudness_diffuse[0]:.2f} sones")
 
         Notes:
+            - A channel that contains NaN does not give NaN here: MoSQITo
+              returns finite values for it (for example 0 sone), so the result
+              looks valid. Check the input first, for example with
+              ``np.isnan(frame.data).any()``.
             - Returns a 1D array with one loudness value per channel
             - Typical loudness: 1 sone ≈ 40 phon (loudness level)
             - For multi-channel signals, loudness is calculated independently
@@ -1355,6 +1363,10 @@ class ChannelProcessingMixin:
             >>> print(f"Roughness reduction: {improvement:.2f} asper")
 
         Notes:
+            - A channel that contains NaN does not give NaN here: MoSQITo
+              returns finite values for it (for example 0 asper), so the result
+              looks valid. Check the input first, for example with
+              ``np.isnan(frame.data).any()``.
             - Returns a ChannelFrame with time-varying roughness values
             - Typical roughness values: 0-2 asper for most sounds
             - Higher values indicate rougher, harsher sounds
@@ -1444,6 +1456,10 @@ class ChannelProcessingMixin:
             >>> # This should match signal.roughness_dw(overlap=0.5).data
 
         Notes:
+            - A channel that contains NaN does not give NaN here: MoSQITo
+              returns finite values for it (for example 0 asper), so the result
+              looks valid. Check the input first, for example with
+              ``np.isnan(frame.data).any()``.
             - Returns a RoughnessFrame (not ChannelFrame)
             - Contains 47 Bark bands from 0.5 to 23.5 Bark
             - Each Bark band corresponds to a critical band of hearing
@@ -1595,6 +1611,10 @@ class ChannelProcessingMixin:
             >>> print(f"Mean sharpness: {sharpness.data.mean():.2f} acum")
 
         Notes:
+            - A channel that contains NaN does not give NaN here: MoSQITo
+              returns finite values for it (for example a shifted acum value), so the result
+              looks valid. Check the input first, for example with
+              ``np.isnan(frame.data).any()``.
             - Sharpness is measured in acum (acum = 1 when the sound has the
           same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)
             - The calculation uses MoSQITo's implementation of DIN 45692
