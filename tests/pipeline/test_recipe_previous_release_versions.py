@@ -14,7 +14,7 @@ POLICY = "docs/src/explanation/public-api-stability.md"
 RULE = f"Rule: a release replays the Recipe operation versions written by the previous release (see {POLICY})"
 
 # The release whose written versions are listed below.
-CATALOG_RELEASE = "0.14.1"
+CATALOG_RELEASE = "0.15.0"
 
 # Every (operation_id, version) a public call records in CATALOG_RELEASE.
 # Contracts kept only to replay older Recipes are not listed.
