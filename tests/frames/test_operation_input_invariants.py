@@ -298,7 +298,11 @@ def test_nan_in_one_channel_stays_out_of_the_other_channel(name: str) -> None:
     clean_actual = np.take(actual, 1, axis=case.channel_axis)
     clean_expected = np.take(expected, 1, axis=case.channel_axis)
     # The NaN must reach the result, or the comparison below proves nothing.
-    assert np.isnan(np.take(actual, 0, axis=case.channel_axis)).any() != (name in _NAN_ABSORBED)
+    assert np.isnan(np.take(actual, 0, axis=case.channel_axis)).any() != (name in _NAN_ABSORBED), (
+        f"{name}: whether NaN reaches the result of its own channel changed. "
+        "Rule: NaN input gives NaN, except the MoSQITo metrics listed in _NAN_ABSORBED (see issue #727). "
+        "Fix: update _NAN_ABSORBED in this file and the Notes in the method docstring."
+    )
     if case.nan_moves_rounding:
         np.testing.assert_allclose(clean_actual, clean_expected, rtol=0.0, atol=_NAN_ROUNDING_ATOL_DB)
     else:
