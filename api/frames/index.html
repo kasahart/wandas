@@ -45261,7 +45261,29 @@ transformation operations.</p>
 <span class="normal">1670</span>
 <span class="normal">1671</span>
 <span class="normal">1672</span>
-<span class="normal">1673</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ChannelProcessingMixin</span><span class="p">:</span>
+<span class="normal">1673</span>
+<span class="normal">1674</span>
+<span class="normal">1675</span>
+<span class="normal">1676</span>
+<span class="normal">1677</span>
+<span class="normal">1678</span>
+<span class="normal">1679</span>
+<span class="normal">1680</span>
+<span class="normal">1681</span>
+<span class="normal">1682</span>
+<span class="normal">1683</span>
+<span class="normal">1684</span>
+<span class="normal">1685</span>
+<span class="normal">1686</span>
+<span class="normal">1687</span>
+<span class="normal">1688</span>
+<span class="normal">1689</span>
+<span class="normal">1690</span>
+<span class="normal">1691</span>
+<span class="normal">1692</span>
+<span class="normal">1693</span>
+<span class="normal">1694</span>
+<span class="normal">1695</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ChannelProcessingMixin</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Mixin that provides methods related to signal processing.</span>
 
 <span class="sd">    This mixin provides processing methods applied to audio signals and</span>
@@ -46362,6 +46384,11 @@ transformation operations.</p>
 <span class="sd">            &gt;&gt;&gt; loudness_diffuse = signal.loudness_zwtv(field_type=&quot;diffuse&quot;)</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - A channel that contains NaN does not give NaN here: MoSQITo</span>
+<span class="sd">              returns finite values for it, and from the first NaN onwards</span>
+<span class="sd">              the loudness decays towards 0 sone, so the result looks valid.</span>
+<span class="sd">              Check the input first, for example with</span>
+<span class="sd">              ``np.isnan(frame.data).any()``.</span>
 <span class="sd">            - The output contains time-varying loudness values in sones</span>
 <span class="sd">            - Typical loudness: 1 sone ≈ 40 phon (loudness level)</span>
 <span class="sd">            - The time resolution is approximately 2ms (determined by the algorithm)</span>
@@ -46431,6 +46458,10 @@ transformation operations.</p>
 <span class="sd">            &gt;&gt;&gt; print(f&quot;Diffuse field: {loudness_diffuse[0]:.2f} sones&quot;)</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - A channel that contains NaN does not give NaN here: MoSQITo</span>
+<span class="sd">              returns finite values for it (for example 0 sone), so the result</span>
+<span class="sd">              looks valid. Check the input first, for example with</span>
+<span class="sd">              ``np.isnan(frame.data).any()``.</span>
 <span class="sd">            - Returns a 1D array with one loudness value per channel</span>
 <span class="sd">            - Typical loudness: 1 sone ≈ 40 phon (loudness level)</span>
 <span class="sd">            - For multi-channel signals, loudness is calculated independently</span>
@@ -46493,6 +46524,10 @@ transformation operations.</p>
 <span class="sd">            &gt;&gt;&gt; print(f&quot;Roughness reduction: {improvement:.2f} asper&quot;)</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - A channel that contains NaN does not give NaN here: MoSQITo</span>
+<span class="sd">              returns finite values for it (for example 0 asper), so the result</span>
+<span class="sd">              looks valid. Check the input first, for example with</span>
+<span class="sd">              ``np.isnan(frame.data).any()``.</span>
 <span class="sd">            - Returns a ChannelFrame with time-varying roughness values</span>
 <span class="sd">            - Typical roughness values: 0-2 asper for most sounds</span>
 <span class="sd">            - Higher values indicate rougher, harsher sounds</span>
@@ -46582,6 +46617,10 @@ transformation operations.</p>
 <span class="sd">            &gt;&gt;&gt; # This should match signal.roughness_dw(overlap=0.5).data</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - A channel that contains NaN does not give NaN here: MoSQITo</span>
+<span class="sd">              returns finite values for it (for example 0 asper), so the result</span>
+<span class="sd">              looks valid. Check the input first, for example with</span>
+<span class="sd">              ``np.isnan(frame.data).any()``.</span>
 <span class="sd">            - Returns a RoughnessFrame (not ChannelFrame)</span>
 <span class="sd">            - Contains 47 Bark bands from 0.5 to 23.5 Bark</span>
 <span class="sd">            - Each Bark band corresponds to a critical band of hearing</span>
@@ -46733,6 +46772,11 @@ transformation operations.</p>
 <span class="sd">            &gt;&gt;&gt; print(f&quot;Mean sharpness: {sharpness.data.mean():.2f} acum&quot;)</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - A channel that contains NaN does not give NaN here: MoSQITo</span>
+<span class="sd">              returns finite values for it (from the first NaN onwards the</span>
+<span class="sd">              sharpness decays towards 0 acum), so the result looks valid.</span>
+<span class="sd">              Check the input first, for example with</span>
+<span class="sd">              ``np.isnan(frame.data).any()``.</span>
 <span class="sd">            - Sharpness is measured in acum (acum = 1 when the sound has the</span>
 <span class="sd">          same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)</span>
 <span class="sd">            - The calculation uses MoSQITo&#39;s implementation of DIN 45692</span>
@@ -50633,6 +50677,11 @@ calculation time resolution (typically ~500 Hz for 2ms steps).</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>A channel that contains NaN does not give NaN here: MoSQITo
+  returns finite values for it, and from the first NaN onwards
+  the loudness decays towards 0 sone, so the result looks valid.
+  Check the input first, for example with
+  <code>np.isnan(frame.data).any()</code>.</li>
 <li>The output contains time-varying loudness values in sones</li>
 <li>Typical loudness: 1 sone ≈ 40 phon (loudness level)</li>
 <li>The time resolution is approximately 2ms (determined by the algorithm)</li>
@@ -50721,7 +50770,12 @@ Part 1: Zwicker method"</p>
 <span class="normal">1247</span>
 <span class="normal">1248</span>
 <span class="normal">1249</span>
-<span class="normal">1250</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.loudness_zwtv&quot;</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;psychoacoustic&quot;</span><span class="p">,))</span>
+<span class="normal">1250</span>
+<span class="normal">1251</span>
+<span class="normal">1252</span>
+<span class="normal">1253</span>
+<span class="normal">1254</span>
+<span class="normal">1255</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.loudness_zwtv&quot;</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;psychoacoustic&quot;</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">loudness_zwtv</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;free&quot;</span><span class="p">,</span> <span class="s2">&quot;diffuse&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;free&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Calculate time-varying loudness using Zwicker method (ISO 532-1:2017).</span>
@@ -50759,6 +50813,11 @@ Part 1: Zwicker method"</p>
 <span class="sd">        &gt;&gt;&gt; loudness_diffuse = signal.loudness_zwtv(field_type=&quot;diffuse&quot;)</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - A channel that contains NaN does not give NaN here: MoSQITo</span>
+<span class="sd">          returns finite values for it, and from the first NaN onwards</span>
+<span class="sd">          the loudness decays towards 0 sone, so the result looks valid.</span>
+<span class="sd">          Check the input first, for example with</span>
+<span class="sd">          ``np.isnan(frame.data).any()``.</span>
 <span class="sd">        - The output contains time-varying loudness values in sones</span>
 <span class="sd">        - Typical loudness: 1 sone ≈ 40 phon (loudness level)</span>
 <span class="sd">        - The time resolution is approximately 2ms (determined by the algorithm)</span>
@@ -50912,6 +50971,10 @@ Default is 'free'.</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>A channel that contains NaN does not give NaN here: MoSQITo
+  returns finite values for it (for example 0 sone), so the result
+  looks valid. Check the input first, for example with
+  <code>np.isnan(frame.data).any()</code>.</li>
 <li>Returns a 1D array with one loudness value per channel</li>
 <li>Typical loudness: 1 sone ≈ 40 phon (loudness level)</li>
 <li>For multi-channel signals, loudness is calculated independently
@@ -50930,12 +50993,7 @@ Part 1: Zwicker method"</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1257</span>
-<span class="normal">1258</span>
-<span class="normal">1259</span>
-<span class="normal">1260</span>
-<span class="normal">1261</span>
-<span class="normal">1262</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1262</span>
 <span class="normal">1263</span>
 <span class="normal">1264</span>
 <span class="normal">1265</span>
@@ -50984,7 +51042,16 @@ Part 1: Zwicker method"</p>
 <span class="normal">1308</span>
 <span class="normal">1309</span>
 <span class="normal">1310</span>
-<span class="normal">1311</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">loudness_zwst</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span> <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;free&quot;</span><span class="p">,</span> <span class="s2">&quot;diffuse&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;free&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;NDArrayReal&quot;</span><span class="p">:</span>
+<span class="normal">1311</span>
+<span class="normal">1312</span>
+<span class="normal">1313</span>
+<span class="normal">1314</span>
+<span class="normal">1315</span>
+<span class="normal">1316</span>
+<span class="normal">1317</span>
+<span class="normal">1318</span>
+<span class="normal">1319</span>
+<span class="normal">1320</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">loudness_zwst</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span> <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;free&quot;</span><span class="p">,</span> <span class="s2">&quot;diffuse&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;free&quot;</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;NDArrayReal&quot;</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;</span>
 <span class="sd">    Calculate steady-state loudness using Zwicker method (ISO 532-1:2017).</span>
 
@@ -51023,6 +51090,10 @@ Part 1: Zwicker method"</p>
 <span class="sd">        &gt;&gt;&gt; print(f&quot;Diffuse field: {loudness_diffuse[0]:.2f} sones&quot;)</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - A channel that contains NaN does not give NaN here: MoSQITo</span>
+<span class="sd">          returns finite values for it (for example 0 sone), so the result</span>
+<span class="sd">          looks valid. Check the input first, for example with</span>
+<span class="sd">          ``np.isnan(frame.data).any()``.</span>
 <span class="sd">        - Returns a 1D array with one loudness value per channel</span>
 <span class="sd">        - Typical loudness: 1 sone ≈ 40 phon (loudness level)</span>
 <span class="sd">        - For multi-channel signals, loudness is calculated independently</span>
@@ -51170,6 +51241,10 @@ sampling rate depends on the overlap parameter.</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>A channel that contains NaN does not give NaN here: MoSQITo
+  returns finite values for it (for example 0 asper), so the result
+  looks valid. Check the input first, for example with
+  <code>np.isnan(frame.data).any()</code>.</li>
 <li>Returns a ChannelFrame with time-varying roughness values</li>
 <li>Typical roughness values: 0-2 asper for most sounds</li>
 <li>Higher values indicate rougher, harsher sounds</li>
@@ -51200,16 +51275,7 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1313</span>
-<span class="normal">1314</span>
-<span class="normal">1315</span>
-<span class="normal">1316</span>
-<span class="normal">1317</span>
-<span class="normal">1318</span>
-<span class="normal">1319</span>
-<span class="normal">1320</span>
-<span class="normal">1321</span>
-<span class="normal">1322</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1322</span>
 <span class="normal">1323</span>
 <span class="normal">1324</span>
 <span class="normal">1325</span>
@@ -51272,7 +51338,20 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="normal">1382</span>
 <span class="normal">1383</span>
 <span class="normal">1384</span>
-<span class="normal">1385</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.roughness_dw&quot;</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;psychoacoustic&quot;</span><span class="p">,))</span>
+<span class="normal">1385</span>
+<span class="normal">1386</span>
+<span class="normal">1387</span>
+<span class="normal">1388</span>
+<span class="normal">1389</span>
+<span class="normal">1390</span>
+<span class="normal">1391</span>
+<span class="normal">1392</span>
+<span class="normal">1393</span>
+<span class="normal">1394</span>
+<span class="normal">1395</span>
+<span class="normal">1396</span>
+<span class="normal">1397</span>
+<span class="normal">1398</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.roughness_dw&quot;</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;psychoacoustic&quot;</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">roughness_dw</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate time-varying roughness using Daniel and Weber method.</span>
 
@@ -51317,6 +51396,10 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">        &gt;&gt;&gt; print(f&quot;Roughness reduction: {improvement:.2f} asper&quot;)</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - A channel that contains NaN does not give NaN here: MoSQITo</span>
+<span class="sd">          returns finite values for it (for example 0 asper), so the result</span>
+<span class="sd">          looks valid. Check the input first, for example with</span>
+<span class="sd">          ``np.isnan(frame.data).any()``.</span>
 <span class="sd">        - Returns a ChannelFrame with time-varying roughness values</span>
 <span class="sd">        - Typical roughness values: 0-2 asper for most sounds</span>
 <span class="sd">        - Higher values indicate rougher, harsher sounds</span>
@@ -51486,6 +51569,10 @@ ids and extra metadata are kept from the input.</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>A channel that contains NaN does not give NaN here: MoSQITo
+  returns finite values for it (for example 0 asper), so the result
+  looks valid. Check the input first, for example with
+  <code>np.isnan(frame.data).any()</code>.</li>
 <li>Returns a RoughnessFrame (not ChannelFrame)</li>
 <li>Contains 47 Bark bands from 0.5 to 23.5 Bark</li>
 <li>Each Bark band corresponds to a critical band of hearing</li>
@@ -51506,20 +51593,7 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1392</span>
-<span class="normal">1393</span>
-<span class="normal">1394</span>
-<span class="normal">1395</span>
-<span class="normal">1396</span>
-<span class="normal">1397</span>
-<span class="normal">1398</span>
-<span class="normal">1399</span>
-<span class="normal">1400</span>
-<span class="normal">1401</span>
-<span class="normal">1402</span>
-<span class="normal">1403</span>
-<span class="normal">1404</span>
-<span class="normal">1405</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1405</span>
 <span class="normal">1406</span>
 <span class="normal">1407</span>
 <span class="normal">1408</span>
@@ -51576,7 +51650,24 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="normal">1459</span>
 <span class="normal">1460</span>
 <span class="normal">1461</span>
-<span class="normal">1462</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.roughness_dw_spec&quot;</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;psychoacoustic&quot;</span><span class="p">,))</span>
+<span class="normal">1462</span>
+<span class="normal">1463</span>
+<span class="normal">1464</span>
+<span class="normal">1465</span>
+<span class="normal">1466</span>
+<span class="normal">1467</span>
+<span class="normal">1468</span>
+<span class="normal">1469</span>
+<span class="normal">1470</span>
+<span class="normal">1471</span>
+<span class="normal">1472</span>
+<span class="normal">1473</span>
+<span class="normal">1474</span>
+<span class="normal">1475</span>
+<span class="normal">1476</span>
+<span class="normal">1477</span>
+<span class="normal">1478</span>
+<span class="normal">1479</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.roughness_dw_spec&quot;</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;psychoacoustic&quot;</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">roughness_dw_spec</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">&quot;RoughnessFrame&quot;</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Calculate specific roughness with Bark-band frequency information.</span>
 
@@ -51631,6 +51722,10 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">        &gt;&gt;&gt; # This should match signal.roughness_dw(overlap=0.5).data</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - A channel that contains NaN does not give NaN here: MoSQITo</span>
+<span class="sd">          returns finite values for it (for example 0 asper), so the result</span>
+<span class="sd">          looks valid. Check the input first, for example with</span>
+<span class="sd">          ``np.isnan(frame.data).any()``.</span>
 <span class="sd">        - Returns a RoughnessFrame (not ChannelFrame)</span>
 <span class="sd">        - Contains 47 Bark bands from 0.5 to 23.5 Bark</span>
 <span class="sd">        - Each Bark band corresponds to a critical band of hearing</span>
@@ -51774,24 +51869,7 @@ Must be positive and less than half the signal duration.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1521</span>
-<span class="normal">1522</span>
-<span class="normal">1523</span>
-<span class="normal">1524</span>
-<span class="normal">1525</span>
-<span class="normal">1526</span>
-<span class="normal">1527</span>
-<span class="normal">1528</span>
-<span class="normal">1529</span>
-<span class="normal">1530</span>
-<span class="normal">1531</span>
-<span class="normal">1532</span>
-<span class="normal">1533</span>
-<span class="normal">1534</span>
-<span class="normal">1535</span>
-<span class="normal">1536</span>
-<span class="normal">1537</span>
-<span class="normal">1538</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1538</span>
 <span class="normal">1539</span>
 <span class="normal">1540</span>
 <span class="normal">1541</span>
@@ -51812,7 +51890,24 @@ Must be positive and less than half the signal duration.</p>
 <span class="normal">1556</span>
 <span class="normal">1557</span>
 <span class="normal">1558</span>
-<span class="normal">1559</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.fade&quot;</span><span class="p">)</span>
+<span class="normal">1559</span>
+<span class="normal">1560</span>
+<span class="normal">1561</span>
+<span class="normal">1562</span>
+<span class="normal">1563</span>
+<span class="normal">1564</span>
+<span class="normal">1565</span>
+<span class="normal">1566</span>
+<span class="normal">1567</span>
+<span class="normal">1568</span>
+<span class="normal">1569</span>
+<span class="normal">1570</span>
+<span class="normal">1571</span>
+<span class="normal">1572</span>
+<span class="normal">1573</span>
+<span class="normal">1574</span>
+<span class="normal">1575</span>
+<span class="normal">1576</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.fade&quot;</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">fade</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">fade_ms</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">50</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Apply symmetric fade-in and fade-out to the signal using Tukey window.</span>
 
@@ -51986,6 +52081,11 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>A channel that contains NaN does not give NaN here: MoSQITo
+  returns finite values for it (from the first NaN onwards the
+  sharpness decays towards 0 acum), so the result looks valid.
+  Check the input first, for example with
+  <code>np.isnan(frame.data).any()</code>.</li>
 <li>Sharpness is measured in acum (acum = 1 when the sound has the</li>
 </ul>
 </details>        <p>same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)
@@ -52002,24 +52102,7 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1561</span>
-<span class="normal">1562</span>
-<span class="normal">1563</span>
-<span class="normal">1564</span>
-<span class="normal">1565</span>
-<span class="normal">1566</span>
-<span class="normal">1567</span>
-<span class="normal">1568</span>
-<span class="normal">1569</span>
-<span class="normal">1570</span>
-<span class="normal">1571</span>
-<span class="normal">1572</span>
-<span class="normal">1573</span>
-<span class="normal">1574</span>
-<span class="normal">1575</span>
-<span class="normal">1576</span>
-<span class="normal">1577</span>
-<span class="normal">1578</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1578</span>
 <span class="normal">1579</span>
 <span class="normal">1580</span>
 <span class="normal">1581</span>
@@ -52055,7 +52138,29 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 <span class="normal">1611</span>
 <span class="normal">1612</span>
 <span class="normal">1613</span>
-<span class="normal">1614</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.sharpness_din&quot;</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;psychoacoustic&quot;</span><span class="p">,))</span>
+<span class="normal">1614</span>
+<span class="normal">1615</span>
+<span class="normal">1616</span>
+<span class="normal">1617</span>
+<span class="normal">1618</span>
+<span class="normal">1619</span>
+<span class="normal">1620</span>
+<span class="normal">1621</span>
+<span class="normal">1622</span>
+<span class="normal">1623</span>
+<span class="normal">1624</span>
+<span class="normal">1625</span>
+<span class="normal">1626</span>
+<span class="normal">1627</span>
+<span class="normal">1628</span>
+<span class="normal">1629</span>
+<span class="normal">1630</span>
+<span class="normal">1631</span>
+<span class="normal">1632</span>
+<span class="normal">1633</span>
+<span class="normal">1634</span>
+<span class="normal">1635</span>
+<span class="normal">1636</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.sharpness_din&quot;</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;psychoacoustic&quot;</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">sharpness_din</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">weighting</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;din&quot;</span><span class="p">,</span> <span class="s2">&quot;aures&quot;</span><span class="p">,</span> <span class="s2">&quot;bismarck&quot;</span><span class="p">,</span> <span class="s2">&quot;fastl&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;din&quot;</span><span class="p">,</span>
@@ -52092,6 +52197,11 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 <span class="sd">        &gt;&gt;&gt; print(f&quot;Mean sharpness: {sharpness.data.mean():.2f} acum&quot;)</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - A channel that contains NaN does not give NaN here: MoSQITo</span>
+<span class="sd">          returns finite values for it (from the first NaN onwards the</span>
+<span class="sd">          sharpness decays towards 0 acum), so the result looks valid.</span>
+<span class="sd">          Check the input first, for example with</span>
+<span class="sd">          ``np.isnan(frame.data).any()``.</span>
 <span class="sd">        - Sharpness is measured in acum (acum = 1 when the sound has the</span>
 <span class="sd">      same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)</span>
 <span class="sd">        - The calculation uses MoSQITo&#39;s implementation of DIN 45692</span>
@@ -52262,29 +52372,7 @@ sharpness of stationary sounds.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1626</span>
-<span class="normal">1627</span>
-<span class="normal">1628</span>
-<span class="normal">1629</span>
-<span class="normal">1630</span>
-<span class="normal">1631</span>
-<span class="normal">1632</span>
-<span class="normal">1633</span>
-<span class="normal">1634</span>
-<span class="normal">1635</span>
-<span class="normal">1636</span>
-<span class="normal">1637</span>
-<span class="normal">1638</span>
-<span class="normal">1639</span>
-<span class="normal">1640</span>
-<span class="normal">1641</span>
-<span class="normal">1642</span>
-<span class="normal">1643</span>
-<span class="normal">1644</span>
-<span class="normal">1645</span>
-<span class="normal">1646</span>
-<span class="normal">1647</span>
-<span class="normal">1648</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1648</span>
 <span class="normal">1649</span>
 <span class="normal">1650</span>
 <span class="normal">1651</span>
@@ -52309,7 +52397,29 @@ sharpness of stationary sounds.</p>
 <span class="normal">1670</span>
 <span class="normal">1671</span>
 <span class="normal">1672</span>
-<span class="normal">1673</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sharpness_din_st</span><span class="p">(</span>
+<span class="normal">1673</span>
+<span class="normal">1674</span>
+<span class="normal">1675</span>
+<span class="normal">1676</span>
+<span class="normal">1677</span>
+<span class="normal">1678</span>
+<span class="normal">1679</span>
+<span class="normal">1680</span>
+<span class="normal">1681</span>
+<span class="normal">1682</span>
+<span class="normal">1683</span>
+<span class="normal">1684</span>
+<span class="normal">1685</span>
+<span class="normal">1686</span>
+<span class="normal">1687</span>
+<span class="normal">1688</span>
+<span class="normal">1689</span>
+<span class="normal">1690</span>
+<span class="normal">1691</span>
+<span class="normal">1692</span>
+<span class="normal">1693</span>
+<span class="normal">1694</span>
+<span class="normal">1695</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sharpness_din_st</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span>
     <span class="n">weighting</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;din&quot;</span><span class="p">,</span> <span class="s2">&quot;aures&quot;</span><span class="p">,</span> <span class="s2">&quot;bismarck&quot;</span><span class="p">,</span> <span class="s2">&quot;fastl&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;din&quot;</span><span class="p">,</span>
     <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">&quot;free&quot;</span><span class="p">,</span> <span class="s2">&quot;diffuse&quot;</span><span class="p">]</span> <span class="o">=</span> <span class="s2">&quot;free&quot;</span><span class="p">,</span>
