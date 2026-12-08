@@ -1791,7 +1791,9 @@ class TestCSDOperation:
                 for input_index in range(signal.shape[0])
             ]
         )
-        np.testing.assert_allclose(result, expected, rtol=1e-6)
+        # Pure tones leave most bins at rounding noise, where SciPy releases differ
+        # by about 1e-16 of the peak; atol keeps those bins from deciding the test.
+        np.testing.assert_allclose(result, expected, rtol=1e-6, atol=1e-12 * np.abs(expected).max())
 
     @pytest.mark.parametrize(
         ("n_samples", "n_fft", "win_length", "hop_length", "window", "detrend", "scaling", "average", "dtype"),
@@ -1976,7 +1978,8 @@ class TestTransferFunctionOperation:
         signal = _transfer_pair()
         result = run_operation_eager(_transfer_function_operation(), signal)
 
-        expected = np.stack(
+        n_channels = signal.shape[0]
+        cross = np.stack(
             [
                 ss.csd(
                     x=signal[input_index],
@@ -1990,7 +1993,13 @@ class TestTransferFunctionOperation:
                     scaling=_PAIRWISE_SCALING,
                     average=_PAIRWISE_AVERAGE,
                 )[1]
-                / ss.welch(
+                for output_index in range(n_channels)
+                for input_index in range(n_channels)
+            ]
+        )
+        input_psd = np.stack(
+            [
+                ss.welch(
                     signal[input_index],
                     fs=_SR,
                     nperseg=_PAIRWISE_WINDOW_LENGTH,
@@ -2001,11 +2010,13 @@ class TestTransferFunctionOperation:
                     scaling=_PAIRWISE_SCALING,
                     average=_PAIRWISE_AVERAGE,
                 )[1]
-                for output_index in range(signal.shape[0])
-                for input_index in range(signal.shape[0])
+                for _output_index in range(n_channels)
+                for input_index in range(n_channels)
             ]
         )
-        np.testing.assert_allclose(result, expected, rtol=1e-6)
+        # H = Pxy / Pxx. Compare H * Pxx with Pxy: dividing by a pure tone's
+        # near-zero PSD bins would let SciPy's rounding noise decide the test.
+        np.testing.assert_allclose(result * input_psd, cross, rtol=1e-6, atol=1e-12 * np.abs(cross).max())
 
 
 class TestNOctSpectrumOperation:
