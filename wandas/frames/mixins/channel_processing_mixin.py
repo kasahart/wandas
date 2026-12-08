@@ -1225,9 +1225,10 @@ class ChannelProcessingMixin:
 
         Notes:
             - A channel that contains NaN does not give NaN here: MoSQITo
-              returns finite values for it (for example 0 sone in the affected steps), so the result
-              looks valid. Check the input first, for example with
-              ``np.isnan(frame.data).any()``.
+              returns finite values for it, and even a few NaN samples corrupt
+              the whole channel (the loudness decays towards 0 sone after the
+              NaN), so the result looks valid. Check the input first, for
+              example with ``np.isnan(frame.data).any()``.
             - The output contains time-varying loudness values in sones
             - Typical loudness: 1 sone ≈ 40 phon (loudness level)
             - The time resolution is approximately 2ms (determined by the algorithm)
@@ -1612,9 +1613,9 @@ class ChannelProcessingMixin:
 
         Notes:
             - A channel that contains NaN does not give NaN here: MoSQITo
-              returns finite values for it (for example a shifted acum value), so the result
-              looks valid. Check the input first, for example with
-              ``np.isnan(frame.data).any()``.
+              returns finite values for it (most steps become 0 acum, even
+              for a few NaN samples), so the result looks valid. Check the
+              input first, for example with ``np.isnan(frame.data).any()``.
             - Sharpness is measured in acum (acum = 1 when the sound has the
           same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)
             - The calculation uses MoSQITo's implementation of DIN 45692
