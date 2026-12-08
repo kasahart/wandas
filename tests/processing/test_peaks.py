@@ -203,3 +203,17 @@ class TestFindSpectralPeaksFloor:
             find_spectral_peaks(self.level, self.freqs, min_over_floor_db=value)
         with pytest.raises(ValueError, match="min_level_db must be a finite number"):
             find_spectral_peaks(self.level, self.freqs, min_level_db=value)
+
+    @pytest.mark.parametrize("half_width_hz", [1e20, 1e308])
+    def test_window_wider_than_the_curve_is_the_whole_curve(self, half_width_hz: float) -> None:
+        # The window covers every bin, so the floor is the mean of the whole curve (-56.1 dB); 15 dB under the
+        # peaks' heights over it keeps the 0 and -10 dB peaks and drops the -20 dB one.
+        mean = float(np.mean(self.level))
+        peaks = find_spectral_peaks(
+            self.level,
+            self.freqs,
+            min_over_floor_db=-mean - 15.0,
+            floor="local_mean",
+            floor_half_width_hz=half_width_hz,
+        )
+        np.testing.assert_array_equal(peaks["frequency"], [10.0, 70.0])

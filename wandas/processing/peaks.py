@@ -119,7 +119,8 @@ def find_spectral_peaks(
     half_bins = 0
     if floor_half_width_hz is not None:
         bin_width = float(freqs[1] - freqs[0]) if freqs.size > 1 else 0.0
-        half_bins = int(np.floor(floor_half_width_hz / bin_width)) if bin_width > 0 else 0
+        # A window wider than the curve is the whole curve: cap before int() so huge widths do not overflow.
+        half_bins = int(min(np.floor(floor_half_width_hz / bin_width), level_db.size)) if bin_width > 0 else 0
         if half_bins < 1:
             raise ValueError(
                 "floor_half_width_hz must cover at least one bin\n"
