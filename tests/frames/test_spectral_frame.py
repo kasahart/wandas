@@ -934,6 +934,24 @@ class TestSpectralFrameFindPeaks:
         assert abs(refined_freq - true_freq) < abs(on_bin - true_freq)
         assert abs(refined_freq - true_freq) < 0.5
 
+    @pytest.mark.parametrize(
+        "floor_options",
+        [{"floor": "median"}, {"floor": "local_mean", "floor_half_width_hz": 750.0}],
+    )
+    def test_floor_drops_noise_peaks_of_one_window(self, floor_options: dict[str, object]) -> None:
+        # One unaveraged FFT window of tones in noise: prominence alone also keeps noise bins.
+        fs, n = 48000, 2048
+        t = np.arange(n) / fs
+        rng = np.random.default_rng(1)
+        data = 0.5 * np.sin(2 * np.pi * 440 * t) + 0.2 * np.sin(2 * np.pi * 1320 * t) + 0.01 * rng.standard_normal(n)
+        spectrum = ChannelFrame.from_numpy(data[None, :], sampling_rate=fs).fft(n_fft=n, window="hann")
+
+        prominence_only = spectrum.find_peaks(min_prominence_db=15.0)
+        over_floor = spectrum.find_peaks(min_prominence_db=15.0, min_over_floor_db=20.0, **floor_options)  # ty: ignore[invalid-argument-type]
+
+        assert len(prominence_only) > 2
+        np.testing.assert_allclose(over_floor["frequency"], [440.0, 1320.0], atol=fs / n)
+
     def test_zero_channel_frame_gives_empty_table_with_columns(self) -> None:
         empty = SpectralFrame(da.zeros((0, 513), dtype=complex, chunks=-1), sampling_rate=8000, n_fft=1024)
         peaks = empty.find_peaks()

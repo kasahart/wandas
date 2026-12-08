@@ -21,7 +21,7 @@ if TYPE_CHECKING:
     import pandas as pd
     from matplotlib.axes import Axes
 
-    from ..processing.peaks import PeakInterpolation
+    from ..processing.peaks import PeakFloor, PeakInterpolation
     from ..processing.spectral import IFFT
     from ..visualization.plotting import PlotStrategy
     from .channel import ChannelFrame
@@ -246,6 +246,10 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
         fmax: float | None = None,
         max_peaks: int | None = None,
         interpolation: PeakInterpolation = "none",
+        min_level_db: float | None = None,
+        min_over_floor_db: float | None = None,
+        floor: PeakFloor = "median",
+        floor_half_width_hz: float | None = None,
     ) -> pd.DataFrame:
         """Find the spectral peaks of each channel.
 
@@ -259,7 +263,18 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
         FFT the noise floor scatters by several dB from bin to bin, so many
         noise bins pass the prominence threshold: on one second of tones in
         weak noise, a single FFT gave hundreds of peaks where a Welch spectrum
-        gave only the tones.
+        gave only the tones. When an averaged spectrum cannot be used, such
+        as the spectrum of one window at a time position, also give
+        ``min_over_floor_db`` to keep only the peaks that stand that far over
+        the noise floor. The floor is the median level of the whole spectrum
+        (``floor="median"``), or the mean level of the bins around each peak
+        (``floor="local_mean"``, the moving-average condition of
+        ``librosa.util.peak_pick``). The median is one level for the whole
+        spectrum and moves up as tones and their skirts take more of the bins
+        (a few dB while they take less than half, with the tones beyond); the
+        local mean follows a sloping noise floor,
+        but tones a few bins apart raise it themselves and the weaker ones can
+        fall under it.
 
         Args:
             min_prominence_db: Minimum prominence of a peak in dB.
@@ -273,6 +288,19 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
             interpolation: ``"none"`` returns bin values. ``"parabolic"`` fits
                 a parabola to the level of the peak bin and its two neighbours
                 to refine the frequency and level between bins.
+            min_level_db: Lowest bin level of a peak in dB re the channel
+                reference. ``None`` keeps all. Bins under it also count as
+                this level in the floor, so silence does not pull it down.
+            min_over_floor_db: Minimum height of a peak's bin level over the
+                floor in dB. ``None`` does not test it.
+            floor: ``"median"``: the median of the channel's dB levels.
+                ``"local_mean"``: the mean of the dB levels of the bins within
+                ``floor_half_width_hz`` on each side of the peak, its own bin
+                included, cut at the ends of the spectrum.
+            floor_half_width_hz: Half width in Hz of the ``"local_mean"``
+                window, ``floor(half width / bin width)`` bins on each side, at
+                least one. Needed for ``"local_mean"``; not taken by
+                ``"median"``.
 
         Returns:
             pandas DataFrame with one row per peak, sorted by channel and then
@@ -282,12 +310,17 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
             and ``prominence_db`` [dB].
 
         Raises:
-            ValueError: If ``interpolation`` is unknown or ``max_peaks`` is
-                below 1.
+            ValueError: If ``interpolation`` or ``floor`` is unknown,
+                ``max_peaks`` is below 1, ``min_level_db``,
+                ``min_over_floor_db`` or ``floor_half_width_hz`` is not finite,
+                or ``floor_half_width_hz`` does not match ``floor`` or is
+                shorter than one bin.
 
         Examples:
             >>> spectrum = cf.welch(n_fft=4096)
             >>> peaks = spectrum.find_peaks(min_prominence_db=10, fmax=2000)
+            >>> one_window = cf.fft(n_fft=2048)
+            >>> peaks = one_window.find_peaks(min_prominence_db=15, min_over_floor_db=20)
         """
         from ..processing.peaks import find_spectral_peaks
 
@@ -305,6 +338,10 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
                 fmax=fmax,
                 max_peaks=max_peaks,
                 interpolation=interpolation,
+                min_level_db=min_level_db,
+                min_over_floor_db=min_over_floor_db,
+                floor=floor,
+                floor_half_width_hz=floor_half_width_hz,
             )
             tables.append(
                 pd.DataFrame(

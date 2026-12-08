@@ -4,6 +4,25 @@ Changes after [Wandas 0.14.1](v0.14.1.md).
 
 0.14.1以降の変更です。
 
+## Added / 追加
+
+- `SpectralFrame.find_peaks()` can keep only the peaks that stand over the
+  noise floor, for the spectrum of one window, where prominence alone also
+  keeps noise bins ([#729](https://github.com/kasahart/wandas/issues/729)).
+  `min_over_floor_db` sets the height over the floor; `floor="median"` takes
+  the median level of the whole spectrum, and `floor="local_mean"` with
+  `floor_half_width_hz` the mean level around each peak (the moving-average
+  condition of `librosa.util.peak_pick`). `min_level_db` drops peaks under a
+  level, and bins under it count as that level in the floor. All are off by
+  default, so existing calls give the same peaks.
+  `SpectralFrame.find_peaks()`が、ノイズの床より十分高いピークだけを残せるようになりました
+  （[#729](https://github.com/kasahart/wandas/issues/729)）。平均していない1窓のスペクトルでは、
+  突出度だけだとノイズのビンも残るためです。`min_over_floor_db`で床からの高さを指定し、
+  床は`floor="median"`ならスペクトル全体の中央値、`floor="local_mean"`と`floor_half_width_hz`なら
+  各ピークの前後の平均レベル（`librosa.util.peak_pick`の移動平均の条件）です。`min_level_db`は
+  それより低いピークを除き、床を求めるときもそれより低いビンをその値として数えます。どれも既定では
+  使わないので、これまでの呼び出しの結果は変わりません。
+
 ## Changed / 変更
 
 - `welch()`, `csd()`, `coherence()` and `transfer_function()`, on a
