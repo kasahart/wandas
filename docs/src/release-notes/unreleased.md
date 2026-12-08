@@ -25,3 +25,16 @@ Changes after [Wandas 0.14.1](v0.14.1.md).
   コヒーレンスが約3e-7）。float32・float64・32/64ビット整数の入力は変わりません。
   以前の値との差が丸めだけなので、Recipeの操作versionは変えていません。単精度の結果が必要なら
   入力を`astype("float32")`で変換してください。
+
+## Compatibility and migration / 互換性と移行
+
+Results of `welch()`, `csd()`, `coherence()` and `transfer_function()` on 8- and 16-bit
+integer input change dtype and move at single-precision rounding, including replays of
+saved Recipes. No other input is affected.
+
+8・16ビット整数の入力に対する`welch()`・`csd()`・`coherence()`・`transfer_function()`の結果は、
+保存済みRecipeの再生を含めて、dtypeが変わり、値が単精度の丸めの範囲で動きます。ほかの入力は変わりません。
+
+| Affected surface or artifact | Classification | Deprecation start | Replacement or migration | Removal/change version | Exception reason and decision link |
+| --- | --- | --- | --- | --- | --- |
+| `welch()`, `csd()`, `coherence()`, `transfer_function()` on a `ChannelFrame` and its segments, and the `wandas.audio.welch` (version 3), `wandas.audio.csd`, `wandas.audio.coherence` and `wandas.audio.transfer_function` (version 2) Recipe nodes, on int8, int16, uint8 or uint16 input | Stable / Serialized, numeric and dtype change at rounding level without a version bump | None | Results are float64 (complex128) instead of float32 (complex64) and differ from earlier results at single-precision rounding (Welch level by at most about 6e-6 dB on 16-bit noise); cast the input with `astype("float32")` to get single-precision results | Unreleased | These operations now follow the documented rule that integer input is computed in float64; the operation versions stay because only rounding changes; maintainer decision [#725](https://github.com/kasahart/wandas/issues/725#issuecomment-7505952157) |
