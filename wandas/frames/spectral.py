@@ -269,10 +269,11 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
         the noise floor. The floor is the median level of the whole spectrum
         (``floor="median"``), or the mean level of the bins around each peak
         (``floor="local_mean"``, the moving-average condition of
-        ``librosa.util.peak_pick``). The median is not raised by tones, even
-        dense harmonics, but is one level for the whole spectrum; the local
-        mean follows a sloping noise floor, but tones a few bins apart raise it
-        themselves and the weaker ones can fall under it.
+        ``librosa.util.peak_pick``). The median stays at the noise level while
+        tones and their skirts cover less than half the bins, but is one level
+        for the whole spectrum; the local mean follows a sloping noise floor,
+        but tones a few bins apart raise it themselves and the weaker ones can
+        fall under it.
 
         Args:
             min_prominence_db: Minimum prominence of a peak in dB.
@@ -309,8 +310,10 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
 
         Raises:
             ValueError: If ``interpolation`` or ``floor`` is unknown,
-                ``max_peaks`` is below 1, or ``floor_half_width_hz`` does not
-                match ``floor`` or is shorter than one bin.
+                ``max_peaks`` is below 1, ``min_level_db``,
+                ``min_over_floor_db`` or ``floor_half_width_hz`` is not finite,
+                or ``floor_half_width_hz`` does not match ``floor`` or is
+                shorter than one bin.
 
         Examples:
             >>> spectrum = cf.welch(n_fft=4096)

@@ -40,9 +40,11 @@ def find_spectral_peaks(
     floor, a level estimated from the curve itself:
 
     - ``floor="median"``: the median level of the whole curve, one floor for
-      every peak. Most bins of a spectrum are noise, so the median follows the
-      noise level and is not raised by tones, even dense harmonics; on a
-      sloping noise floor it sits under the low end and over the high end.
+      every peak. While tones and their skirts cover less than half the
+      bins, the median stays at the noise level, even under a group of
+      harmonics in one part of the spectrum; when they cover most bins, it
+      rises with them and can drop real peaks. On a sloping noise floor it
+      sits under the low end and over the high end.
     - ``floor="local_mean"``: for each peak, the mean level of the bins within
       ``floor_half_width_hz`` on each side, its own bin included, cut at the
       ends of the curve. This is the moving-average condition of
@@ -83,8 +85,9 @@ def find_spectral_peaks(
     Raises:
         ValueError: If the inputs are not matching 1-D arrays,
             ``interpolation`` or ``floor`` is unknown, ``max_peaks`` is below
-            1, or ``floor_half_width_hz`` does not match ``floor`` or is
-            shorter than one bin.
+            1, ``min_level_db``, ``min_over_floor_db`` or
+            ``floor_half_width_hz`` is not finite, or ``floor_half_width_hz``
+            does not match ``floor`` or is shorter than one bin.
     """
     if level_db.ndim != 1 or freqs.shape != level_db.shape:
         raise ValueError(
@@ -106,6 +109,13 @@ def find_spectral_peaks(
             f"  Got: floor={floor!r}, floor_half_width_hz={floor_half_width_hz!r}\n"
             "  Give it with floor='local_mean', and not with floor='median'"
         )
+    for name, value in (
+        ("min_level_db", min_level_db),
+        ("min_over_floor_db", min_over_floor_db),
+        ("floor_half_width_hz", floor_half_width_hz),
+    ):
+        if value is not None and not np.isfinite(value):
+            raise ValueError(f"{name} must be a finite number\n  Got: {value!r}")
     half_bins = 0
     if floor_half_width_hz is not None:
         bin_width = float(freqs[1] - freqs[0]) if freqs.size > 1 else 0.0

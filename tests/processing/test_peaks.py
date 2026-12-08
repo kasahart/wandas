@@ -192,3 +192,14 @@ class TestFindSpectralPeaksFloor:
             )
         with pytest.raises(ValueError, match="Unknown peak floor"):
             find_spectral_peaks(self.level, self.freqs, floor="mode")  # ty: ignore[invalid-argument-type]
+
+    @pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+    def test_options_must_be_finite(self, value: float) -> None:
+        with pytest.raises(ValueError, match="floor_half_width_hz must be a finite number"):
+            find_spectral_peaks(
+                self.level, self.freqs, min_over_floor_db=20.0, floor="local_mean", floor_half_width_hz=value
+            )
+        with pytest.raises(ValueError, match="min_over_floor_db must be a finite number"):
+            find_spectral_peaks(self.level, self.freqs, min_over_floor_db=value)
+        with pytest.raises(ValueError, match="min_level_db must be a finite number"):
+            find_spectral_peaks(self.level, self.freqs, min_level_db=value)
