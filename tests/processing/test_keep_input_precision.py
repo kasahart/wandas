@@ -105,3 +105,41 @@ def test_keeping_precision_rejects_a_non_floating_output_dtype() -> None:
 
     with pytest.raises(TypeError, match="non-floating"):
         _IntegerOutput(_SR).process(data).compute()
+
+
+_WELCH_FAMILY: dict[str, Callable[[ChannelFrame], Any]] = {
+    "welch": lambda frame: frame.welch(),
+    "welch_median": lambda frame: frame.welch(average="median"),
+    "csd": lambda frame: frame.csd(),
+    "csd_median": lambda frame: frame.csd(average="median"),
+    "coherence": lambda frame: frame.coherence(),
+    "transfer_function": lambda frame: frame.transfer_function(),
+    "segments_transfer_function": lambda frame: frame.segment([0.01, 0.2], duration=0.1).transfer_function(input=0),
+    "segments_coherence": lambda frame: frame.segment([0.01, 0.2], duration=0.1).coherence(input=0),
+}
+
+
+@pytest.mark.parametrize("dtype", [np.int8, np.int16, np.uint8, np.uint16, np.int32, np.int64])
+@pytest.mark.parametrize("case", list(_WELCH_FAMILY))
+def test_welch_family_computes_integer_samples_in_float64(case: str, dtype: type) -> None:
+    # NumPy promotes 8- and 16-bit integers with float32 to float32; these
+    # operations must not inherit that and compute short integers in single precision.
+    noise = np.random.default_rng(0).standard_normal((2, _SR // 2))
+    samples = np.round(noise * 20 + 60).astype(dtype)
+    integer = ChannelFrame.from_numpy(samples, _SR)
+    double = ChannelFrame.from_numpy(samples.astype(np.float64), _SR)
+
+    result = _WELCH_FAMILY[case](integer)
+    expected = _WELCH_FAMILY[case](double)
+
+    assert result._data.dtype == result.data.dtype == expected.data.dtype
+    assert result.data.dtype in (np.dtype(np.float64), np.dtype(np.complex128))
+    np.testing.assert_array_equal(result.data, expected.data)
+
+
+@pytest.mark.parametrize("case", list(_WELCH_FAMILY))
+def test_welch_family_keeps_float32_input_in_single_precision(case: str) -> None:
+    result = _WELCH_FAMILY[case](_frame(np.float32))
+
+    assert _single_precision(result._data.dtype)
+    assert result._data.dtype == result.data.dtype
