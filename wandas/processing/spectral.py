@@ -126,10 +126,15 @@ def _spectral_complex_dtype(input_dtype: np.dtype[Any]) -> np.dtype[Any]:
 
 
 def _as_spectral_samples(x: NDArrayReal) -> NDArrayReal:
-    """Return real samples in the precision the Welch-family kernels compute in."""
-    if x.dtype.kind == "f" and x.dtype.itemsize >= 4:
-        return x
-    return x.astype(np.float64)
+    """Return samples SciPy will not compute in single precision by promotion.
+
+    Only dtypes NumPy promotes to float32 (bool, 8- and 16-bit integers, float16)
+    are copied to float64. Wider integers already promote to float64 inside
+    SciPy, so they pass through without a whole-recording copy.
+    """
+    if x.dtype != np.float32 and np.result_type(x.dtype, np.float32) == np.float32:
+        return x.astype(np.float64)
+    return x
 
 
 def _normalize_rfft_amplitude(
