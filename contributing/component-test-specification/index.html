@@ -4022,6 +4022,70 @@ sample の indexing 前に失敗することは確認していません。</p>
 <td><a href="https://github.com/kasahart/wandas/blob/main/tests/pyodide/test_pytest_plugin.py">test_pytest_plugin.py</a> <code>test_collection_time_skip_fails_the_pyodide_session</code></td>
 <td>Confirmed / 確認済み</td>
 </tr>
+<tr>
+<td>X-06a</td>
+<td>Input-invariant matrix completeness / 入力不変条件の表の網羅</td>
+<td>Compare the matrix with <code>ChannelFrame</code>'s public names / 表と <code>ChannelFrame</code> の公開名を比較</td>
+<td>Every public name is an analysis case or a named exclusion / すべての公開名が解析ケースか理由付きの対象外</td>
+<td><a href="https://github.com/kasahart/wandas/blob/main/tests/frames/test_operation_input_invariants.py">test_operation_input_invariants.py</a> <code>test_every_public_channel_frame_method_is_listed</code></td>
+<td>Confirmed / 確認済み</td>
+</tr>
+<tr>
+<td>X-06b</td>
+<td>Lazy input / 遅延入力</td>
+<td>Dask source split along time, every analysis method / 時間方向に分割された Dask 入力、全解析メソッド</td>
+<td>Methods returning a Frame read no samples until values are requested; values equal in-memory input; the input frame is unchanged / Frame を返すメソッドは値を求めるまで読まない。値はメモリ上の入力と一致し、入力 Frame は不変</td>
+<td><a href="https://github.com/kasahart/wandas/blob/main/tests/frames/test_operation_input_invariants.py">test_operation_input_invariants.py</a> <code>test_lazy_input_is_read_only_for_values_and_matches_in_memory_input</code></td>
+<td>Confirmed / 確認済み</td>
+</tr>
+<tr>
+<td>X-06c</td>
+<td>Calibration factors / 校正係数</td>
+<td>Calibrated frame, every analysis method / 校正係数付き Frame、全解析メソッド</td>
+<td>Same values as a frame holding the calibrated samples / 校正済みの値を持つ Frame と同じ値</td>
+<td><a href="https://github.com/kasahart/wandas/blob/main/tests/frames/test_operation_input_invariants.py">test_operation_input_invariants.py</a> <code>test_calibrated_frame_matches_frame_holding_calibrated_samples</code></td>
+<td>Confirmed / 確認済み</td>
+</tr>
+<tr>
+<td>X-06d</td>
+<td>Integer samples / 整数の入力</td>
+<td><code>int32</code> samples, every analysis method except HPSS / <code>int32</code> の入力、HPSS 以外の全解析メソッド</td>
+<td>Same values as the same samples in <code>float64</code>; selection and <code>sum</code> stay integer, the others return <code>float64</code> / 同じ値の <code>float64</code> 入力と同じ値。切り出しと <code>sum</code> は整数のまま、他は <code>float64</code></td>
+<td><a href="https://github.com/kasahart/wandas/blob/main/tests/frames/test_operation_input_invariants.py">test_operation_input_invariants.py</a> <code>test_integer_samples_match_the_same_samples_as_float64</code></td>
+<td>Confirmed / 確認済み</td>
+</tr>
+<tr>
+<td>X-06e</td>
+<td>NaN isolation / NaN の隔離</td>
+<td>NaN in one channel, every channel-wise method except HPSS / 1 チャンネルに NaN、HPSS 以外のチャンネル別メソッド</td>
+<td>The NaN reaches its own channel's result (except the MoSQITo metrics, <a href="https://github.com/kasahart/wandas/issues/727">#727</a>) and the other channel is unchanged (<code>sound_level</code> dB within rounding) / NaN は自分のチャンネルの結果に現れ（MoSQITo の指標を除く、<a href="https://github.com/kasahart/wandas/issues/727">#727</a>）、他のチャンネルは変わらない（<code>sound_level</code> の dB は丸めの範囲）</td>
+<td><a href="https://github.com/kasahart/wandas/blob/main/tests/frames/test_operation_input_invariants.py">test_operation_input_invariants.py</a> <code>test_nan_in_one_channel_stays_out_of_the_other_channel</code></td>
+<td>Confirmed / 確認済み</td>
+</tr>
+<tr>
+<td>X-06f</td>
+<td>Result channels and unit / 結果のチャンネルと単位</td>
+<td><code>Pa</code> input, every method that returns a Frame / <code>Pa</code> 入力、Frame を返す全メソッド</td>
+<td>Every result states its unit; channel-wise results keep channel order / 全結果が単位を示し、チャンネル別の結果はチャンネル順を保つ</td>
+<td><a href="https://github.com/kasahart/wandas/blob/main/tests/frames/test_operation_input_invariants.py">test_operation_input_invariants.py</a> <code>test_result_keeps_labels_order_and_states_its_unit</code></td>
+<td>Confirmed / 確認済み</td>
+</tr>
+<tr>
+<td>X-06g</td>
+<td>Single channel / 1 チャンネル</td>
+<td>One-channel frame, every analysis method / 1 チャンネルの Frame、全解析メソッド</td>
+<td>One channel out; channel-wise methods equal that channel of a two-channel frame / 出力は 1 チャンネル。チャンネル別のメソッドは 2 チャンネル Frame の同じチャンネルと一致</td>
+<td><a href="https://github.com/kasahart/wandas/blob/main/tests/frames/test_operation_input_invariants.py">test_operation_input_invariants.py</a> <code>test_single_channel_frame_keeps_one_channel</code></td>
+<td>Confirmed / 確認済み</td>
+</tr>
+<tr>
+<td>X-06h</td>
+<td>Empty and one-sample frames / 空と 1 サンプルの Frame</td>
+<td>Zero or one sample through shape-preserving operations / 0 または 1 サンプルを形を保つ演算に通す</td>
+<td>Shape and channels are kept / 形とチャンネルを保つ</td>
+<td><a href="https://github.com/kasahart/wandas/blob/main/tests/frames/test_operation_input_invariants.py">test_operation_input_invariants.py</a> <code>test_shape_preserving_operation_keeps_an_empty_or_one_sample_frame</code></td>
+<td>Confirmed / 確認済み</td>
+</tr>
 </tbody>
 </table>
 <h2 id="public-workflow-checkpoints">Public workflow checkpoints / 公開ワークフローの確認点<a class="headerlink" href="#public-workflow-checkpoints" title="Permanent link">&para;</a></h2>
@@ -4117,7 +4181,7 @@ runtime numerical or browser behavior.
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 25, 2026 09:56:49 UTC">November 25, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 8, 2026 04:38:17 UTC">December 8, 2026</span>
   </span>
 
     
