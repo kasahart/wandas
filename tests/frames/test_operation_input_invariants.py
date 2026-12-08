@@ -143,6 +143,7 @@ CASES: dict[str, Case] = {
     "trigger": Case(
         lambda f: f.trigger(threshold=0.02, duration=0.01),
         unit=None,
+        keeps_integer_dtype=True,
         channelwise=False,
         channel_axis=1,
     ),
@@ -276,7 +277,7 @@ def test_integer_samples_match_the_same_samples_as_float64(name: str) -> None:
     np.testing.assert_array_equal(actual, _values(from_float))
     if case.keeps_integer_dtype:
         assert np.issubdtype(actual.dtype, np.integer)
-    elif isinstance(from_integer, BaseFrame):
+    else:
         assert actual.dtype in (np.dtype(np.float64), np.dtype(np.complex128))
 
 
