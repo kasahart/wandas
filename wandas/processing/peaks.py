@@ -40,11 +40,12 @@ def find_spectral_peaks(
     floor, a level estimated from the curve itself:
 
     - ``floor="median"``: the median level of the whole curve, one floor for
-      every peak. While tones and their skirts cover less than half the
-      bins, the median stays at the noise level, even under a group of
-      harmonics in one part of the spectrum; when they cover most bins, it
-      rises with them and can drop real peaks. On a sloping noise floor it
-      sits under the low end and over the high end.
+      every peak. Bins of tones and their skirts lift it as they take more
+      of the curve: it moves up through the noise levels (with noise
+      scattering 5 dB, 40 % of the bins at a tone lift it about 5 dB) and
+      rises with the tones once they take more than half, which can drop
+      real peaks. On a sloping noise floor it sits under the low end and
+      over the high end.
     - ``floor="local_mean"``: for each peak, the mean level of the bins within
       ``floor_half_width_hz`` on each side, its own bin included, cut at the
       ends of the curve. This is the moving-average condition of

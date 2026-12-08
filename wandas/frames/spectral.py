@@ -269,9 +269,10 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
         the noise floor. The floor is the median level of the whole spectrum
         (``floor="median"``), or the mean level of the bins around each peak
         (``floor="local_mean"``, the moving-average condition of
-        ``librosa.util.peak_pick``). The median stays at the noise level while
-        tones and their skirts cover less than half the bins, but is one level
-        for the whole spectrum; the local mean follows a sloping noise floor,
+        ``librosa.util.peak_pick``). The median is one level for the whole
+        spectrum and moves up as tones and their skirts take more of the bins
+        (a few dB while they take less than half, with the tones beyond); the
+        local mean follows a sloping noise floor,
         but tones a few bins apart raise it themselves and the weaker ones can
         fall under it.
 
