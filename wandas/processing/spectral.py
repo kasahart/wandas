@@ -113,11 +113,28 @@ def validate_stft_recipe_params(params: Mapping[str, Any]) -> None:
 
 
 def _spectral_real_dtype(input_dtype: np.dtype[Any]) -> np.dtype[Any]:
-    return np.dtype(np.result_type(input_dtype, np.float32))
+    """Return float32 for single-precision input and float64 for everything else.
+
+    ``np.result_type(int16, float32)`` is float32, so NumPy's own promotion
+    would compute 8- and 16-bit integer samples in single precision.
+    """
+    return precision_real_dtype(input_dtype)
 
 
 def _spectral_complex_dtype(input_dtype: np.dtype[Any]) -> np.dtype[Any]:
     return np.dtype(np.result_type(_spectral_real_dtype(input_dtype), np.complex64))
+
+
+def _as_spectral_samples(x: NDArrayReal) -> NDArrayReal:
+    """Return samples SciPy will not compute in single precision by promotion.
+
+    Only dtypes NumPy promotes to float32 (bool, 8- and 16-bit integers, float16)
+    are copied to float64. Wider integers already promote to float64 inside
+    SciPy, so they pass through without a whole-recording copy.
+    """
+    if x.dtype != np.float32 and np.result_type(x.dtype, np.float32) == np.float32:
+        return x.astype(np.float64)
+    return x
 
 
 def _normalize_rfft_amplitude(
@@ -949,6 +966,7 @@ class Welch(AudioOperation[NDArrayReal, NDArrayReal]):
 
         if not isinstance(x, np.ndarray):
             raise ValueError("Welch operation requires a numpy ndarray, but received a non-ndarray.")
+        x = _as_spectral_samples(x)
 
         def welch_power(samples: NDArrayReal) -> NDArrayReal:
             _, power = ss.welch(
@@ -1375,6 +1393,7 @@ class _CrossSpectralBase(AudioOperation[NDArrayReal, NDArrayReal]):
         """
         from scipy import signal as ss
 
+        x = _as_spectral_samples(x)
         n_samples = x.shape[-1]
         if average != "mean" or n_samples < self.win_length:
             # The median needs every segment's product, and SciPy shortens the
