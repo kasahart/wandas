@@ -249,7 +249,7 @@ def test_step_may_name_the_source_frame() -> None:
 
 def test_apply_files_saves_the_named_step(tmp_path: Path) -> None:
     recording = tmp_path / "a.wav"
-    sf.write(recording, _signal(1).data, _SR, subtype="DOUBLE")
+    sf.write(recording, np.asarray(_signal(1).data, dtype=np.float64), _SR, subtype="DOUBLE")
     plan = _plan()
 
     table = plan.apply_files([recording], tmp_path / "out", step="noct")

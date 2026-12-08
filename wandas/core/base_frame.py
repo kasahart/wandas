@@ -2028,7 +2028,7 @@ class BaseFrame(ABC, Generic[T]):
             )
         return result
 
-    def __array__(self, dtype: npt.DTypeLike = None, copy: bool | None = None) -> NDArrayReal:
+    def __array__(self, dtype: npt.DTypeLike | None = None, copy: bool | None = None) -> NDArrayReal:
         """Implicit conversion to NumPy array"""
         if copy is False:
             raise ValueError("A Dask-backed Frame cannot provide a zero-copy NumPy array.")

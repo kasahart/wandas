@@ -7,6 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import dask.array as da
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 import pytest
 import soundfile as sf
@@ -80,7 +81,7 @@ def test_progress_reraises_tqdm_transitive_import_error(monkeypatch: pytest.Monk
 
 
 @pytest.fixture
-def sample_wav_data() -> tuple[int, NDArrayReal]:
+def sample_wav_data() -> tuple[int, npt.NDArray[np.float32]]:
     """Generate deterministic WAV data — 2-channel sine waves at known frequencies."""
     sampling_rate = 16000
     duration = 1.0
@@ -110,7 +111,7 @@ def sample_csv_data() -> tuple[int, pd.DataFrame]:
 @pytest.fixture
 def create_test_files(
     tmp_path: Path,
-    sample_wav_data: tuple[int, NDArrayReal],
+    sample_wav_data: tuple[int, npt.NDArray[np.float32]],
     sample_csv_data: tuple[int, pd.DataFrame],
 ) -> Path:
     """Create sample WAV and CSV files in a temporary directory."""
