@@ -1374,6 +1374,24 @@
         
       
       
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Unreleased
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -1390,6 +1408,47 @@
   
 
       </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed / 変更
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#compatibility-and-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compatibility and migration / 互換性と移行
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
       
     </li>
   
@@ -2100,6 +2159,36 @@
     
   
   
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed / 変更
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#compatibility-and-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compatibility and migration / 互換性と移行
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
 </nav>
                   </div>
                 </div>
@@ -2126,8 +2215,56 @@
 <h1 id="unreleased-changes">Unreleased changes<a class="headerlink" href="#unreleased-changes" title="Permanent link">&para;</a></h1>
 <p>Changes after <a href="../v0.14.1/">Wandas 0.14.1</a>.</p>
 <p>0.14.1以降の変更です。</p>
-<p>No changes are currently pending after 0.14.1.</p>
-<p>0.14.1以降の変更はまだありません。</p>
+<h2 id="changed">Changed / 変更<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>welch()</code>, <code>csd()</code>, <code>coherence()</code> and <code>transfer_function()</code>, on a
+  <code>ChannelFrame</code> and on its segments, compute 8- and 16-bit integer
+  samples in float64 like every other operation
+  (<a href="https://github.com/kasahart/wandas/issues/725">#725</a>). They followed
+  NumPy's promotion of those dtypes with float32 and returned float32
+  (complex64). For such input the result dtype is now float64 (complex128) and
+  values move at single-precision rounding: on 16-bit noise the Welch level by
+  at most about 6e-6 dB and the coherence by about 3e-7. float32, float64 and
+  32- and 64-bit integer input are unchanged. Recipe operation versions are
+  not changed, because the earlier values differ only by that rounding; cast
+  the input with <code>astype("float32")</code> to get single-precision results.
+  <code>welch()</code>・<code>csd()</code>・<code>coherence()</code>・<code>transfer_function()</code>（<code>ChannelFrame</code>とその区間の両方）が、
+  8・16ビット整数の入力を他の操作と同じくfloat64で計算するようになりました
+  （<a href="https://github.com/kasahart/wandas/issues/725">#725</a>）。これまではNumPyの型昇格に従って
+  float32（complex64）を返していました。該当する入力では結果がfloat64（complex128）になり、
+  値は単精度の丸めの範囲で動きます（16ビットのノイズでWelchのレベルが最大約6e-6 dB、
+  コヒーレンスが約3e-7）。float32・float64・32/64ビット整数の入力は変わりません。
+  以前の値との差が丸めだけなので、Recipeの操作versionは変えていません。単精度の結果が必要なら
+  入力を<code>astype("float32")</code>で変換してください。</li>
+</ul>
+<h2 id="compatibility-and-migration">Compatibility and migration / 互換性と移行<a class="headerlink" href="#compatibility-and-migration" title="Permanent link">&para;</a></h2>
+<p>Results of <code>welch()</code>, <code>csd()</code>, <code>coherence()</code> and <code>transfer_function()</code> on 8- and 16-bit
+integer input change dtype and move at single-precision rounding, including replays of
+saved Recipes. No other input is affected.</p>
+<p>8・16ビット整数の入力に対する<code>welch()</code>・<code>csd()</code>・<code>coherence()</code>・<code>transfer_function()</code>の結果は、
+保存済みRecipeの再生を含めて、dtypeが変わり、値が単精度の丸めの範囲で動きます。ほかの入力は変わりません。</p>
+<table>
+<thead>
+<tr>
+<th>Affected surface or artifact</th>
+<th>Classification</th>
+<th>Deprecation start</th>
+<th>Replacement or migration</th>
+<th>Removal/change version</th>
+<th>Exception reason and decision link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>welch()</code>, <code>csd()</code>, <code>coherence()</code>, <code>transfer_function()</code> on a <code>ChannelFrame</code> and its segments, and the <code>wandas.audio.welch</code> (version 3), <code>wandas.audio.csd</code>, <code>wandas.audio.coherence</code> and <code>wandas.audio.transfer_function</code> (version 2) Recipe nodes, on int8, int16, uint8 or uint16 input</td>
+<td>Stable / Serialized, numeric and dtype change at rounding level without a version bump</td>
+<td>None</td>
+<td>Results are float64 (complex128) instead of float32 (complex64) and differ from earlier results at single-precision rounding (Welch level by at most about 6e-6 dB on 16-bit noise); cast the input with <code>astype("float32")</code> to get single-precision results</td>
+<td>Unreleased</td>
+<td>These operations now follow the documented rule that integer input is computed in float64; the operation versions stay because only rounding changes; maintainer decision <a href="https://github.com/kasahart/wandas/issues/725#issuecomment-7505952157">#725</a></td>
+</tr>
+</tbody>
+</table>
 
 
 
@@ -2148,7 +2285,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 30, 2026 15:45:53 UTC">November 30, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 8, 2026 04:36:33 UTC">December 8, 2026</span>
   </span>
 
     
