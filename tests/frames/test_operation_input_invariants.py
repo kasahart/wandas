@@ -19,8 +19,6 @@ import pytest
 from tests.frame_helpers import channel_first_values
 from wandas.core.base_frame import BaseFrame
 from wandas.frames.channel import ChannelFrame
-from wandas.frames.mixins.channel_processing_mixin import ChannelProcessingMixin
-from wandas.frames.mixins.channel_transform_mixin import ChannelTransformMixin
 from wandas.frames.segments import ChannelFrameSegments
 
 _SPEC_DOC = "docs/src/contributing/component-test-specification.md"
@@ -175,7 +173,13 @@ def _public_names(owner: type) -> set[str]:
 
 
 def test_every_public_channel_frame_method_is_listed() -> None:
-    public = _public_names(ChannelFrame) | _public_names(ChannelProcessingMixin) | _public_names(ChannelTransformMixin)
+    # ChannelFrame and every wandas mixin in its bases, so a new mixin is covered too.
+    # BaseFrame holds what all Frame types share (metadata, lineage, storage).
+    owners = [
+        owner for owner in ChannelFrame.__mro__ if owner.__module__.startswith("wandas.") and owner is not BaseFrame
+    ]
+    assert len(owners) >= 3
+    public = set().union(*(_public_names(owner) for owner in owners))
     listed = set(CASES) | set(NOT_ANALYSIS)
 
     missing = sorted(public - listed)
@@ -195,27 +199,41 @@ def test_every_public_channel_frame_method_is_listed() -> None:
 
 
 @pytest.mark.parametrize("name", _CASE_IDS)
-def test_chunked_input_matches_in_memory_input_and_leaves_it_unchanged(name: str) -> None:
+def test_lazy_input_is_read_only_for_values_and_matches_in_memory_input(name: str) -> None:
     case = CASES[name]
     samples = _samples()
     in_memory = _frame(samples, case.input_unit)
-    chunked = ChannelFrame(
-        da.from_array(samples, chunks=(1, 7001)),
+    reads: list[int] = []
+
+    def read(block: np.ndarray) -> np.ndarray:
+        # Dask probes the function with an empty block to learn the result type.
+        if block.size:
+            reads.append(block.size)
+        return block
+
+    # A source split along time, as a file reader may deliver it. The Frame joins
+    # the time axis lazily, so every operation sees one block per channel.
+    source = da.from_array(samples, chunks=(1, 7001)).map_blocks(read, dtype=samples.dtype)
+    lazy = ChannelFrame(
+        source,
         sampling_rate=_SR,
         channel_metadata=[{"label": label, "unit": case.input_unit} for label in _LABELS],
     )
-    label_before = chunked.label
-    history_before = list(chunked.operation_history)
+    label_before = lazy.label
+    history_before = list(lazy.operation_history)
+    assert reads == []
 
-    expected = _values(case.apply(in_memory))
-    actual = _values(case.apply(chunked))
+    result = case.apply(lazy)
 
-    np.testing.assert_array_equal(actual, expected)
-    np.testing.assert_array_equal(channel_first_values(chunked), samples)
+    if isinstance(result, BaseFrame):
+        assert reads == [], f"{name} read the samples before its values were requested"
+    np.testing.assert_array_equal(_values(result), _values(case.apply(in_memory)))
+    assert reads != []
+    np.testing.assert_array_equal(channel_first_values(lazy), samples)
     np.testing.assert_array_equal(channel_first_values(in_memory), samples)
-    assert chunked.label == label_before
-    assert list(chunked.operation_history) == history_before
-    assert [channel.unit for channel in chunked.channels] == [case.input_unit] * 2
+    assert lazy.label == label_before
+    assert list(lazy.operation_history) == history_before
+    assert [channel.unit for channel in lazy.channels] == [case.input_unit] * 2
 
 
 @pytest.mark.parametrize("name", _CASE_IDS)
@@ -232,15 +250,14 @@ def test_calibrated_frame_matches_frame_holding_calibrated_samples(name: str) ->
     np.testing.assert_allclose(actual, expected, rtol=_CALIBRATION_RTOL, atol=0.0)
 
 
-@pytest.mark.parametrize(
-    "name", [name for name in _CASE_IDS if CASES[name].integer_exempt is None and name != "integrate"]
-)
+@pytest.mark.parametrize("name", [name for name in _CASE_IDS if CASES[name].integer_exempt is None])
 def test_integer_samples_match_the_same_samples_as_float64(name: str) -> None:
+    case = CASES[name]
     # Whole-number samples of a few Pa keep MoSQITo within its level range.
     integers = np.round(_samples() * 30).astype(np.int32)
 
-    from_integer = CASES[name].apply(_frame(integers))
-    from_float = CASES[name].apply(_frame(integers.astype(np.float64)))
+    from_integer = case.apply(_frame(integers, case.input_unit))
+    from_float = case.apply(_frame(integers.astype(np.float64), case.input_unit))
 
     actual = _values(from_integer)
     np.testing.assert_array_equal(actual, _values(from_float))
