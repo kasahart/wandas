@@ -9,6 +9,7 @@ from types import ModuleType
 import numpy as np
 import pytest
 import tomli
+import yaml
 
 from wandas.utils.optional_imports import (
     DEPENDENCY_REGISTRY,
@@ -133,6 +134,25 @@ def test_tensorflow_requirements_skip_python_versions_without_wheels() -> None:
     assert "3.14" in supported
     assert len(tensorflow) == 2
     assert all(requirement.endswith("; python_version < '3.14'") for requirement in tensorflow)
+
+
+def test_declared_python_versions_are_the_ones_full_compatibility_tests() -> None:
+    supported = {
+        classifier.rsplit(" ", 1)[-1]
+        for classifier in _pyproject()["project"]["classifiers"]
+        if classifier.startswith("Programming Language :: Python :: 3.")
+    }
+    # safe_load, not BaseLoader: an unquoted 3.10 reads as the float 3.1, as GitHub Actions reads it.
+    workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/full-compatibility.yml").read_text(encoding="utf-8"))
+    tested = {str(item["python-version"]) for item in workflow["jobs"]["native-test"]["strategy"]["matrix"]["include"]}
+
+    assert supported == tested, (
+        f"pyproject.toml declares Python {sorted(supported)} but Full Compatibility tests {sorted(tested)}.\n"
+        "Rule: a 'Programming Language :: Python :: 3.x' classifier is declared only for a version "
+        "Full Compatibility tests (see docs/src/contributing.md (CI Validation Lanes)).\n"
+        "Fix: add or remove the classifier in pyproject.toml together with the matrix entry in "
+        ".github/workflows/full-compatibility.yml."
+    )
 
 
 def test_third_party_notices_list_apache_licensed_dependencies() -> None:
