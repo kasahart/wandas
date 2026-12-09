@@ -80,10 +80,17 @@ Pull requests and pushes to `main` use a representative fast lane; uncertain
 changes select broader validation. PRと`main`へのpushでは代表的なfast laneを使い、
 不確かな変更では検証範囲を広げます。
 
-`Full Compatibility` runs Ubuntu and Windows on Python 3.10–3.14, plus lint,
-type checking, docs, core-only wheel smoke, and Pyodide. `Full Compatibility`は
-Ubuntu/WindowsのPython 3.10–3.14、lint、type check、docs、core-only wheel smoke、
-Pyodideを実行します。
+`Full Compatibility` runs Ubuntu and Windows on Python 3.10–3.14 and Ubuntu on
+Python 3.15, plus lint, type checking, docs, core-only wheel smoke, and Pyodide.
+`Full Compatibility`はUbuntu/WindowsのPython 3.10–3.14とUbuntuのPython 3.15、
+lint、type check、docs、core-only wheel smoke、Pyodideを実行します。
+
+h5py (the `io` extra) publishes no Python 3.15 wheel yet, so the Python 3.15
+jobs in both lanes install `libhdf5-dev` and build h5py from source. Remove that
+step and add Windows / Python 3.15 once h5py ships `cp315` wheels.
+h5py (`io` extra) にはまだPython 3.15のwheelがないため、両laneのPython 3.15 jobは
+`libhdf5-dev`を入れてh5pyをソースからビルドします。h5pyが`cp315` wheelを出したら
+このstepを外し、Windows / Python 3.15を追加します。
 
 Full Compatibility also gates releases, so it checks at least what the PR lane
 checks: its docs job runs every step of the `ci.yml` docs job, both lanes'

@@ -269,10 +269,12 @@ def test_fast_lane_has_three_representative_native_environments() -> None:
         ("ubuntu-latest", "3.10", "false"),
         ("ubuntu-latest", "3.14", "true"),
         ("windows-latest", "3.14", "false"),
+        ("ubuntu-latest", "3.15", "false"),
     }
     assert {(item["os"], item["python-version"], item.get("numpy-version")) for item in matrix} >= {
         ("ubuntu-latest", "3.10", "1.26.4")
     }
+    _assert_hdf5_only_for_python_315(native_job)
     assert "--no-cov" in test_step["run"]
     assert numpy_step["if"] == "matrix.numpy-version != ''"
     assert 'uv pip install "numpy==${{ matrix.numpy-version }}"' in numpy_step["run"]
@@ -386,17 +388,19 @@ def test_full_lane_preserves_the_ten_environment_compatibility_matrix() -> None:
 
     full_matrix_message = (
         "full-compatibility.yml native-test matrix is not Ubuntu and Windows on Python 3.10-3.14 "
-        "(10 entries, one per pair).\n"
-        f"Rule: Full Compatibility runs Ubuntu and Windows on Python 3.10-3.14 (see {CI_LANES_DOC}).\n"
+        "plus Ubuntu on Python 3.15 (11 entries, one per pair).\n"
+        "Rule: Full Compatibility runs Ubuntu and Windows on Python 3.10-3.14 and Ubuntu on 3.15 "
+        f"(see {CI_LANES_DOC}).\n"
         "Fix: restore the matrix include list in .github/workflows/full-compatibility.yml, or change the "
         "documented policy and this test together."
     )
-    assert len(matrix) == 10, full_matrix_message
+    assert len(matrix) == 11, full_matrix_message
     assert {(item["os"], item["python-version"]) for item in matrix} == {
         (os_name, python_version)
         for os_name in ("ubuntu-latest", "windows-latest")
         for python_version in ("3.10", "3.11", "3.12", "3.13", "3.14")
-    }, full_matrix_message
+    } | {("ubuntu-latest", "3.15")}, full_matrix_message
+    _assert_hdf5_only_for_python_315(native_job)
     assert sum(item["coverage"] == "true" for item in matrix) == 1
     assert {(item["os"], item["python-version"], item.get("numpy-version")) for item in matrix} >= {
         ("ubuntu-latest", "3.10", "1.26.4"),
@@ -668,3 +672,22 @@ def test_release_installation_test_imports_the_wheel_outside_the_checkout() -> N
 
 def test_package_ships_the_typing_marker() -> None:
     assert (REPO_ROOT / "wandas" / "py.typed").is_file()
+
+
+def _assert_hdf5_only_for_python_315(native_job: dict[str, Any]) -> None:
+    """h5py has no cp315 wheel, so only the Python 3.15 job builds it against system HDF5."""
+    matrix = native_job["strategy"]["matrix"]["include"]
+    message = (
+        "native-test does not install system HDF5 for exactly the Python 3.15 job before syncing.\n"
+        f"Rule: h5py publishes no Python 3.15 wheel, so that job builds it against libhdf5-dev (see {CI_LANES_DOC}).\n"
+        "Fix: give the 3.15 matrix entry 'hdf5-from-source: true' and keep the HDF5 step before the uv sync step."
+    )
+    flagged = {item["python-version"] for item in matrix if str(item.get("hdf5-from-source", "")).lower() == "true"}
+    assert flagged == {"3.15"}, message
+    names = [step.get("name", "") for step in native_job["steps"]]
+    hdf5_index = next((i for i, name in enumerate(names) if name.startswith("HDF5")), None)
+    sync_index = names.index("依存関係をインストール")
+    assert hdf5_index is not None and hdf5_index < sync_index, message
+    hdf5_step = native_job["steps"][hdf5_index]
+    assert hdf5_step["if"] == "matrix.hdf5-from-source == true", message
+    assert "libhdf5-dev" in hdf5_step["run"] and "HDF5_DIR=" in hdf5_step["run"], message
