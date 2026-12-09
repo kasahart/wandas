@@ -142,11 +142,9 @@ def test_declared_python_versions_are_the_ones_full_compatibility_tests() -> Non
         for classifier in _pyproject()["project"]["classifiers"]
         if classifier.startswith("Programming Language :: Python :: 3.")
     }
-    workflow = yaml.load(
-        (REPO_ROOT / ".github/workflows/full-compatibility.yml").read_text(encoding="utf-8"),
-        Loader=yaml.BaseLoader,
-    )
-    tested = {item["python-version"] for item in workflow["jobs"]["native-test"]["strategy"]["matrix"]["include"]}
+    # safe_load, not BaseLoader: an unquoted 3.10 reads as the float 3.1, as GitHub Actions reads it.
+    workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/full-compatibility.yml").read_text(encoding="utf-8"))
+    tested = {str(item["python-version"]) for item in workflow["jobs"]["native-test"]["strategy"]["matrix"]["include"]}
 
     assert supported == tested, (
         f"pyproject.toml declares Python {sorted(supported)} but Full Compatibility tests {sorted(tested)}.\n"
