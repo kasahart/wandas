@@ -349,6 +349,11 @@ jobs:
           - os: windows-latest
             python-version: "3.14"
             coverage: false
+          # h5py publishes no cp315 wheel yet; build it against system HDF5 (#735).
+          - os: ubuntu-latest
+            python-version: "3.15"
+            coverage: false
+            hdf5-from-source: true
     steps:
       - name: チェックアウト
         uses: actions/checkout@v4
@@ -361,6 +366,13 @@ jobs:
           enable-cache: true
           version: "latest"
           python-version: ${{ matrix.python-version }}
+
+      - name: HDF5 をインストール (h5py に Python 3.15 の wheel がないため)
+        if: matrix.hdf5-from-source == true
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libhdf5-dev
+          echo "HDF5_DIR=/usr/lib/x86_64-linux-gnu/hdf5/serial" >> "$GITHUB_ENV"
 
       - name: 依存関係をインストール
         run: uv sync --locked --no-dev --extra io --extra effects --extra marimo --extra psychoacoustic --group test
