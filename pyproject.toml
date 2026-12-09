@@ -125,6 +125,12 @@ docstring-code-format = true
 # 意図的な型エラー (テスト内の pytest.raises 等) は行単位の
 # `# ty: ignore[rule-name]` コメントで個別に抑制する。
 
+[tool.uv]
+# Development lock only (not package metadata): keep NumPy below 2.5 where the
+# Python version allows it, because ty reports NumPy 2.5's stricter stubs
+# (#737). Python 3.15 needs NumPy 2.5, the first release with cp315 wheels.
+constraint-dependencies = ["numpy<2.5; python_version < '3.15'"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "--cov=wandas --cov-report=xml"

@@ -2,9 +2,10 @@
 import io
 import logging
 import os
-from typing import TYPE_CHECKING, BinaryIO
+from typing import TYPE_CHECKING, BinaryIO, cast
 
 import numpy as np
+import numpy.typing as npt
 import soundfile as sf
 
 if TYPE_CHECKING:
@@ -56,16 +57,18 @@ def write_wav(filename: str | os.PathLike[str] | BinaryIO, target: "ChannelFrame
     data = data.T
     if data.shape[1] == 1:
         data = data.squeeze(axis=1)
+    # soundfile 0.14 types data as the four dtypes it maps; it checks the dtype at runtime.
+    sound_data = cast(npt.NDArray[np.float64 | np.float32 | np.int32 | np.int16], data)
     if np.issubdtype(data.dtype, np.floating):
         sf.write(
             sink,
-            data,
+            sound_data,
             int(target.sampling_rate),
             subtype="FLOAT",
             format=format,
         )
     else:
-        sf.write(sink, data, int(target.sampling_rate), format=format)
+        sf.write(sink, sound_data, int(target.sampling_rate), format=format)
     if stream is not None and buffer is not None:
         _write_all(stream, buffer.getbuffer())
     logger.debug(f"Save complete: {filename}")

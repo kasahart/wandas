@@ -5,7 +5,7 @@ import weakref
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, BinaryIO, ClassVar, TypedDict, cast
+from typing import Any, BinaryIO, ClassVar, Literal, TypedDict, cast
 
 import numpy as np
 import soundfile as sf
@@ -248,7 +248,9 @@ class SoundFileReader(FileReader):
             block = np.empty((min(frames, _SOUNDFILE_READ_BLOCK_FRAMES), f.channels), dtype=dtype)
             filled = 0
             while filled < frames:
-                read = f.read(frames=min(frames - filled, len(block)), dtype=dtype.name, always_2d=True, out=block)
+                # soundfile 0.14 types dtype as its four names; it checks the value at runtime.
+                dtype_name = cast(Literal["float64", "float32", "int32", "int16"], dtype.name)
+                read = f.read(frames=min(frames - filled, len(block)), dtype=dtype_name, always_2d=True, out=block)
                 if len(read) == 0:
                     break
                 result[:, filled : filled + len(read)] = read[:, channels].T
