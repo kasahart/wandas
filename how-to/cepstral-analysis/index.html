@@ -2339,10 +2339,10 @@ Wandasでは、時間波形を<code>ChannelFrame</code>、ケフレンシー軸�
 <h2 id="run-the-typed-workflow">Run the typed workflow / 型付きワークフローを実行する<a class="headerlink" href="#run-the-typed-workflow" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
 
-<span class="n">audio</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">&quot;voice.wav&quot;</span><span class="p">)</span>
+<span class="n">audio</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"voice.wav"</span><span class="p">)</span>
 
-<span class="n">cepstrum</span> <span class="o">=</span> <span class="n">audio</span><span class="o">.</span><span class="n">cepstrum</span><span class="p">(</span><span class="n">n_fft</span><span class="o">=</span><span class="mi">2048</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="s2">&quot;hann&quot;</span><span class="p">)</span>
-<span class="n">smooth_cepstrum</span> <span class="o">=</span> <span class="n">cepstrum</span><span class="o">.</span><span class="n">lifter</span><span class="p">(</span><span class="n">cutoff</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;low&quot;</span><span class="p">)</span>
+<span class="n">cepstrum</span> <span class="o">=</span> <span class="n">audio</span><span class="o">.</span><span class="n">cepstrum</span><span class="p">(</span><span class="n">n_fft</span><span class="o">=</span><span class="mi">2048</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="s2">"hann"</span><span class="p">)</span>
+<span class="n">smooth_cepstrum</span> <span class="o">=</span> <span class="n">cepstrum</span><span class="o">.</span><span class="n">lifter</span><span class="p">(</span><span class="n">cutoff</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"low"</span><span class="p">)</span>
 <span class="n">envelope</span> <span class="o">=</span> <span class="n">smooth_cepstrum</span><span class="o">.</span><span class="n">to_spectral_envelope</span><span class="p">()</span>
 
 <span class="n">cepstrum</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
@@ -2437,10 +2437,10 @@ cepstrogramを使います。STFTから始め、既存の各時間フレーム�
     <span class="n">n_fft</span><span class="o">=</span><span class="mi">2048</span><span class="p">,</span>
     <span class="n">hop_length</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span>
     <span class="n">win_length</span><span class="o">=</span><span class="mi">2048</span><span class="p">,</span>
-    <span class="n">window</span><span class="o">=</span><span class="s2">&quot;hann&quot;</span><span class="p">,</span>
+    <span class="n">window</span><span class="o">=</span><span class="s2">"hann"</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="n">cepstrogram</span> <span class="o">=</span> <span class="n">spectrogram</span><span class="o">.</span><span class="n">cepstrum</span><span class="p">()</span>
-<span class="n">smooth_cepstrogram</span> <span class="o">=</span> <span class="n">cepstrogram</span><span class="o">.</span><span class="n">lifter</span><span class="p">(</span><span class="n">cutoff</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">&quot;low&quot;</span><span class="p">)</span>
+<span class="n">smooth_cepstrogram</span> <span class="o">=</span> <span class="n">cepstrogram</span><span class="o">.</span><span class="n">lifter</span><span class="p">(</span><span class="n">cutoff</span><span class="o">=</span><span class="mf">0.002</span><span class="p">,</span> <span class="n">mode</span><span class="o">=</span><span class="s2">"low"</span><span class="p">)</span>
 <span class="n">envelope_spectrogram</span> <span class="o">=</span> <span class="n">smooth_cepstrogram</span><span class="o">.</span><span class="n">to_spectral_envelope</span><span class="p">()</span>
 
 <span class="n">cepstrogram</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">qmax</span><span class="o">=</span><span class="mf">0.01</span><span class="p">)</span>
@@ -2469,15 +2469,15 @@ for inspection only and must be applied after liftering and reconstruction.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">wandas.pipeline</span><span class="w"> </span><span class="kn">import</span> <span class="n">RecipePlan</span>
 
 <span class="n">processed</span> <span class="o">=</span> <span class="p">(</span>
-    <span class="n">audio</span><span class="o">.</span><span class="n">cepstrum</span><span class="p">(</span><span class="n">n_fft</span><span class="o">=</span><span class="mi">2048</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="s2">&quot;hann&quot;</span><span class="p">)</span>
+    <span class="n">audio</span><span class="o">.</span><span class="n">cepstrum</span><span class="p">(</span><span class="n">n_fft</span><span class="o">=</span><span class="mi">2048</span><span class="p">,</span> <span class="n">window</span><span class="o">=</span><span class="s2">"hann"</span><span class="p">)</span>
     <span class="o">.</span><span class="n">lifter</span><span class="p">(</span><span class="n">cutoff</span><span class="o">=</span><span class="mf">0.002</span><span class="p">)</span>
     <span class="o">.</span><span class="n">to_spectral_envelope</span><span class="p">()</span>
 <span class="p">)</span>
-<span class="n">plan</span> <span class="o">=</span> <span class="n">RecipePlan</span><span class="o">.</span><span class="n">from_frame</span><span class="p">(</span><span class="n">processed</span><span class="p">,</span> <span class="n">input_names</span><span class="o">=</span><span class="p">(</span><span class="s2">&quot;signal&quot;</span><span class="p">,))</span>
+<span class="n">plan</span> <span class="o">=</span> <span class="n">RecipePlan</span><span class="o">.</span><span class="n">from_frame</span><span class="p">(</span><span class="n">processed</span><span class="p">,</span> <span class="n">input_names</span><span class="o">=</span><span class="p">(</span><span class="s2">"signal"</span><span class="p">,))</span>
 
 <span class="n">payload</span> <span class="o">=</span> <span class="n">plan</span><span class="o">.</span><span class="n">to_dict</span><span class="p">()</span>
 <span class="n">loaded</span> <span class="o">=</span> <span class="n">RecipePlan</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">payload</span><span class="p">)</span>
-<span class="n">replayed</span> <span class="o">=</span> <span class="n">loaded</span><span class="o">.</span><span class="n">apply</span><span class="p">({</span><span class="s2">&quot;signal&quot;</span><span class="p">:</span> <span class="n">another_audio</span><span class="p">})</span>
+<span class="n">replayed</span> <span class="o">=</span> <span class="n">loaded</span><span class="o">.</span><span class="n">apply</span><span class="p">({</span><span class="s2">"signal"</span><span class="p">:</span> <span class="n">another_audio</span><span class="p">})</span>
 </code></pre></div>
 <p>Extraction, serialization, loading, and graph construction do not compute Dask
 arrays. When <code>n_fft</code> is omitted, the Recipe preserves that omission, so replay uses

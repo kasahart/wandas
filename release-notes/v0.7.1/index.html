@@ -2396,7 +2396,7 @@ workflow.</p>
 <code>astype(dtype)</code>を使用します。どちらもWandasのimmutableでchainableなFrameの
 使い方を維持します。</p>
 <h2 id="install">Install / インストール<a class="headerlink" href="#install" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">&quot;wandas==0.7.1&quot;</span>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span>--upgrade<span class="w"> </span><span class="s2">"wandas==0.7.1"</span>
 </code></pre></div>
 <h2 id="highlights">Highlights / ハイライト<a class="headerlink" href="#highlights" title="Permanent link">&para;</a></h2>
 <h3 id="reuse-a-computed-frame-frame">Reuse a computed Frame / 計算済みFrameを再利用<a class="headerlink" href="#reuse-a-computed-frame-frame" title="Permanent link">&para;</a></h3>
@@ -2409,7 +2409,7 @@ snapshotを持つ同じ具象Frame型を返します。元のFrameは変更さ�
 materializationや下流Operationでは、計算済みsampleを再利用できます。</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
 
-<span class="n">audio</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">&quot;motor.wav&quot;</span><span class="p">)</span>
+<span class="n">audio</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"motor.wav"</span><span class="p">)</span>
 <span class="n">spectrogram</span> <span class="o">=</span> <span class="n">audio</span><span class="o">.</span><span class="n">stft</span><span class="p">(</span><span class="n">n_fft</span><span class="o">=</span><span class="mi">2048</span><span class="p">,</span> <span class="n">hop_length</span><span class="o">=</span><span class="mi">512</span><span class="p">)</span>
 
 <span class="n">cached</span> <span class="o">=</span> <span class="n">spectrogram</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>  <span class="c1"># computes synchronously here</span>
@@ -2427,8 +2427,8 @@ nodeは追加しません。</p>
 choose the raw dtype of the newly cached tensor:</p>
 <p><code>BaseFrame.astype(dtype)</code>はlazyかつimmutableです。新しくcacheするraw tensorの
 dtypeを選ぶ場合は、<code>cache()</code>の前に置きます。</p>
-<div class="highlight"><pre><span></span><code><span class="n">audio32</span> <span class="o">=</span> <span class="n">audio</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;float32&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
-<span class="n">spectrogram64</span> <span class="o">=</span> <span class="n">spectrogram</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;complex64&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><span class="n">audio32</span> <span class="o">=</span> <span class="n">audio</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">)</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
+<span class="n">spectrogram64</span> <span class="o">=</span> <span class="n">spectrogram</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"complex64"</span><span class="p">)</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
 </code></pre></div>
 <p>For an equal shape, <code>float32</code> uses half the raw tensor bytes of <code>float64</code>, and
 <code>complex64</code> uses half the bytes of <code>complex128</code>. The conversion is recorded as

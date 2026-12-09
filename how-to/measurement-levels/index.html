@@ -2225,7 +2225,7 @@ level conversion and labels.</p>
 使用します。</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
 
-<span class="n">frame</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">&quot;audio.wav&quot;</span><span class="p">)</span>
+<span class="n">frame</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"audio.wav"</span><span class="p">)</span>
 <span class="n">reference</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">channels</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">level_reference</span>
 
 <span class="n">rms</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">rms</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
@@ -2241,10 +2241,10 @@ canonical display text.</p>
 <code>unit</code>は<code>dBFS</code>、<code>dB SPL</code>、generic <code>dB</code>のいずれかで、<code>label</code>はcanonicalな
 表示textです。</p>
 <div class="highlight"><pre><span></span><code><span class="n">measurement</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="s2">&quot;referenceValue&quot;</span><span class="p">:</span> <span class="n">reference</span><span class="o">.</span><span class="n">reference_value</span><span class="p">,</span>
-    <span class="s2">&quot;referenceUnit&quot;</span><span class="p">:</span> <span class="n">reference</span><span class="o">.</span><span class="n">reference_unit</span><span class="p">,</span>
-    <span class="s2">&quot;levelUnit&quot;</span><span class="p">:</span> <span class="n">reference</span><span class="o">.</span><span class="n">unit</span><span class="p">,</span>
-    <span class="s2">&quot;levelReferenceLabel&quot;</span><span class="p">:</span> <span class="n">reference</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
+    <span class="s2">"referenceValue"</span><span class="p">:</span> <span class="n">reference</span><span class="o">.</span><span class="n">reference_value</span><span class="p">,</span>
+    <span class="s2">"referenceUnit"</span><span class="p">:</span> <span class="n">reference</span><span class="o">.</span><span class="n">reference_unit</span><span class="p">,</span>
+    <span class="s2">"levelUnit"</span><span class="p">:</span> <span class="n">reference</span><span class="o">.</span><span class="n">unit</span><span class="p">,</span>
+    <span class="s2">"levelReferenceLabel"</span><span class="p">:</span> <span class="n">reference</span><span class="o">.</span><span class="n">label</span><span class="p">,</span>
 <span class="p">}</span>
 </code></pre></div>
 <p><code>to_level()</code> accepts amplitudes that are already in the channel's linear
@@ -2271,15 +2271,15 @@ scalar入力は<code>float</code>、array-like入力はshapeを維持したNumPy
 <p>校正後も同じAPIを使用します。</p>
 <div class="highlight"><pre><span></span><code><span class="n">calibrated</span> <span class="o">=</span> <span class="n">frame</span><span class="o">.</span><span class="n">with_calibration</span><span class="p">(</span>
     <span class="p">{</span>
-        <span class="s2">&quot;ch0&quot;</span><span class="p">:</span> <span class="n">wd</span><span class="o">.</span><span class="n">ChannelCalibration</span><span class="p">(</span>  <span class="c1"># wd.read labels WAV channels ch0, ch1, ...</span>
+        <span class="s2">"ch0"</span><span class="p">:</span> <span class="n">wd</span><span class="o">.</span><span class="n">ChannelCalibration</span><span class="p">(</span>  <span class="c1"># wd.read labels WAV channels ch0, ch1, ...</span>
             <span class="n">factor</span><span class="o">=</span><span class="mf">0.42</span><span class="p">,</span>
-            <span class="n">unit</span><span class="o">=</span><span class="s2">&quot;Pa&quot;</span><span class="p">,</span>
+            <span class="n">unit</span><span class="o">=</span><span class="s2">"Pa"</span><span class="p">,</span>
         <span class="p">)</span>
     <span class="p">}</span>
 <span class="p">)</span>
 
 <span class="n">reference</span> <span class="o">=</span> <span class="n">calibrated</span><span class="o">.</span><span class="n">channels</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">level_reference</span>
-<span class="k">assert</span> <span class="n">reference</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="s2">&quot;dB SPL re 20 µPa&quot;</span>
+<span class="k">assert</span> <span class="n">reference</span><span class="o">.</span><span class="n">label</span> <span class="o">==</span> <span class="s2">"dB SPL re 20 µPa"</span>
 
 <span class="n">rms_db</span> <span class="o">=</span> <span class="n">reference</span><span class="o">.</span><span class="n">to_level</span><span class="p">(</span><span class="n">calibrated</span><span class="o">.</span><span class="n">rms</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
 </code></pre></div>

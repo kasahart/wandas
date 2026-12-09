@@ -2247,7 +2247,7 @@ or process its result repeatedly. Evaluation happens synchronously at <code>cach
 使用します。評価は<code>cache()</code>の呼び出し時に同期的に行われます。</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
 
-<span class="n">audio</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">&quot;motor.wav&quot;</span><span class="p">)</span>
+<span class="n">audio</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"motor.wav"</span><span class="p">)</span>
 <span class="n">spectrogram</span> <span class="o">=</span> <span class="n">audio</span><span class="o">.</span><span class="n">stft</span><span class="p">(</span><span class="n">n_fft</span><span class="o">=</span><span class="mi">2048</span><span class="p">,</span> <span class="n">hop_length</span><span class="o">=</span><span class="mi">512</span><span class="p">)</span>
 
 <span class="n">cached</span> <span class="o">=</span> <span class="n">spectrogram</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
@@ -2265,11 +2265,11 @@ everywhere data is read or generated, set the default once, or for one block:</p
 <p><code>wd.read(path, dtype="float32")</code>は音声を<code>float32</code>のまま読み込むため、読み込んだデータの
 メモリは既定の<code>float64</code>の半分になります。読み込みと生成をすべて<code>float32</code>にするには、
 既定値を一度設定するか、1つのブロックだけで切り替えます。</p>
-<div class="highlight"><pre><span></span><code><span class="n">wd</span><span class="o">.</span><span class="n">set_default_dtype</span><span class="p">(</span><span class="s2">&quot;float32&quot;</span><span class="p">)</span>
-<span class="n">recording</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">&quot;long-recording.wav&quot;</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="n">wd</span><span class="o">.</span><span class="n">set_default_dtype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">)</span>
+<span class="n">recording</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"long-recording.wav"</span><span class="p">)</span>
 
-<span class="k">with</span> <span class="n">wd</span><span class="o">.</span><span class="n">default_dtype</span><span class="p">(</span><span class="s2">&quot;float64&quot;</span><span class="p">):</span>
-    <span class="n">reference</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">&quot;reference.wav&quot;</span><span class="p">)</span>
+<span class="k">with</span> <span class="n">wd</span><span class="o">.</span><span class="n">default_dtype</span><span class="p">(</span><span class="s2">"float64"</span><span class="p">):</span>
+    <span class="n">reference</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"reference.wav"</span><span class="p">)</span>
 </code></pre></div>
 <p>The setting applies when a Frame is created, is process-wide, and is not stored
 in Recipes or WDF files. Operations after reading keep their own output dtypes.</p>
@@ -2280,8 +2280,8 @@ in Recipes or WDF files. Operations after reading keep their own output dtypes.<
 resident raw tensor should use less memory:</p>
 <p>精度とのtrade-offを許容でき、常駐するraw tensorのメモリを削減したい場合は、<code>cache()</code>の前に
 <code>astype()</code>を置きます。</p>
-<div class="highlight"><pre><span></span><code><span class="n">audio32</span> <span class="o">=</span> <span class="n">audio</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;float32&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
-<span class="n">spectrogram64</span> <span class="o">=</span> <span class="n">spectrogram</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">&quot;complex64&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
+<div class="highlight"><pre><span></span><code><span class="n">audio32</span> <span class="o">=</span> <span class="n">audio</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"float32"</span><span class="p">)</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
+<span class="n">spectrogram64</span> <span class="o">=</span> <span class="n">spectrogram</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="s2">"complex64"</span><span class="p">)</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
 </code></pre></div>
 <p>For the same shape, a cached <code>float32</code> raw tensor uses half the bytes of <code>float64</code>;
 <code>complex64</code> likewise uses half the bytes of <code>complex128</code>. Reduced precision changes

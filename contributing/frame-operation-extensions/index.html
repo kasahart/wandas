@@ -2660,24 +2660,24 @@ Frame metadataを変更してはいけません。</p>
 dtype appropriate for the real operation.
 次の例は必要な責務境界を示します。実際のOperationに適した検証とdtypeを使用してください。</p>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">Gain</span><span class="p">(</span><span class="n">ChannelIndependentAudioOperation</span><span class="p">[</span><span class="n">NDArrayReal</span><span class="p">,</span> <span class="n">NDArrayReal</span><span class="p">]):</span>
-    <span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;gain&quot;</span>
-    <span class="n">_display</span> <span class="o">=</span> <span class="s2">&quot;gain&quot;</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"gain"</span>
+    <span class="n">_display</span> <span class="o">=</span> <span class="s2">"gain"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">sampling_rate</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">factor</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
         <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">(</span><span class="n">sampling_rate</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="n">factor</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">validate_params</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-        <span class="n">factor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_config_value</span><span class="p">(</span><span class="s2">&quot;factor&quot;</span><span class="p">)</span>
+        <span class="n">factor</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_config_value</span><span class="p">(</span><span class="s2">"factor"</span><span class="p">)</span>
         <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">factor</span><span class="p">,</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">float</span><span class="p">):</span>
             <span class="k">raise</span> <span class="ne">TypeError</span><span class="p">(</span>
-                <span class="s2">&quot;Invalid gain factor</span><span class="se">\n</span><span class="s2">&quot;</span>
-                <span class="sa">f</span><span class="s2">&quot;  Got: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">factor</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="se">\n</span><span class="s2">&quot;</span>
-                <span class="s2">&quot;  Expected: int or float</span><span class="se">\n</span><span class="s2">&quot;</span>
-                <span class="s2">&quot;Pass a numeric amplitude multiplier.&quot;</span>
+                <span class="s2">"Invalid gain factor</span><span class="se">\n</span><span class="s2">"</span>
+                <span class="sa">f</span><span class="s2">"  Got: </span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">factor</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="se">\n</span><span class="s2">"</span>
+                <span class="s2">"  Expected: int or float</span><span class="se">\n</span><span class="s2">"</span>
+                <span class="s2">"Pass a numeric amplitude multiplier."</span>
             <span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_process</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">NDArrayReal</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArrayReal</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">data</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_config_value</span><span class="p">(</span><span class="s2">&quot;factor&quot;</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">data</span> <span class="o">*</span> <span class="nb">float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">_config_value</span><span class="p">(</span><span class="s2">"factor"</span><span class="p">))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">calculate_output_dtype</span><span class="p">(</span>
         <span class="bp">self</span><span class="p">,</span>
@@ -2694,9 +2694,9 @@ dtype appropriate for the real operation.
 must not call <code>register_operation()</code> while it is imported; the provider names the
 module and class attribute that <code>get_operation()</code> will resolve after import:</p>
 <div class="highlight"><pre><span></span><code><span class="n">register_lazy_operation</span><span class="p">(</span>
-    <span class="s2">&quot;my_operation&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;my_package.operations&quot;</span><span class="p">,</span>
-    <span class="n">attribute_name</span><span class="o">=</span><span class="s2">&quot;MyOperation&quot;</span><span class="p">,</span>
+    <span class="s2">"my_operation"</span><span class="p">,</span>
+    <span class="s2">"my_package.operations"</span><span class="p">,</span>
+    <span class="n">attribute_name</span><span class="o">=</span><span class="s2">"MyOperation"</span><span class="p">,</span>
 <span class="p">)</span>
 </code></pre></div>
 <p>Keep the implementation class's <code>name</code> equal to the registered name. Public
@@ -2713,7 +2713,7 @@ implementations that are private still need an explicit provider, even though
 they are not public <code>wandas.processing</code> exports.</p>
 <p>A cross-channel kernel must use the conservative base explicitly:</p>
 <div class="highlight"><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">CommonModeRemoval</span><span class="p">(</span><span class="n">AudioOperation</span><span class="p">[</span><span class="n">NDArrayReal</span><span class="p">,</span> <span class="n">NDArrayReal</span><span class="p">]):</span>
-    <span class="n">name</span> <span class="o">=</span> <span class="s2">&quot;common_mode_removal&quot;</span>
+    <span class="n">name</span> <span class="o">=</span> <span class="s2">"common_mode_removal"</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_process</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">:</span> <span class="n">NDArrayReal</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">NDArrayReal</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">data</span> <span class="o">-</span> <span class="n">data</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
@@ -2743,9 +2743,9 @@ creates or selects the operation, and returns a new Frame. For a same-domain una
 operation, prefer the existing application helper:
 メソッドはorchestration境界です。Frame-levelの互換性を検証し、Operationを生成・選択して、
 新しいFrameを返します。同一domainのunary operationでは既存の適用helperを優先します。</p>
-<div class="highlight"><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">&quot;wandas.audio.gain&quot;</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.gain"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">gain</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">factor</span><span class="p">:</span> <span class="nb">float</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ChannelFrame</span><span class="p">:</span>
-    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_apply_operation_impl</span><span class="p">(</span><span class="s2">&quot;gain&quot;</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="n">factor</span><span class="p">)</span>
+    <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_apply_operation_impl</span><span class="p">(</span><span class="s2">"gain"</span><span class="p">,</span> <span class="n">factor</span><span class="o">=</span><span class="n">factor</span><span class="p">)</span>
 </code></pre></div>
 <p>Keep the public method name readable (<code>low_pass_filter</code>) even when the numerical
 registry key differs (<code>lowpass_filter</code>). Treat these names as separate stable

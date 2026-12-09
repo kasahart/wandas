@@ -2257,11 +2257,11 @@ Frame.</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
 
 <span class="n">dataset</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">from_folder</span><span class="p">(</span>
-    <span class="s2">&quot;recordings/&quot;</span><span class="p">,</span>
+    <span class="s2">"recordings/"</span><span class="p">,</span>
     <span class="n">recursive</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
     <span class="n">path_metadata</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <span class="p">)</span>
-<span class="n">selected</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">machine</span><span class="o">=</span><span class="s2">&quot;fan&quot;</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">&quot;train&quot;</span><span class="p">)</span>
+<span class="n">selected</span> <span class="o">=</span> <span class="n">dataset</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">machine</span><span class="o">=</span><span class="s2">"fan"</span><span class="p">,</span> <span class="n">split</span><span class="o">=</span><span class="s2">"train"</span><span class="p">)</span>
 <span class="n">processed</span> <span class="o">=</span> <span class="n">selected</span><span class="o">.</span><span class="n">trim</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span><span class="o">.</span><span class="n">resample</span><span class="p">(</span><span class="mi">16_000</span><span class="p">)</span><span class="o">.</span><span class="n">normalize</span><span class="p">()</span>
 </code></pre></div>
 <p>Prefer several bounded recordings over concatenating an entire corpus into one

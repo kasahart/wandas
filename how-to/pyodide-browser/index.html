@@ -2353,7 +2353,7 @@ versions, see the <a href="https://github.com/kasahart/wandas/blob/main/examples
 <a href="https://github.com/kasahart/wandas/blob/main/examples/pyodide/index.html">ブラウザ例</a>を参照してください。</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">micropip</span>
 
-<span class="k">await</span> <span class="n">micropip</span><span class="o">.</span><span class="n">install</span><span class="p">(</span><span class="s2">&quot;wandas&quot;</span><span class="p">)</span>
+<span class="k">await</span> <span class="n">micropip</span><span class="o">.</span><span class="n">install</span><span class="p">(</span><span class="s2">"wandas"</span><span class="p">)</span>
 
 <span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
@@ -2369,7 +2369,7 @@ calling <code>wd.read()</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
 
 <span class="k">def</span><span class="w"> </span><span class="nf">read_selected_wav</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">):</span>
-    <span class="k">return</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">,</span> <span class="n">file_type</span><span class="o">=</span><span class="s2">&quot;.wav&quot;</span><span class="p">,</span> <span class="n">source_name</span><span class="o">=</span><span class="s2">&quot;selected.wav&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">,</span> <span class="n">file_type</span><span class="o">=</span><span class="s2">".wav"</span><span class="p">,</span> <span class="n">source_name</span><span class="o">=</span><span class="s2">"selected.wav"</span><span class="p">)</span>
 
 <span class="n">frame</span> <span class="o">=</span> <span class="n">read_selected_wav</span><span class="p">(</span><span class="n">wav_bytes</span><span class="p">)</span>
 </code></pre></div>
@@ -2377,9 +2377,9 @@ calling <code>wd.read()</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pyodide.http</span><span class="w"> </span><span class="kn">import</span> <span class="n">pyfetch</span>
 
-<span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">pyfetch</span><span class="p">(</span><span class="s2">&quot;https://example.com/recording.wav&quot;</span><span class="p">)</span>
+<span class="n">response</span> <span class="o">=</span> <span class="k">await</span> <span class="n">pyfetch</span><span class="p">(</span><span class="s2">"https://example.com/recording.wav"</span><span class="p">)</span>
 <span class="n">response</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
-<span class="n">frame</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="k">await</span> <span class="n">response</span><span class="o">.</span><span class="n">bytes</span><span class="p">(),</span> <span class="n">source_name</span><span class="o">=</span><span class="s2">&quot;https://example.com/recording.wav&quot;</span><span class="p">)</span>
+<span class="n">frame</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="k">await</span> <span class="n">response</span><span class="o">.</span><span class="n">bytes</span><span class="p">(),</span> <span class="n">source_name</span><span class="o">=</span><span class="s2">"https://example.com/recording.wav"</span><span class="p">)</span>
 </code></pre></div>
 <p>ブラウザの<code>fetch</code>はCORS policyに従います。配信元が適切な
 <code>Access-Control-Allow-Origin</code>を返さない場合、Wandasでは回避できません。
