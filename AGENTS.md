@@ -1,12 +1,11 @@
 # Wandas Repository Contract
 
-- Use `uv` for Python commands. Check `git status --short` before editing and
-  preserve unrelated changes.
-- Before modifying files, make sure no other task or agent is editing the same
-  worktree. A single agent may use the current checkout when its changes are
-  isolated and unrelated user changes can be preserved. Give each concurrent
-  editing task or agent its own linked worktree and branch; use a dedicated
-  worktree whenever overlap or ownership is uncertain.
+- Use `uv` for Python commands. Before editing, run `git status --short` and
+  `git worktree list`, and preserve unrelated changes.
+- Edit the current checkout only when your task is the only one editing it.
+  When another task or agent may edit it, or you cannot tell, create your own
+  linked worktree and branch first:
+  `git worktree add ../wandas.worktrees/<branch> -b <branch>`.
 - Preserve Frame immutability, metadata, lineage, and Dask laziness.
   `operation_history` is a derived compatibility view of lineage.
 - Keep orchestration and metadata in `wandas/frames`; keep numerical algorithms

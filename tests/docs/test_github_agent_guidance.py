@@ -54,3 +54,15 @@ def test_agent_contract_links_resolve() -> None:
         f"Rule: AGENTS.md routes each specialized guide by its repository path (see {AGENT_HARNESS_DOC}).\n"
         "Fix: add the link back to AGENTS.md, or remove the path from the expected tuple in this test on purpose."
     )
+
+
+def test_claude_code_loads_the_shared_skills() -> None:
+    claude_skills = REPO_ROOT / ".claude" / "skills"
+    shared_skills = REPO_ROOT / ".agents" / "skills"
+
+    assert claude_skills.is_symlink() and claude_skills.resolve() == shared_skills.resolve(), (
+        ".claude/skills is not a symbolic link to .agents/skills.\n"
+        f"Rule: Claude Code reads the shared skills through the .claude/skills link (see {AGENT_HARNESS_DOC}).\n"
+        "Fix: edit skills under .agents/skills and restore the link with "
+        "`ln -s ../.agents/skills .claude/skills` (on Windows, clone with core.symlinks=true)."
+    )

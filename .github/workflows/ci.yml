@@ -24,7 +24,7 @@ jobs:
       unknown: ${{ steps.classify.outputs.unknown }}
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
@@ -73,7 +73,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: uv をセットアップ
         uses: astral-sh/setup-uv@v5
@@ -104,7 +104,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: uv をセットアップ
         uses: astral-sh/setup-uv@v5
@@ -156,7 +156,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: uv をセットアップ
         uses: astral-sh/setup-uv@v5
@@ -189,7 +189,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: uv をセットアップ
         uses: astral-sh/setup-uv@v5
@@ -221,7 +221,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: uv をセットアップ
         uses: astral-sh/setup-uv@v5
@@ -253,7 +253,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: uv をセットアップ
         uses: astral-sh/setup-uv@v5
@@ -304,7 +304,7 @@ jobs:
             hdf5-from-source: true
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: uv をインストール
         uses: astral-sh/setup-uv@v5
