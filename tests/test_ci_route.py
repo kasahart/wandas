@@ -40,6 +40,11 @@ def _workflow(name: str) -> dict[str, Any]:
     return data
 
 
+def _is_checkout(step: dict[str, Any]) -> bool:
+    """Match actions/checkout by name, so a version bump in the workflows needs no test change."""
+    return str(step.get("uses", "")).startswith("actions/checkout@")
+
+
 def _decision(**selected: bool) -> dict[str, bool]:
     return {**{check: False for check in CHECKS}, "unknown": False, **selected}
 
@@ -384,7 +389,7 @@ def test_full_lane_preserves_the_ten_environment_compatibility_matrix() -> None:
     numpy_step = next(step for step in native_job["steps"] if step.get("name") == "NumPy下限をインストール")
     resolver = workflow["jobs"]["resolve-ref"]
     resolver_step = next(step for step in resolver["steps"] if step.get("id") == "resolve")
-    resolver_checkout = next(step for step in resolver["steps"] if step.get("uses") == "actions/checkout@v5")
+    resolver_checkout = next(step for step in resolver["steps"] if _is_checkout(step))
 
     full_matrix_message = (
         "full-compatibility.yml native-test matrix is not Ubuntu and Windows on Python 3.10-3.14 "
@@ -433,9 +438,7 @@ def test_full_lane_preserves_the_ten_environment_compatibility_matrix() -> None:
     )
     for job_name in FULL_VALIDATION_JOBS:
         assert workflow["jobs"][job_name]["needs"] == "resolve-ref"
-        checkout_steps = [
-            step for step in workflow["jobs"][job_name]["steps"] if step.get("uses") == "actions/checkout@v5"
-        ]
+        checkout_steps = [step for step in workflow["jobs"][job_name]["steps"] if _is_checkout(step)]
         assert len(checkout_steps) == 1
         checkout_ref = checkout_steps[0]["with"]["ref"]
         assert checkout_ref == "${{ needs['resolve-ref'].outputs.resolved_sha }}"
@@ -544,10 +547,10 @@ def test_release_publish_waits_for_full_compatibility() -> None:
     assert full_job["with"]["ref"] == "${{ github.sha }}"
     assert build_job["needs"] == "full-compatibility"
     assert "full-compatibility" in publish_job["needs"]
-    build_checkout = [step for step in build_job["steps"] if step.get("uses") == "actions/checkout@v5"]
+    build_checkout = [step for step in build_job["steps"] if _is_checkout(step)]
     assert len(build_checkout) == 1
     assert build_checkout[0]["with"]["ref"] == "${{ github.sha }}"
-    installation_checkout = [step for step in installation_job["steps"] if step.get("uses") == "actions/checkout@v5"]
+    installation_checkout = [step for step in installation_job["steps"] if _is_checkout(step)]
     assert len(installation_checkout) == 1
     assert installation_checkout[0]["with"]["ref"] == "${{ github.sha }}"
     assert installation_job["needs"] == "build"
