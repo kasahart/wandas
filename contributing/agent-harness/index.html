@@ -2167,9 +2167,37 @@ planning／review pipeline で規定せず、最新の coding model が task と
   詳細なdeveloper documentがdomain contractを所有します。</li>
 <li><code>.agents/skills</code> is reserved for specialized, repeatable work that benefits
   from exact commands or domain-specific checks.
-  <code>.agents/skills</code>は、正確なcommandやdomain固有checkが有効な専門的・反復的作業に限定します。</li>
+  <code>.agents/skills</code>は、正確なcommandやdomain固有checkが有効な専門的・反復的作業に限定します。
+  <code>.claude/skills</code> is a symbolic link to <code>.agents/skills</code> so that Claude Code,
+  which discovers project skills only under <code>.claude/skills</code>, loads the same
+  skills. Edit the skills under <code>.agents/skills</code>; on Windows, clone with
+  <code>core.symlinks=true</code> to keep the link.
+  <code>.claude/skills</code>は<code>.agents/skills</code>へのsymbolic linkです。Claude Codeはproject skillを
+  <code>.claude/skills</code>からしか探さないため、同じskillを読ませます。編集は<code>.agents/skills</code>側で行い、
+  Windowsでは<code>core.symlinks=true</code>でcloneしてlinkを保ちます。</li>
 <li><code>CLAUDE.md</code> and <code>.github/copilot-instructions.md</code> only point to <code>AGENTS.md</code>.
   <code>CLAUDE.md</code>と<code>.github/copilot-instructions.md</code>は<code>AGENTS.md</code>だけを参照します。</li>
+<li><a href="https://github.com/kasahart/wandas/blob/main/.claude/settings.json"><code>.claude/settings.json</code></a>
+  turns rules that a command can check into Claude Code hooks, run by
+  <a href="https://github.com/kasahart/wandas/blob/main/.claude/hooks/agent_checks.py"><code>.claude/hooks/agent_checks.py</code></a>:
+  ruff format after each Python edit; before a turn ends, ruff and ty on the
+  Python files the agent edited in that session, sending the agent back once
+  when they fail; and the CI environment install when a Claude Code on the web
+  session starts. The hooks follow the edited files, so they cover linked
+  worktrees and ignore other uncommitted work. It also allows the usual <code>uv run</code>
+  check commands without a prompt. Tests stay in <code>AGENTS.md</code> because choosing
+  the relevant tests needs judgment. Keep personal settings in the ignored
+  <code>.claude/settings.local.json</code>. For Codex cloud, use the same <code>uv sync</code>
+  command as the environment setup script.
+  <a href="https://github.com/kasahart/wandas/blob/main/.claude/settings.json"><code>.claude/settings.json</code></a>は、
+  commandで確かめられる規則をClaude Codeのhookにします。処理は
+  <a href="https://github.com/kasahart/wandas/blob/main/.claude/hooks/agent_checks.py"><code>.claude/hooks/agent_checks.py</code></a>
+  が行います（Python編集後のruff format、turn終了前にそのsessionで編集したPython fileへの
+  ruff・ty（失敗したら一度だけ差し戻す）、Claude Code on the webのsession開始時のCI環境install）。
+  hookは編集したfileを追うため、linked worktreeも対象になり、他の未commitの作業には反応しません。通常の<code>uv run</code>系checkは確認なしで
+  実行できます。関係するtestの選択には判断が要るため、testは<code>AGENTS.md</code>に残します。個人設定は
+  git管理外の<code>.claude/settings.local.json</code>に置きます。Codex cloudでは同じ<code>uv sync</code>を
+  environment setup scriptに使います。</li>
 <li><a href="https://github.com/kasahart/wandas/blob/main/.claude/review.md"><code>.claude/review.md</code></a>
   owns only the pull request review prompt used by
   <code>.github/workflows/claude-code-review.yml</code> and "@claude review"
@@ -2221,7 +2249,7 @@ guidanceを追加する前に、有能なmodelでもそれがなければWandas�
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 25, 2026 09:36:21 UTC">November 25, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 12, 2026 18:57:13 UTC">December 12, 2026</span>
   </span>
 
     
