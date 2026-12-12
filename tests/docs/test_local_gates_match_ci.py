@@ -19,6 +19,7 @@ DOCUMENTED_FILES = (
     ".github/workflows/copilot-setup-steps.yml",
     ".github/workflows/claude.yml",
     ".github/workflows/claude-code-review.yml",
+    ".claude/hooks/agent_checks.py",
     ".pre-commit-config.yaml",
     ".vscode/tasks.json",
     ".devcontainer/devcontainer.json",

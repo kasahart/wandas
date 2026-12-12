@@ -183,7 +183,7 @@ examples/data/dataset/
 !docs/src/learning-path/*.html
 
 # Local/agent-specific settings
-.claude/settings.json
+.claude/settings.local.json
 .worktrees/
 
 # Accidental notebooks (keep repo clean)

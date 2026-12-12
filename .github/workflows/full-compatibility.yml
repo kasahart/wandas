@@ -28,7 +28,7 @@ jobs:
       resolved_sha: ${{ steps.resolve.outputs.resolved_sha }}
     steps:
       - name: チェックアウト (ref解決用)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
@@ -163,7 +163,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ needs['resolve-ref'].outputs.resolved_sha }}
 
@@ -195,7 +195,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ needs['resolve-ref'].outputs.resolved_sha }}
 
@@ -248,7 +248,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ needs['resolve-ref'].outputs.resolved_sha }}
 
@@ -282,7 +282,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ needs['resolve-ref'].outputs.resolved_sha }}
 
@@ -356,7 +356,7 @@ jobs:
             hdf5-from-source: true
     steps:
       - name: チェックアウト
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
         with:
           ref: ${{ needs['resolve-ref'].outputs.resolved_sha }}
 

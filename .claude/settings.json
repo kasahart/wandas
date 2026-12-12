@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(uv run pytest *)",
+      "Bash(uv run --no-sync pytest *)",
+      "Bash(uv run ruff *)",
+      "Bash(uv run --no-sync ruff *)",
+      "Bash(uv run ty check *)",
+      "Bash(uv run --no-sync ty check *)",
+      "Bash(uv run marimo check *)",
+      "Bash(uv run --no-sync marimo check *)",
+      "Bash(uv run mkdocs build *)",
+      "Bash(uv run --no-sync mkdocs build *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git worktree list *)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent_checks.py\" session-start",
+            "timeout": 900
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent_checks.py\" format",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/agent_checks.py\" stop",
+            "timeout": 900
+          }
+        ]
+      }
+    ]
+  }
+}
