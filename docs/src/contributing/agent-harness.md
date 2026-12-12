@@ -29,9 +29,11 @@ planning／review pipeline で規定せず、最新の coding model が task と
 - [`.claude/settings.json`](https://github.com/kasahart/wandas/blob/main/.claude/settings.json)
   turns rules that a command can check into Claude Code hooks, run by
   [`.claude/hooks/agent_checks.py`](https://github.com/kasahart/wandas/blob/main/.claude/hooks/agent_checks.py):
-  ruff format and fix after each Python edit, the CI ruff and ty gates before
-  a turn that changed Python files ends, and the CI environment install when a
-  Claude Code on the web session starts. It also allows the usual `uv run`
+  ruff format after each Python edit; before a turn ends, ruff and ty on the
+  Python files the agent edited in that session, sending the agent back once
+  when they fail; and the CI environment install when a Claude Code on the web
+  session starts. The hooks follow the edited files, so they cover linked
+  worktrees and ignore other uncommitted work. It also allows the usual `uv run`
   check commands without a prompt. Tests stay in `AGENTS.md` because choosing
   the relevant tests needs judgment. Keep personal settings in the ignored
   `.claude/settings.local.json`. For Codex cloud, use the same `uv sync`
@@ -39,8 +41,9 @@ planning／review pipeline で規定せず、最新の coding model が task と
   [`.claude/settings.json`](https://github.com/kasahart/wandas/blob/main/.claude/settings.json)は、
   commandで確かめられる規則をClaude Codeのhookにします。処理は
   [`.claude/hooks/agent_checks.py`](https://github.com/kasahart/wandas/blob/main/.claude/hooks/agent_checks.py)
-  が行います（Python編集後のruff formatと修正、Pythonを変えたturnの終了前のCIと同じruff・ty、
-  Claude Code on the webのsession開始時のCI環境install）。通常の`uv run`系checkは確認なしで
+  が行います（Python編集後のruff format、turn終了前にそのsessionで編集したPython fileへの
+  ruff・ty（失敗したら一度だけ差し戻す）、Claude Code on the webのsession開始時のCI環境install）。
+  hookは編集したfileを追うため、linked worktreeも対象になり、他の未commitの作業には反応しません。通常の`uv run`系checkは確認なしで
   実行できます。関係するtestの選択には判断が要るため、testは`AGENTS.md`に残します。個人設定は
   git管理外の`.claude/settings.local.json`に置きます。Codex cloudでは同じ`uv sync`を
   environment setup scriptに使います。
