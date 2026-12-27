@@ -42,7 +42,7 @@ class TestSampleData:
         signal = load_sample_signal(frequency=frequency, sampling_rate=sampling_rate, duration=duration)
 
         # FFTを使用して周波数スペクトルを計算
-        spectrum = np.abs(np.fft.rfft(signal))
+        spectrum = np.abs(np.fft.rfft(np.asarray(signal, dtype=np.float64)))
         freqs = np.fft.rfftfreq(len(signal), 1 / sampling_rate)
 
         # 最大振幅を持つ周波数を特定
@@ -56,7 +56,7 @@ class TestSampleData:
         frequency_2 = 20.0
         signal_2 = load_sample_signal(frequency=frequency_2, sampling_rate=sampling_rate, duration=duration)
 
-        spectrum_2 = np.abs(np.fft.rfft(signal_2))
+        spectrum_2 = np.abs(np.fft.rfft(np.asarray(signal_2, dtype=np.float64)))
         peak_freq_idx_2 = np.argmax(spectrum_2)
         peak_freq_2 = freqs[peak_freq_idx_2]
 

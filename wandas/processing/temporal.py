@@ -3,7 +3,7 @@ import math
 import numbers
 import warnings
 from fractions import Fraction
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 import scipy
@@ -393,7 +393,8 @@ def _frame_log_rms_from_log_amplitude(
         strides=padded.strides[:-1] + (padded.strides[-1], padded.strides[-1] * hop_length),
     )
     with np.errstate(invalid="ignore"):
-        log_power_sum = np.logaddexp.reduce(2.0 * frames, axis=-2)
+        # As a plain ufunc: ty misses the overload of NumPy 2.5's typed reduce that this call matches.
+        log_power_sum = cast(np.ufunc, np.logaddexp).reduce(2.0 * frames, axis=-2)
     return 0.5 * (log_power_sum - np.log(float(frame_length)))
 
 

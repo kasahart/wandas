@@ -493,7 +493,7 @@ class TestAWeight:
         impulse = signal.unit_impulse(n)
         out = A_weight(impulse, fs)
         freq = np.fft.rfftfreq(n, 1 / fs)
-        levels = 20 * np.log10(abs(np.fft.rfft(out)))
+        levels = 20 * np.log10(abs(np.fft.rfft(np.asarray(out, dtype=np.float64))))
 
         if mpl:
             plt.figure("A")

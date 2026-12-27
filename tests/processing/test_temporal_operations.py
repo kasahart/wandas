@@ -893,7 +893,7 @@ class TestReSampling:
     @staticmethod
     def _peak_freq(signal: NDArrayReal, sr: int) -> float:
         """Get the dominant frequency from FFT."""
-        fft_result = np.abs(np.fft.rfft(signal))
+        fft_result = np.abs(np.fft.rfft(np.asarray(signal, dtype=np.float64)))
         freqs = np.fft.rfftfreq(len(signal), 1 / sr)
         return float(freqs[np.argmax(fft_result)])
 

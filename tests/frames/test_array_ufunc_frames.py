@@ -115,7 +115,8 @@ def test_reductions_comparisons_and_keyword_calls_keep_arrays() -> None:
     out = np.empty((2, 3))
 
     assert np.max(frame) == _VALUES.max()
-    assert np.add.reduce(frame, axis=None) == _VALUES.sum()
+    # As a plain ufunc: ty misses the overload of NumPy 2.5's typed reduce that this call matches.
+    assert cast(np.ufunc, np.add).reduce(frame, axis=None) == _VALUES.sum()
     np.testing.assert_array_equal(np.greater(frame, 0.0), _VALUES > 0.0)
     np.testing.assert_array_equal(_ONES == frame, _VALUES == 1.0)
     np.testing.assert_array_equal(np.isfinite(frame), np.isfinite(_VALUES))
