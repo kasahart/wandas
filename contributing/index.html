@@ -2157,17 +2157,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#release-to-agent-notification-agent" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Release-to-Agent Notification / リリースからAgentへの通知
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#extending-frames-and-operations-frameoperation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2414,17 +2403,6 @@
     <span class="md-ellipsis">
       
         Building Documentation / ドキュメントのビルド
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#release-to-agent-notification-agent" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Release-to-Agent Notification / リリースからAgentへの通知
       
     </span>
   </a>
@@ -2752,45 +2730,6 @@ DOM、CORSヘッダー、音声の自動再生は対象の配信元で実ブラ�
 </ul>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>run<span class="w"> </span>mkdocs<span class="w"> </span>serve<span class="w"> </span>-f<span class="w"> </span>docs/mkdocs.yml
 </code></pre></div>
-<h2 id="release-to-agent-notification-agent">Release-to-Agent Notification / リリースからAgentへの通知<a class="headerlink" href="#release-to-agent-notification-agent" title="Permanent link">&para;</a></h2>
-<p>When <code>WANDAS_AGENT_TOKEN</code> is configured, every strict <code>vX.Y.Z</code> tag dispatches
-<code>wandas-updated</code> to <code>kasahart/wandas-agent</code>, which updates its Wandas submodule
-to that exact tag.
-<code>WANDAS_AGENT_TOKEN</code> が設定されている場合、厳密な
-<code>vX.Y.Z</code> タグを作成すると、<code>kasahart/wandas-agent</code> へ <code>wandas-updated</code> が
-送信され、Wandas submoduleがそのタグへ更新されます。</p>
-<p>The cross-repository dispatch requires the <code>WANDAS_AGENT_TOKEN</code> repository
-secret. Use a fine-grained personal access token scoped only to
-<code>kasahart/wandas-agent</code>, with <strong>Contents: Read and write</strong> permission. GitHub
-documents this as the required permission for the
-<a href="https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event">repository dispatch endpoint</a>.
-Cross-repository dispatchにはrepository secret <code>WANDAS_AGENT_TOKEN</code> が必要です。
-<code>kasahart/wandas-agent</code> のみに限定し、<strong>Contents: Read and write</strong> 権限を与えた
-fine-grained personal access tokenを使用してください。GitHubが
-<a href="https://docs.github.com/en/rest/repos/repos#create-a-repository-dispatch-event">repository dispatch endpoint</a>
-に必要な権限として定義しています。</p>
-<p>Store or rotate the token without putting it on the command line:
-tokenをコマンドラインへ含めずに保存または更新します:</p>
-<div class="highlight"><pre><span></span><code>gh<span class="w"> </span>secret<span class="w"> </span><span class="nb">set</span><span class="w"> </span>WANDAS_AGENT_TOKEN<span class="w"> </span>--repo<span class="w"> </span>kasahart/wandas
-</code></pre></div>
-<p>If the secret is missing, the optional notification is skipped with a
-repository-owned warning so that a successful package release does not produce a
-failed workflow. Reconcile the downstream submodule manually, or configure the
-credential and replay an existing tag explicitly:
-secretが存在しない場合、任意の通知はrepository側のwarningを出してskipされ、
-package releaseが成功しているのにworkflowが失敗扱いになることを避けます。
-下流submoduleを手動で同期するか、credentialを設定して既存タグを明示的に再送します:</p>
-<div class="highlight"><pre><span></span><code>gh<span class="w"> </span>workflow<span class="w"> </span>run<span class="w"> </span>notify-agent.yml<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--repo<span class="w"> </span>kasahart/wandas<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>--ref<span class="w"> </span>main<span class="w"> </span><span class="se">\</span>
-<span class="w">  </span>-f<span class="w"> </span><span class="nv">tag</span><span class="o">=</span>v0.6.0
-</code></pre></div>
-<p>The manual input must be an existing strict SemVer tag. Verify both the source
-workflow and the resulting <code>Update wandas submodule</code> run in
-<code>kasahart/wandas-agent</code> before considering notification complete.
-手動入力には、実在する厳密なSemVerタグが必要です。通知完了と判断する前に、
-送信元workflowと<code>kasahart/wandas-agent</code>側の<code>Update wandas submodule</code> runの
-両方を確認してください。</p>
 <h2 id="extending-frames-and-operations-frameoperation">Extending Frames and Operations / Frame・Operation の拡張<a class="headerlink" href="#extending-frames-and-operations-frameoperation" title="Permanent link">&para;</a></h2>
 <p>When adding a new Frame family, numerical Operation, public Frame method, or its
 tests, follow the <a href="frame-operation-extensions/">Frame and Operation extension guide</a>.
@@ -2901,7 +2840,7 @@ README 日英版、Home、main Tutorial の共通内容は同期します。</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 9, 2026 03:35:01 UTC">December 9, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 18:02:45 UTC">December 27, 2026</span>
   </span>
 
     
