@@ -5,6 +5,7 @@ problem. When one fails after a MoSQITo update, the correction it names is no
 longer needed.
 """
 
+import re
 from pathlib import Path
 
 import mosqito.sq_metrics
@@ -38,8 +39,7 @@ def test_only_one_module_calls_the_sound_quality_metrics() -> None:
     callers = [
         str(path.relative_to(package))
         for path in package.rglob("*.py")
-        if path not in allowed
-        and any(name in path.read_text(encoding="utf-8") for name in ("mosqito_sq_metric", "mosqito.sq_metrics"))
+        if path not in allowed and re.search("mosqito.*sq_metric", path.read_text(encoding="utf-8"))
     ]
 
     assert not callers, (
@@ -92,3 +92,42 @@ def test_mosqito_still_needs_the_windows_cut_for_it() -> None:
     values = mosqito.sq_metrics.roughness_dw(signal, _SR, overlap=overlap)[0]
 
     assert len(values) != (signal.size - window) // hop + 1, _no_longer_needed("lay_windows_end_to_end")
+
+
+@pytest.mark.parametrize("sampling_rate", [51200, 96000])
+def test_time_varying_metrics_above_48k_equal_resampling_first(sampling_rate: int) -> None:
+    frame = wandas.ChannelFrame.from_numpy(_tone(sampling_rate)[np.newaxis], sampling_rate=sampling_rate)
+    resampled = frame.resampling(48000)
+
+    for got, want in (
+        (frame.loudness_zwtv(), resampled.loudness_zwtv()),
+        (frame.sharpness_din(), resampled.sharpness_din()),
+    ):
+        np.testing.assert_array_equal(got.data, want.data)
+        assert got.sampling_rate == want.sampling_rate
+
+
+def test_loudness_above_48k_equals_the_same_sound_recorded_at_48k() -> None:
+    at_96k = _mosqito_metrics.loudness_zwtv(_tone(96000), 96000, field_type="free").result
+    at_48k = _mosqito_metrics.loudness_zwtv(_tone(48000), 48000, field_type="free").result
+
+    # Resampling smooths the abrupt start and end of the tone; compare between them.
+    np.testing.assert_allclose(at_96k[100:-10], at_48k[100:-10], rtol=1e-3)
+
+
+@pytest.mark.parametrize("sampling_rate", [44100, 48000])
+def test_rates_up_to_48k_reach_mosqito_unchanged(sampling_rate: int) -> None:
+    signal = _tone(sampling_rate)
+
+    run = _mosqito_metrics.loudness_zwtv(signal, sampling_rate, field_type="free")
+
+    assert run.passed is signal
+    assert run.passed_rate == sampling_rate
+
+
+def test_mosqito_still_needs_the_rate_lowered_for_it() -> None:
+    try:
+        mosqito.sq_metrics.loudness_zwtv(_tone(96000), 96000)
+    except ValueError:
+        return
+    pytest.fail(_no_longer_needed("lower_rate_to_48k"))

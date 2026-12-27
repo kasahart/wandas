@@ -42,6 +42,15 @@ Changes after [Wandas 0.15.0](v0.15.0.md).
   変わりません。出力のサンプリング周波数は、整数サンプルの移動量から求めるようになりました。
   入力が5 Hzの倍数でないときは、どの`overlap`でもわずかに変わります（24414 Hz・0.5で
   10 Hzから10.0016 Hz）。窓が進まなくなる`overlap=1.0`は`ValueError`になります。
+- `loudness_zwtv()` and `sharpness_din()` accept recordings sampled above 48 kHz
+  ([#748](https://github.com/kasahart/wandas/issues/748)). They raised
+  `ValueError` when the values were computed. The signal is now resampled to
+  48 kHz first, with the same result as calling `resampling(48000)` before them.
+  Results at 48 kHz and below are unchanged.
+  `loudness_zwtv()`と`sharpness_din()`が、48 kHzを超える録音を扱えるようになりました
+  （[#748](https://github.com/kasahart/wandas/issues/748)）。これまでは値を計算するときに
+  `ValueError`になっていました。先に48 kHzへ変換して計算し、結果は`resampling(48000)`を
+  先に呼んだときと同じです。48 kHz以下の結果は変わりません。
 
 ## Compatibility and migration / 互換性と移行
 
