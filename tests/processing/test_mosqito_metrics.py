@@ -61,12 +61,6 @@ def test_only_one_module_calls_the_sound_quality_metrics() -> None:
             "sharpness_din_tv",
             {"weighting": "din", "field_type": "free", "skip": 0},
         ),
-        (
-            "sharpness_din_st",
-            {"weighting": "din", "field_type": "free"},
-            "sharpness_din_st",
-            {"weighting": "din", "field_type": "free"},
-        ),
     ],
 )
 def test_run_keeps_what_mosqito_was_given_and_what_it_returned(
@@ -131,3 +125,45 @@ def test_mosqito_still_needs_the_rate_lowered_for_it() -> None:
     except ValueError:
         return
     pytest.fail(_no_longer_needed("lower_rate_to_48k"))
+
+
+@pytest.mark.parametrize("weighting", ["din", "aures", "bismarck", "fastl"])
+def test_steady_sharpness_equals_mosqito_when_loud_enough(weighting: str) -> None:
+    signal = _tone()
+
+    run = _mosqito_metrics.sharpness_din_st(signal, _SR, weighting=weighting, field_type="diffuse")
+
+    assert run.result == mosqito.sq_metrics.sharpness_din_st(signal, _SR, weighting=weighting, field_type="diffuse")
+
+
+@pytest.mark.parametrize("weighting", ["din", "aures", "bismarck", "fastl"])
+@pytest.mark.parametrize("level_db", [-np.inf, -10.0, 10.0])
+def test_steady_sharpness_is_zero_when_too_quiet(level_db: float, weighting: str) -> None:
+    run = _mosqito_metrics.sharpness_din_st(_tone(level_db=level_db), _SR, weighting=weighting, field_type="free")
+
+    assert run.returned[0] < 0.1
+    assert run.result == 0.0
+
+
+@pytest.mark.parametrize("level_db", [15.0, 22.0])
+def test_steady_and_time_varying_sharpness_agree_on_what_is_too_quiet(level_db: float) -> None:
+    signal = _tone(level_db=level_db)
+
+    steady = _mosqito_metrics.sharpness_din_st(signal, _SR, weighting="din", field_type="free").result
+    varying = _mosqito_metrics.sharpness_din_tv(signal, _SR, weighting="din", field_type="free").result
+
+    assert (steady == 0.0) == (varying[-50] == 0.0)
+
+
+def test_steady_sharpness_keeps_nan_of_a_channel_with_nan() -> None:
+    signal = _tone()
+    signal[100] = np.nan
+
+    assert np.isnan(_mosqito_metrics.sharpness_din_st(signal, _SR, weighting="din", field_type="free").result)
+
+
+def test_mosqito_still_needs_silence_handled_for_it() -> None:
+    with np.errstate(invalid="ignore"):
+        sharpness = mosqito.sq_metrics.sharpness_din_st(np.zeros(_SR // 2), _SR)
+
+    assert np.isnan(sharpness), _no_longer_needed("zero_sharpness_when_too_quiet")
