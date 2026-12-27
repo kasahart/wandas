@@ -2005,8 +2005,8 @@ def test_waveform_max_points_envelope_reaches_the_last_sample(max_points: int) -
         ax = cast(Axes, frame.plot(overlay=True, max_points=max_points))
 
     line = ax.lines[0]
-    assert np.max(line.get_xdata()) == frame.time[-1]
-    assert np.max(line.get_ydata()) == 5.0
+    assert np.max(np.asarray(line.get_xdata())) == frame.time[-1]
+    assert np.max(np.asarray(line.get_ydata())) == 5.0
     assert ax.get_xlim()[1] >= frame.time[-1]
     plt.close("all")
 

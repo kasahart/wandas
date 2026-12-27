@@ -485,7 +485,8 @@ def _bin_extreme_indices(grouped: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         missing = np.isnan(picked)
         if missing.any():
             rows = grouped[missing]
-            values = extreme.reduce(rows, axis=1)
+            # As a plain ufunc: ty misses the overload of NumPy 2.5's typed reduce that this call matches.
+            values = cast(np.ufunc, extreme).reduce(rows, axis=1)
             found[missing] = np.where(np.isnan(values), 0, np.argmax(rows == values[:, None], axis=1))
     return lowest_at, highest_at
 

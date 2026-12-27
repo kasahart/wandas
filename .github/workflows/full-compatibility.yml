@@ -188,6 +188,15 @@ jobs:
       - name: 型チェック (ty)
         run: uv run --no-sync ty check wandas tests scripts learning-path
 
+      # .python-version (3.10) の環境に入る NumPy は 2.2 まで。新しい NumPy の型定義でも確かめる。
+      - name: 型チェック (ty, Python 3.14 に入る NumPy)
+        env:
+          UV_PYTHON: "3.14"
+          UV_PROJECT_ENVIRONMENT: .venv-py314
+        run: |
+          uv sync --locked --no-dev --extra io --extra effects --extra marimo --extra psychoacoustic --group test
+          uv run --no-sync ty check wandas tests scripts learning-path
+
   docs:
     name: Build Documentation
     needs: resolve-ref

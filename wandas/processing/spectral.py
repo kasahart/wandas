@@ -1273,7 +1273,7 @@ class NOctSynthesis(_NOctBase):
         """
         shape = super().calculate_output_shape(input_shape)
         f_exact, _ = _center_freq(fmin=self.fmin, fmax=self.fmax, n=self.n, G=self.G, fr=self.fr)
-        nyquist = np.fft.rfftfreq(self.n_fft, d=1 / self.sampling_rate).max()
+        nyquist = np.max(np.fft.rfftfreq(self.n_fft, d=1 / self.sampling_rate))
         dropped = np.flatnonzero(np.asarray(f_exact) * 2 ** (1 / (2 * self.n)) > nyquist)
         if dropped.any():
             return (shape[0], shape[1] - dropped.size)
