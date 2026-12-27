@@ -2312,6 +2312,17 @@
   （<a href="https://github.com/kasahart/wandas/issues/748">#748</a>）。これまでは値を計算するときに
   <code>ValueError</code>になっていました。先に48 kHzへ変換して計算し、結果は<code>resampling(48000)</code>を
   先に呼んだときと同じです。48 kHz以下の結果は変わりません。</li>
+<li><code>sharpness_din_st()</code> returns 0 acum for a channel below 0.1 sone, such as
+  silence, as <code>sharpness_din()</code> already did
+  (<a href="https://github.com/kasahart/wandas/issues/749">#749</a>). Silence gave NaN, a
+  tone at the hearing threshold could give infinity, and other sounds below
+  0.1 sone gave a finite value. A channel that contains NaN still gives NaN.
+  Results from 0.1 sone up are unchanged.
+  <code>sharpness_din_st()</code>が、無音など0.1 soneに満たないチャンネルで0 acumを返すようになりました
+  （<a href="https://github.com/kasahart/wandas/issues/749">#749</a>）。<code>sharpness_din()</code>と同じ扱いです。
+  これまでは無音でNaN、聴こえる限界の純音で無限大になることがあり、0.1 sone未満の音では
+  有限の値を返していました。NaNを含むチャンネルは引き続きNaNです。0.1 sone以上の結果は
+  変わりません。</li>
 </ul>
 <h2 id="compatibility-and-migration">Compatibility and migration / 互換性と移行<a class="headerlink" href="#compatibility-and-migration" title="Permanent link">&para;</a></h2>
 <table>
@@ -2333,6 +2344,14 @@
 <td>Compute again to get the values of the requested windows; replace <code>overlap=1.0</code> with a value below 1.0</td>
 <td>Unreleased</td>
 <td>The earlier results disagreed with their own declared shape and sampling rate, so they are not replayed; maintainer decision <a href="https://github.com/kasahart/wandas/issues/744#issuecomment-8128746437">#744</a></td>
+</tr>
+<tr>
+<td><code>sharpness_din_st()</code> of a channel below 0.1 sone</td>
+<td>Stable, numeric fix</td>
+<td>None</td>
+<td>Test for <code>== 0</code> instead of <code>np.isnan()</code> to find channels too quiet to have a sharpness</td>
+<td>Unreleased</td>
+<td>The steady-state and time-varying results disagreed; maintainer decision <a href="https://github.com/kasahart/wandas/issues/749#issuecomment-8128677271">#749</a></td>
 </tr>
 </tbody>
 </table>
@@ -2356,6 +2375,14 @@
 <td>未リリース</td>
 <td>以前の結果は、自身が示す形とサンプリング周波数に合っていないため再生しない。メンテナー判断 <a href="https://github.com/kasahart/wandas/issues/744#issuecomment-8128746437">#744</a></td>
 </tr>
+<tr>
+<td>0.1 soneに満たないチャンネルの<code>sharpness_din_st()</code></td>
+<td>Stable、数値の修正</td>
+<td>なし</td>
+<td>小さすぎてシャープネスを持たないチャンネルは、<code>np.isnan()</code>ではなく<code>== 0</code>で見つける</td>
+<td>未リリース</td>
+<td>定常と時間変化の結果が食い違っていたため。メンテナー判断 <a href="https://github.com/kasahart/wandas/issues/749#issuecomment-8128677271">#749</a></td>
+</tr>
 </tbody>
 </table>
 
@@ -2378,7 +2405,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 20:03:11 UTC">December 27, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 20:10:14 UTC">December 27, 2026</span>
   </span>
 
     

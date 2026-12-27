@@ -45554,7 +45554,11 @@ transformation operations.</p>
 <span class="normal">1698</span>
 <span class="normal">1699</span>
 <span class="normal">1700</span>
-<span class="normal">1701</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ChannelProcessingMixin</span><span class="p">:</span>
+<span class="normal">1701</span>
+<span class="normal">1702</span>
+<span class="normal">1703</span>
+<span class="normal">1704</span>
+<span class="normal">1705</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ChannelProcessingMixin</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Mixin that provides methods related to signal processing.</span>
 
 <span class="sd">    This mixin provides processing methods applied to audio signals and</span>
@@ -47056,6 +47060,8 @@ transformation operations.</p>
 <span class="sd">              ``resampling(48000)`` does</span>
 <span class="sd">            - Sharpness is measured in acum (acum = 1 when the sound has the</span>
 <span class="sd">          same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)</span>
+<span class="sd">            - A sound below 0.1 sone, such as silence, is too quiet to have a</span>
+<span class="sd">              sharpness and gives 0 acum</span>
 <span class="sd">            - The calculation uses MoSQITo's implementation of DIN 45692</span>
 <span class="sd">            - Output sampling rate is fixed at 500 Hz regardless of input rate</span>
 <span class="sd">            - For multi-channel signals, sharpness is calculated per channel</span>
@@ -47118,6 +47124,8 @@ transformation operations.</p>
 <span class="sd">        Notes:</span>
 <span class="sd">            - Sharpness is measured in acum (acum = 1 when the sound has the</span>
 <span class="sd">          same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)</span>
+<span class="sd">            - A sound below 0.1 sone, such as silence, is too quiet to have a</span>
+<span class="sd">              sharpness and gives 0 acum</span>
 <span class="sd">            - The calculation uses MoSQITo's implementation of DIN 45692</span>
 <span class="sd">            - Output is a single value per channel, suitable for stationary signals</span>
 <span class="sd">            - For multi-channel signals, sharpness is calculated per channel</span>
@@ -52378,6 +52386,8 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 <li>Sharpness is measured in acum (acum = 1 when the sound has the</li>
 </ul>
 </details>        <p>same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)
+    - A sound below 0.1 sone, such as silence, is too quiet to have a
+      sharpness and gives 0 acum
     - The calculation uses MoSQITo's implementation of DIN 45692
     - Output sampling rate is fixed at 500 Hz regardless of input rate
     - For multi-channel signals, sharpness is calculated per channel</p>
@@ -52452,7 +52462,9 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 <span class="normal">1639</span>
 <span class="normal">1640</span>
 <span class="normal">1641</span>
-<span class="normal">1642</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.sharpness_din"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
+<span class="normal">1642</span>
+<span class="normal">1643</span>
+<span class="normal">1644</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.sharpness_din"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">sharpness_din</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">weighting</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"din"</span><span class="p">,</span> <span class="s2">"aures"</span><span class="p">,</span> <span class="s2">"bismarck"</span><span class="p">,</span> <span class="s2">"fastl"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"din"</span><span class="p">,</span>
@@ -52499,6 +52511,8 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 <span class="sd">          ``resampling(48000)`` does</span>
 <span class="sd">        - Sharpness is measured in acum (acum = 1 when the sound has the</span>
 <span class="sd">      same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)</span>
+<span class="sd">        - A sound below 0.1 sone, such as silence, is too quiet to have a</span>
+<span class="sd">          sharpness and gives 0 acum</span>
 <span class="sd">        - The calculation uses MoSQITo's implementation of DIN 45692</span>
 <span class="sd">        - Output sampling rate is fixed at 500 Hz regardless of input rate</span>
 <span class="sd">        - For multi-channel signals, sharpness is calculated per channel</span>
@@ -52654,6 +52668,8 @@ sharpness of stationary sounds.</p>
 <li>Sharpness is measured in acum (acum = 1 when the sound has the</li>
 </ul>
 </details>        <p>same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)
+    - A sound below 0.1 sone, such as silence, is too quiet to have a
+      sharpness and gives 0 acum
     - The calculation uses MoSQITo's implementation of DIN 45692
     - Output is a single value per channel, suitable for stationary signals
     - For multi-channel signals, sharpness is calculated per channel</p>
@@ -52667,9 +52683,7 @@ sharpness of stationary sounds.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1654</span>
-<span class="normal">1655</span>
-<span class="normal">1656</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1656</span>
 <span class="normal">1657</span>
 <span class="normal">1658</span>
 <span class="normal">1659</span>
@@ -52714,7 +52728,11 @@ sharpness of stationary sounds.</p>
 <span class="normal">1698</span>
 <span class="normal">1699</span>
 <span class="normal">1700</span>
-<span class="normal">1701</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sharpness_din_st</span><span class="p">(</span>
+<span class="normal">1701</span>
+<span class="normal">1702</span>
+<span class="normal">1703</span>
+<span class="normal">1704</span>
+<span class="normal">1705</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sharpness_din_st</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span>
     <span class="n">weighting</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"din"</span><span class="p">,</span> <span class="s2">"aures"</span><span class="p">,</span> <span class="s2">"bismarck"</span><span class="p">,</span> <span class="s2">"fastl"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"din"</span><span class="p">,</span>
     <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"free"</span><span class="p">,</span> <span class="s2">"diffuse"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"free"</span><span class="p">,</span>
@@ -52750,6 +52768,8 @@ sharpness of stationary sounds.</p>
 <span class="sd">    Notes:</span>
 <span class="sd">        - Sharpness is measured in acum (acum = 1 when the sound has the</span>
 <span class="sd">      same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)</span>
+<span class="sd">        - A sound below 0.1 sone, such as silence, is too quiet to have a</span>
+<span class="sd">          sharpness and gives 0 acum</span>
 <span class="sd">        - The calculation uses MoSQITo's implementation of DIN 45692</span>
 <span class="sd">        - Output is a single value per channel, suitable for stationary signals</span>
 <span class="sd">        - For multi-channel signals, sharpness is calculated per channel</span>
