@@ -1229,6 +1229,9 @@ class ChannelProcessingMixin:
               the loudness decays towards 0 sone, so the result looks valid.
               Check the input first, for example with
               ``np.isnan(frame.data).any()``.
+            - A signal sampled above 48 kHz is resampled to 48 kHz first, the
+              rate the calculation is defined for, as
+              ``resampling(48000)`` does
             - The output contains time-varying loudness values in sones
             - Typical loudness: 1 sone ≈ 40 phon (loudness level)
             - The time resolution is approximately 2ms (determined by the algorithm)
@@ -1603,7 +1606,7 @@ class ChannelProcessingMixin:
                 sampling rate is approximately 500 Hz (2ms time steps).
 
         Raises:
-            ValueError: If the signal sampling rate is not supported by the algorithm.
+            ValueError: If weighting or field_type is not one of the options above
 
         Examples:
             >>> import wandas as wd
@@ -1617,6 +1620,9 @@ class ChannelProcessingMixin:
               sharpness decays towards 0 acum), so the result looks valid.
               Check the input first, for example with
               ``np.isnan(frame.data).any()``.
+            - A signal sampled above 48 kHz is resampled to 48 kHz first, the
+              rate the calculation is defined for, as
+              ``resampling(48000)`` does
             - Sharpness is measured in acum (acum = 1 when the sound has the
           same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)
             - The calculation uses MoSQITo's implementation of DIN 45692
