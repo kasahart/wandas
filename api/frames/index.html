@@ -46756,7 +46756,7 @@ transformation operations.</p>
 <span class="sd">        R = 0.25 * sum(R'_i) for i=1 to 47 Bark bands</span>
 
 <span class="sd">        Args:</span>
-<span class="sd">            overlap: Overlapping coefficient for 200ms analysis windows (0.0 to 1.0).</span>
+<span class="sd">            overlap: Overlapping coefficient for 200ms analysis windows (0.0 or more, below 1.0).</span>
 <span class="sd">                - overlap=0.5: 100ms hop → ~10 Hz output sampling rate</span>
 <span class="sd">                - overlap=0.0: 200ms hop → ~5 Hz output sampling rate</span>
 <span class="sd">                Default is 0.5.</span>
@@ -46767,7 +46767,7 @@ transformation operations.</p>
 <span class="sd">                sampling rate depends on the overlap parameter.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ValueError: If overlap is not in the range [0.0, 1.0]</span>
+<span class="sd">            ValueError: If overlap is not in the range [0.0, 1.0)</span>
 
 <span class="sd">        Examples:</span>
 <span class="sd">            Calculate roughness for a motor noise:</span>
@@ -46839,7 +46839,7 @@ transformation operations.</p>
 <span class="sd">        R = 0.25 * sum(R'_i) for i=1 to 47 Bark bands</span>
 
 <span class="sd">        Args:</span>
-<span class="sd">            overlap: Overlapping coefficient for 200ms analysis windows (0.0 to 1.0).</span>
+<span class="sd">            overlap: Overlapping coefficient for 200ms analysis windows (0.0 or more, below 1.0).</span>
 <span class="sd">                - overlap=0.5: 100ms hop → ~10 Hz output sampling rate</span>
 <span class="sd">                - overlap=0.0: 200ms hop → ~5 Hz output sampling rate</span>
 <span class="sd">                Default is 0.5.</span>
@@ -46856,7 +46856,7 @@ transformation operations.</p>
 <span class="sd">                ids and extra metadata are kept from the input.</span>
 
 <span class="sd">        Raises:</span>
-<span class="sd">            ValueError: If overlap is not in the range [0.0, 1.0]</span>
+<span class="sd">            ValueError: If overlap is not in the range [0.0, 1.0)</span>
 
 <span class="sd">        Examples:</span>
 <span class="sd">            Analyze frequency-specific roughness:</span>
@@ -51420,7 +51420,7 @@ R = 0.25 * sum(R'_i) for i=1 to 47 Bark bands</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Overlapping coefficient for 200ms analysis windows (0.0 to 1.0).
+                <p>Overlapping coefficient for 200ms analysis windows (0.0 or more, below 1.0).
 - overlap=0.5: 100ms hop → ~10 Hz output sampling rate
 - overlap=0.0: 200ms hop → ~5 Hz output sampling rate
 Default is 0.5.</p>
@@ -51474,7 +51474,7 @@ sampling rate depends on the overlap parameter.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If overlap is not in the range [0.0, 1.0]</p>
+                <p>If overlap is not in the range [0.0, 1.0)</p>
               </div>
             </td>
           </tr>
@@ -51628,7 +51628,7 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">    R = 0.25 * sum(R'_i) for i=1 to 47 Bark bands</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        overlap: Overlapping coefficient for 200ms analysis windows (0.0 to 1.0).</span>
+<span class="sd">        overlap: Overlapping coefficient for 200ms analysis windows (0.0 or more, below 1.0).</span>
 <span class="sd">            - overlap=0.5: 100ms hop → ~10 Hz output sampling rate</span>
 <span class="sd">            - overlap=0.0: 200ms hop → ~5 Hz output sampling rate</span>
 <span class="sd">            Default is 0.5.</span>
@@ -51639,7 +51639,7 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">            sampling rate depends on the overlap parameter.</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        ValueError: If overlap is not in the range [0.0, 1.0]</span>
+<span class="sd">        ValueError: If overlap is not in the range [0.0, 1.0)</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        Calculate roughness for a motor noise:</span>
@@ -51738,7 +51738,7 @@ R = 0.25 * sum(R'_i) for i=1 to 47 Bark bands</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Overlapping coefficient for 200ms analysis windows (0.0 to 1.0).
+                <p>Overlapping coefficient for 200ms analysis windows (0.0 or more, below 1.0).
 - overlap=0.5: 100ms hop → ~10 Hz output sampling rate
 - overlap=0.0: 200ms hop → ~5 Hz output sampling rate
 Default is 0.5.</p>
@@ -51798,7 +51798,7 @@ ids and extra metadata are kept from the input.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>If overlap is not in the range [0.0, 1.0]</p>
+                <p>If overlap is not in the range [0.0, 1.0)</p>
               </div>
             </td>
           </tr>
@@ -51944,7 +51944,7 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">    R = 0.25 * sum(R'_i) for i=1 to 47 Bark bands</span>
 
 <span class="sd">    Args:</span>
-<span class="sd">        overlap: Overlapping coefficient for 200ms analysis windows (0.0 to 1.0).</span>
+<span class="sd">        overlap: Overlapping coefficient for 200ms analysis windows (0.0 or more, below 1.0).</span>
 <span class="sd">            - overlap=0.5: 100ms hop → ~10 Hz output sampling rate</span>
 <span class="sd">            - overlap=0.0: 200ms hop → ~5 Hz output sampling rate</span>
 <span class="sd">            Default is 0.5.</span>
@@ -51961,7 +51961,7 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">            ids and extra metadata are kept from the input.</span>
 
 <span class="sd">    Raises:</span>
-<span class="sd">        ValueError: If overlap is not in the range [0.0, 1.0]</span>
+<span class="sd">        ValueError: If overlap is not in the range [0.0, 1.0)</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        Analyze frequency-specific roughness:</span>

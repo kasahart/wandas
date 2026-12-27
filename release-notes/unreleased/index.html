@@ -1435,6 +1435,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed / 修正
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#compatibility-and-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compatibility and migration / 互換性と移行
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2193,6 +2215,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed / 修正
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#compatibility-and-migration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compatibility and migration / 互換性と移行
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2241,6 +2285,70 @@
   ないためIntel macOSの3.15では入りません。本体とほかのextraはwheelで入ります
   （<code>ml</code>は3.14と同じくPyTorchだけ）。</li>
 </ul>
+<h2 id="fixed">Fixed / 修正<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>roughness_dw()</code> and <code>roughness_dw_spec()</code> analyse the windows of the requested
+  <code>overlap</code> (<a href="https://github.com/kasahart/wandas/issues/744">#744</a>). For every
+  <code>overlap</code> other than 0 and 0.5 the result had the wrong number of values, at the
+  wrong times: MoSQITo 1.2.1 uses the overlap length as the step between windows,
+  so 0.75 advanced by 150 ms instead of 50 ms. Values at 0 and 0.5 (the default)
+  are unchanged. The output sampling rate is now that of the step in whole samples;
+  at input rates that are not a multiple of 5 Hz it moves slightly at every overlap
+  (at 24414 Hz and 0.5, from 10 to 10.0016 Hz). <code>overlap=1.0</code>, which leaves no step between windows, now raises
+  <code>ValueError</code>.
+  <code>roughness_dw()</code>と<code>roughness_dw_spec()</code>が、指定した<code>overlap</code>どおりの窓を解析するように
+  なりました（<a href="https://github.com/kasahart/wandas/issues/744">#744</a>）。これまでは0と0.5以外の
+  <code>overlap</code>で、値の数と時刻が誤っていました。MoSQITo 1.2.1が重なりの長さを窓の移動量として
+  使うため、0.75では50 msではなく150 msずつ進んでいました。0と0.5（既定値）の値は
+  変わりません。出力のサンプリング周波数は、整数サンプルの移動量から求めるようになりました。
+  入力が5 Hzの倍数でないときは、どの<code>overlap</code>でもわずかに変わります（24414 Hz・0.5で
+  10 Hzから10.0016 Hz）。窓が進まなくなる<code>overlap=1.0</code>は<code>ValueError</code>になります。</li>
+</ul>
+<h2 id="compatibility-and-migration">Compatibility and migration / 互換性と移行<a class="headerlink" href="#compatibility-and-migration" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Affected surface or artifact</th>
+<th>Classification</th>
+<th>Deprecation start</th>
+<th>Replacement or migration</th>
+<th>Removal/change version</th>
+<th>Exception reason and decision link</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>roughness_dw()</code> and <code>roughness_dw_spec()</code> with an <code>overlap</code> other than 0 and 0.5, and the <code>wandas.audio.roughness_dw</code> and <code>wandas.audio.roughness_dw_spec</code> Recipe nodes with such an <code>overlap</code>; for input rates that are not a multiple of 5 Hz, the output sampling rate at every <code>overlap</code></td>
+<td>Stable / Serialized, numeric fix without a version bump</td>
+<td>None</td>
+<td>Compute again to get the values of the requested windows; replace <code>overlap=1.0</code> with a value below 1.0</td>
+<td>Unreleased</td>
+<td>The earlier results disagreed with their own declared shape and sampling rate, so they are not replayed; maintainer decision <a href="https://github.com/kasahart/wandas/issues/744#issuecomment-8128746437">#744</a></td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>対象</th>
+<th>分類</th>
+<th>非推奨の開始</th>
+<th>置き換え・移行</th>
+<th>変更version</th>
+<th>例外の理由と判断</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>overlap</code>が0と0.5以外の<code>roughness_dw()</code>・<code>roughness_dw_spec()</code>と、そのような<code>overlap</code>のRecipeノード<code>wandas.audio.roughness_dw</code>・<code>wandas.audio.roughness_dw_spec</code>。入力が5 Hzの倍数でないときは、すべての<code>overlap</code>の出力サンプリング周波数</td>
+<td>Stable / Serialized、versionを上げない数値の修正</td>
+<td>なし</td>
+<td>指定した窓の値を得るには計算し直す。<code>overlap=1.0</code>は1.0より小さい値に変える</td>
+<td>未リリース</td>
+<td>以前の結果は、自身が示す形とサンプリング周波数に合っていないため再生しない。メンテナー判断 <a href="https://github.com/kasahart/wandas/issues/744#issuecomment-8128746437">#744</a></td>
+</tr>
+</tbody>
+</table>
 
 
 
@@ -2261,7 +2369,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 9, 2026 00:46:55 UTC">December 9, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 19:43:33 UTC">December 27, 2026</span>
   </span>
 
     
