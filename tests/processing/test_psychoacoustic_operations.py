@@ -18,10 +18,10 @@ from mosqito.sq_metrics import roughness_dw as roughness_dw_mosqito
 from mosqito.sq_metrics import sharpness_din_st as sharpness_din_st_mosqito
 from mosqito.sq_metrics import sharpness_din_tv as sharpness_din_tv_mosqito
 
-import wandas.processing.psychoacoustic as psychoacoustic_module
 from tests.processing_helpers import run_operation_eager
 from wandas.frames.channel import ChannelFrame
 from wandas.frames.roughness import RoughnessFrame
+from wandas.processing import _mosqito_metrics
 from wandas.processing.base import AudioOperation, create_operation, get_operation
 from wandas.processing.psychoacoustic import (
     LoudnessZwst,
@@ -31,7 +31,6 @@ from wandas.processing.psychoacoustic import (
     SharpnessDin,
     SharpnessDinSt,
     _process_per_channel,
-    loudness_zwst_mosqito,
 )
 from wandas.utils.dask_helpers import da_from_array
 from wandas.utils.types import NDArrayReal
@@ -54,10 +53,10 @@ def test_loudness_zwst_wrapper_propagates_import_error(monkeypatch: pytest.Monke
     def raise_import_error(*args: object, **kwargs: object) -> None:
         raise original_error
 
-    monkeypatch.setattr(psychoacoustic_module, "require_mosqito_sq_metric", raise_import_error)
+    monkeypatch.setattr(_mosqito_metrics, "require_mosqito_sq_metric", raise_import_error)
 
     with pytest.raises(ImportError) as exc_info:
-        loudness_zwst_mosqito(np.zeros(4), _SR)
+        _mosqito_metrics.loudness_zwst_mosqito(np.zeros(4), _SR)
 
     assert exc_info.value is original_error
 
@@ -84,7 +83,7 @@ def test_scalar_metric_missing_mosqito_does_not_materialize_data(monkeypatch: py
         def data(self) -> NDArrayReal:
             raise AssertionError("scalar metric materialized data before checking mosqito")
 
-    monkeypatch.setattr(psychoacoustic_module, "require_mosqito_sq_metric", raise_import_error)
+    monkeypatch.setattr(_mosqito_metrics, "require_mosqito_sq_metric", raise_import_error)
 
     operation = LoudnessZwst(_SR)
     with pytest.raises(ImportError) as exc_info:
@@ -116,7 +115,7 @@ def test_direct_psychoacoustic_process_preflights_dependencies(
         calls.append((name, actual_feature))
         raise original_error
 
-    monkeypatch.setattr(psychoacoustic_module, "require_mosqito_sq_metric", raise_import_error)
+    monkeypatch.setattr(_mosqito_metrics, "require_mosqito_sq_metric", raise_import_error)
     monkeypatch.setattr(operation, "_process", lambda _data: pytest.fail("ran kernel before checking mosqito"))
 
     with pytest.raises(ImportError) as exc_info:
@@ -135,7 +134,7 @@ def test_direct_psychoacoustic_process_preflights_dependencies_for_public_proces
         raise original_error
 
     operation = LoudnessZwst(_SR)
-    monkeypatch.setattr(psychoacoustic_module, "require_mosqito_sq_metric", raise_import_error)
+    monkeypatch.setattr(_mosqito_metrics, "require_mosqito_sq_metric", raise_import_error)
     monkeypatch.setattr(operation, "_process", lambda _data: pytest.fail("ran kernel before checking mosqito"))
 
     with pytest.raises(ImportError) as exc_info:
@@ -1080,7 +1079,7 @@ class TestRoughnessOverlap:
     def test_result_does_not_depend_on_mosqito_reading_of_overlap(self) -> None:
         """MoSQITo is always asked for overlap=0, so a corrected MoSQITo gives the same result."""
         signal = np.random.default_rng(0).normal(0, 0.1, (1, _SR // 2))
-        with patch.object(psychoacoustic_module, "roughness_dw_mosqito", wraps=roughness_dw_mosqito) as spy:
+        with patch.object(_mosqito_metrics, "roughness_dw_mosqito", wraps=roughness_dw_mosqito) as spy:
             run_operation_eager(RoughnessDw(_SR, overlap=0.75), signal)
             run_operation_eager(RoughnessDwSpec(_SR, overlap=0.75), signal)
         assert spy.call_count >= 2
@@ -1089,7 +1088,7 @@ class TestRoughnessOverlap:
     def test_signal_shorter_than_one_window_reaches_mosqito_as_it_is(self) -> None:
         """MoSQITo, not the window cutting, answers for a signal without a whole window."""
         signal = np.random.default_rng(0).normal(0, 0.1, (1, _SR // 5 - 1))
-        with patch.object(psychoacoustic_module, "roughness_dw_mosqito", return_value=(np.zeros(1),) * 4) as mosqito:
+        with patch.object(_mosqito_metrics, "roughness_dw_mosqito", return_value=(np.zeros(1),) * 4) as mosqito:
             run_operation_eager(RoughnessDw(_SR, overlap=0.75), signal)
         np.testing.assert_array_equal(mosqito.call_args.args[0], signal[0])
 
@@ -1770,7 +1769,7 @@ class TestRoughnessBaseCoverageGaps:
         original_error = ImportError("missing mosqito")
 
         with patch(
-            "wandas.processing.psychoacoustic.roughness_dw_mosqito",
+            "wandas.processing._mosqito_metrics.roughness_dw_mosqito",
             side_effect=original_error,
         ):
             with pytest.raises(ImportError) as exc_info:
@@ -1784,7 +1783,7 @@ class TestRoughnessBaseCoverageGaps:
         RoughnessDwSpec._bark_axis_cache.pop((unique_sr, 0.5), None)
 
         with patch(
-            "wandas.processing.psychoacoustic.roughness_dw_mosqito",
+            "wandas.processing._mosqito_metrics.roughness_dw_mosqito",
             side_effect=RuntimeError("mosqito internal error"),
         ):
             with pytest.raises(RuntimeError, match="Could not initialize RoughnessDwSpec"):
@@ -1797,7 +1796,7 @@ class TestRoughnessBaseCoverageGaps:
 
         # Return an empty array as bark_axis
         with patch(
-            "wandas.processing.psychoacoustic.roughness_dw_mosqito",
+            "wandas.processing._mosqito_metrics.roughness_dw_mosqito",
             return_value=(None, None, np.array([]), None),
         ):
             with pytest.raises(RuntimeError, match="empty or None bark_axis"):

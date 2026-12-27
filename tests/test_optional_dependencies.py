@@ -459,7 +459,7 @@ def test_require_optional_attr_missing_attribute_error_message() -> None:
 
 
 def test_sharpness_din_tv_wrapper_missing_mosqito_names_feature(monkeypatch: pytest.MonkeyPatch) -> None:
-    from wandas.processing.psychoacoustic import sharpness_din_tv_mosqito
+    from wandas.processing._mosqito_metrics import sharpness_din_tv_mosqito
 
     original_error = ModuleNotFoundError("No module named 'mosqito'", name="mosqito")
 
@@ -775,7 +775,7 @@ def test_psychoacoustic_methods_report_missing_mosqito_with_extra_hint(
         )
 
     frame = ChannelFrame.from_numpy(np.zeros((1, 4800), dtype=float), sampling_rate=48000)
-    monkeypatch.setattr("wandas.processing.psychoacoustic.require_mosqito_sq_metric", raise_missing_mosqito)
+    monkeypatch.setattr("wandas.processing._mosqito_metrics.require_mosqito_sq_metric", raise_missing_mosqito)
 
     with pytest.raises(ImportError) as exc_info:
         getattr(frame, method_name)(**kwargs)
