@@ -352,22 +352,42 @@ class _RoughnessBase(_PsychoacousticOperation):
         return {"overlap": self._overlap}
 
     def validate_params(self) -> None:
-        """Validate overlap is in [0.0, 1.0]."""
-        if not 0.0 <= self._overlap <= 1.0:
-            raise ValueError(f"overlap must be in [0.0, 1.0], got {self._overlap}")
+        """Validate overlap is in [0.0, 1.0); 1.0 would leave no step between windows."""
+        if not 0.0 <= self._overlap < 1.0:
+            raise ValueError(f"overlap must be in [0.0, 1.0), got {self._overlap}")
+
+    @property
+    def _window_samples(self) -> int:
+        """Window length in samples, truncated the same way as in MoSQITo's roughness_dw."""
+        return int(self._WINDOW_DURATION * self.sampling_rate)
+
+    @property
+    def _hop_samples(self) -> int:
+        """Step between window starts; the output length, rate and values all use it."""
+        # The small offset keeps e.g. overlap=0.9 (1 - 0.9 = 0.0999...98) from losing a sample.
+        return max(1, int(self._window_samples * (1 - self._overlap) + 1e-6))
 
     def _output_sampling_rate(self) -> float:
-        """Compute output sampling rate from window duration and overlap."""
-        hop_duration = self._WINDOW_DURATION * (1 - self._overlap)
-        return 1.0 / hop_duration if hop_duration > 0 else 5.0
+        """Compute output sampling rate from the step between windows."""
+        return self.sampling_rate / self._hop_samples
 
     def _estimated_time_samples(self, n_samples: int) -> int:
         """Estimate output time-axis length for *n_samples* input."""
-        window_samples = int(self._WINDOW_DURATION * self.sampling_rate)
-        hop_samples = int(window_samples * (1 - self._overlap))
-        if hop_samples > 0:
-            return max(1, (n_samples - window_samples) // hop_samples + 1)
-        return 1
+        return max(1, (n_samples - self._window_samples) // self._hop_samples + 1)
+
+    def _windows_end_to_end(self, channel: NDArrayReal) -> NDArrayReal:
+        """Return the overlapping windows of *channel* laid end to end, for MoSQITo with ``overlap=0``.
+
+        MoSQITo 1.2.1 uses the overlap length as the step between windows, so it
+        is right only for overlaps 0 and 0.5 (#744). Cutting the windows here and
+        always asking MoSQITo for ``overlap=0`` gives the requested overlap both
+        with that version and with one that corrects the step. MoSQITo analyses
+        each window on its own, so the values are those of the windows in place.
+        """
+        if channel.size < self._window_samples:
+            return channel
+        windows = np.lib.stride_tricks.sliding_window_view(channel, self._window_samples)
+        return windows[:: self._hop_samples].reshape(-1)
 
     def get_metadata_updates(self) -> dict[str, Any]:
         return {"sampling_rate": self._output_sampling_rate()}
@@ -435,7 +455,7 @@ class RoughnessDw(_RoughnessBase):
 
         Args:
             sampling_rate: float. Sampling rate (Hz)
-            overlap: float, default=0.5. Overlapping coefficient (0.0 to 1.0)
+            overlap: float, default=0.5. Overlapping coefficient (0.0 or more, below 1.0)
         """
         self._overlap = overlap
         super().__init__(sampling_rate, overlap=overlap)
@@ -458,7 +478,7 @@ class RoughnessDw(_RoughnessBase):
         logger.debug(f"Calculating roughness for signal with shape: {x.shape}, overlap: {self._overlap}")
 
         def _compute(ch: NDArrayReal) -> NDArrayReal:
-            roughness_r, _, _, _ = roughness_dw_mosqito(ch, self.sampling_rate, overlap=self._overlap)
+            roughness_r, _, _, _ = roughness_dw_mosqito(self._windows_end_to_end(ch), self.sampling_rate, overlap=0)
             return np.asarray(roughness_r)
 
         return _process_per_channel(x, _compute)
@@ -493,7 +513,7 @@ class RoughnessDwSpec(_RoughnessBase):
             logger.debug(f"Computing bark_axis from MoSQITo for sampling_rate={sampling_rate}, overlap={overlap}")
             reference_signal = np.zeros(int(sampling_rate * 0.2))  # 200ms minimal signal
             try:
-                _, _, bark_axis_from_mosqito, _ = roughness_dw_mosqito(reference_signal, sampling_rate, overlap=overlap)
+                _, _, bark_axis_from_mosqito, _ = roughness_dw_mosqito(reference_signal, sampling_rate, overlap=0)
             except ImportError:
                 raise
             except Exception as e:
@@ -555,7 +575,9 @@ class RoughnessDwSpec(_RoughnessBase):
             channel_data = np.asarray(x_proc[ch]).ravel()
 
             # Call MoSQITo's roughness_dw (module-level import)
-            _, r_spec, bark_axis, _ = roughness_dw_mosqito(channel_data, self.sampling_rate, overlap=self._overlap)
+            _, r_spec, bark_axis, _ = roughness_dw_mosqito(
+                self._windows_end_to_end(channel_data), self.sampling_rate, overlap=0
+            )
 
             r_spec_list.append(r_spec)
             if self._bark_axis is None:
