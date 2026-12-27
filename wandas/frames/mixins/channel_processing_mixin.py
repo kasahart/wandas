@@ -1331,7 +1331,7 @@ class ChannelProcessingMixin:
         R = 0.25 * sum(R'_i) for i=1 to 47 Bark bands
 
         Args:
-            overlap: Overlapping coefficient for 200ms analysis windows (0.0 to 1.0).
+            overlap: Overlapping coefficient for 200ms analysis windows (0.0 or more, below 1.0).
                 - overlap=0.5: 100ms hop → ~10 Hz output sampling rate
                 - overlap=0.0: 200ms hop → ~5 Hz output sampling rate
                 Default is 0.5.
@@ -1342,7 +1342,7 @@ class ChannelProcessingMixin:
                 sampling rate depends on the overlap parameter.
 
         Raises:
-            ValueError: If overlap is not in the range [0.0, 1.0]
+            ValueError: If overlap is not in the range [0.0, 1.0)
 
         Examples:
             Calculate roughness for a motor noise:
@@ -1414,7 +1414,7 @@ class ChannelProcessingMixin:
         R = 0.25 * sum(R'_i) for i=1 to 47 Bark bands
 
         Args:
-            overlap: Overlapping coefficient for 200ms analysis windows (0.0 to 1.0).
+            overlap: Overlapping coefficient for 200ms analysis windows (0.0 or more, below 1.0).
                 - overlap=0.5: 100ms hop → ~10 Hz output sampling rate
                 - overlap=0.0: 200ms hop → ~5 Hz output sampling rate
                 Default is 0.5.
@@ -1431,7 +1431,7 @@ class ChannelProcessingMixin:
                 ids and extra metadata are kept from the input.
 
         Raises:
-            ValueError: If overlap is not in the range [0.0, 1.0]
+            ValueError: If overlap is not in the range [0.0, 1.0)
 
         Examples:
             Analyze frequency-specific roughness:

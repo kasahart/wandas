@@ -297,6 +297,8 @@ _INVALID_PSYCHOACOUSTIC_CONFIGS = (
     pytest.param(LoudnessZwst, {"field_type": "invalid"}, "field_type must be", id="loudness-zwst-field"),
     pytest.param(RoughnessDw, {"overlap": 1.5}, "overlap must be in", id="roughness-overlap-high"),
     pytest.param(RoughnessDw, {"overlap": -0.1}, "overlap must be in", id="roughness-overlap-low"),
+    pytest.param(RoughnessDw, {"overlap": 1.0}, "overlap must be in", id="roughness-overlap-one"),
+    pytest.param(RoughnessDwSpec, {"overlap": 1.0}, "overlap must be in", id="roughness-spec-overlap-one"),
     pytest.param(RoughnessDwSpec, {"overlap": 1.5}, "overlap must be in", id="roughness-spec-overlap-high"),
     pytest.param(RoughnessDwSpec, {"overlap": -0.1}, "overlap must be in", id="roughness-spec-overlap-low"),
     pytest.param(SharpnessDin, {"weighting": "invalid"}, "Invalid weighting function", id="sharpness-weighting"),
@@ -1038,6 +1040,60 @@ class TestRoughnessDw:
             )
 
 
+class TestRoughnessOverlap:
+    """The windows of the requested overlap are the ones analysed (#744)."""
+
+    @pytest.mark.parametrize(
+        ("sampling_rate", "overlap", "hop"),
+        [
+            (48000, 0.0, 9600),
+            (48000, 0.25, 7200),
+            (48000, 0.5, 4800),
+            (48000, 0.75, 2400),
+            (48000, 0.9, 960),
+            (44100, 0.75, 2205),
+            (44100, 0.9, 882),
+        ],
+    )
+    @pytest.mark.parametrize("method", ["roughness_dw", "roughness_dw_spec"])
+    def test_each_value_is_that_of_the_window_at_its_time(
+        self, method: str, sampling_rate: int, overlap: float, hop: int
+    ) -> None:
+        """Count, sampling rate and values follow the step, checked window by window."""
+        window = sampling_rate // 5
+        n_values = 4
+        noise = np.random.default_rng(0).normal(0, 0.1, window + (n_values - 1) * hop)
+        # A level that grows with time makes every window's value distinct.
+        signal = noise * np.linspace(0.1, 1.0, noise.size)
+
+        result = getattr(ChannelFrame.from_numpy(signal[None], sampling_rate=sampling_rate), method)(overlap=overlap)
+
+        assert result.sampling_rate == pytest.approx(sampling_rate / hop)
+        assert result.shape[-1] == n_values
+        computed = np.asarray(result.data)
+        assert computed.shape[-1] == n_values
+        output = 0 if method == "roughness_dw" else 1
+        windows = [signal[k * hop : k * hop + window] for k in range(n_values)]
+        expected = [np.asarray(roughness_dw_mosqito(w, sampling_rate, overlap=0)[output])[..., 0] for w in windows]
+        np.testing.assert_array_equal(computed, np.stack(expected, axis=-1))
+
+    def test_result_does_not_depend_on_mosqito_reading_of_overlap(self) -> None:
+        """MoSQITo is always asked for overlap=0, so a corrected MoSQITo gives the same result."""
+        signal = np.random.default_rng(0).normal(0, 0.1, (1, _SR // 2))
+        with patch.object(psychoacoustic_module, "roughness_dw_mosqito", wraps=roughness_dw_mosqito) as spy:
+            run_operation_eager(RoughnessDw(_SR, overlap=0.75), signal)
+            run_operation_eager(RoughnessDwSpec(_SR, overlap=0.75), signal)
+        assert spy.call_count >= 2
+        assert {call.kwargs["overlap"] for call in spy.call_args_list} == {0}
+
+    def test_signal_shorter_than_one_window_reaches_mosqito_as_it_is(self) -> None:
+        """MoSQITo, not the window cutting, answers for a signal without a whole window."""
+        signal = np.random.default_rng(0).normal(0, 0.1, (1, _SR // 5 - 1))
+        with patch.object(psychoacoustic_module, "roughness_dw_mosqito", return_value=(np.zeros(1),) * 4) as mosqito:
+            run_operation_eager(RoughnessDw(_SR, overlap=0.75), signal)
+        np.testing.assert_array_equal(mosqito.call_args.args[0], signal[0])
+
+
 class TestRoughnessDwIntegration:
     """Integration tests for roughness calculation with ChannelFrame."""
 
@@ -1707,21 +1763,6 @@ class TestSharpnessDinStIntegration:
 
 class TestRoughnessBaseCoverageGaps:
     """Tests targeting uncovered lines in _RoughnessBase and RoughnessDwSpec."""
-
-    def test_estimated_time_samples_hop_zero(self) -> None:
-        """_estimated_time_samples returns 1 when hop_samples == 0 (line 350).
-
-        overlap=1.0 makes (1 - overlap) == 0, so hop_samples rounds to 0.
-        """
-        # Use a unique sampling rate to avoid cache collision
-        sr = 99991.0
-        # Clear cache to avoid stale state
-        RoughnessDwSpec._bark_axis_cache.pop((sr, 1.0), None)
-
-        # Create a mock roughness operation using a real RoughnessDw (which uses _RoughnessBase)
-        roughness_dw = RoughnessDw(sampling_rate=sr, overlap=1.0)
-        result = roughness_dw._estimated_time_samples(n_samples=int(sr * 0.2))
-        assert result == 1
 
     def test_roughness_dw_spec_init_mosqito_import_error_reraises(self) -> None:
         unique_sr = 99989.0
