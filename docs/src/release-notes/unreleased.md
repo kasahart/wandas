@@ -30,17 +30,25 @@ Changes after [Wandas 0.15.0](v0.15.0.md).
   `overlap` ([#744](https://github.com/kasahart/wandas/issues/744)). For every
   `overlap` other than 0 and 0.5 the result had the wrong number of values, at the
   wrong times: MoSQITo 1.2.1 uses the overlap length as the step between windows,
-  so 0.75 advanced by 150 ms instead of 50 ms. Results at 0 and 0.5 (the default)
-  are unchanged. `overlap=1.0`, which leaves no step between windows, now raises
+  so 0.75 advanced by 150 ms instead of 50 ms. Values at 0 and 0.5 (the default)
+  are unchanged. The output sampling rate is now that of the step in whole samples;
+  at input rates that are not a multiple of 5 Hz it moves slightly at every overlap
+  (at 24414 Hz and 0.5, from 10 to 10.0016 Hz). `overlap=1.0`, which leaves no step between windows, now raises
   `ValueError`.
   `roughness_dw()`と`roughness_dw_spec()`が、指定した`overlap`どおりの窓を解析するように
   なりました（[#744](https://github.com/kasahart/wandas/issues/744)）。これまでは0と0.5以外の
   `overlap`で、値の数と時刻が誤っていました。MoSQITo 1.2.1が重なりの長さを窓の移動量として
-  使うため、0.75では50 msではなく150 msずつ進んでいました。0と0.5（既定値）の結果は
-  変わりません。窓が進まなくなる`overlap=1.0`は`ValueError`になります。
+  使うため、0.75では50 msではなく150 msずつ進んでいました。0と0.5（既定値）の値は
+  変わりません。出力のサンプリング周波数は、整数サンプルの移動量から求めるようになりました。
+  入力が5 Hzの倍数でないときは、どの`overlap`でもわずかに変わります（24414 Hz・0.5で
+  10 Hzから10.0016 Hz）。窓が進まなくなる`overlap=1.0`は`ValueError`になります。
 
 ## Compatibility and migration / 互換性と移行
 
 | Affected surface or artifact | Classification | Deprecation start | Replacement or migration | Removal/change version | Exception reason and decision link |
 | --- | --- | --- | --- | --- | --- |
-| `roughness_dw()` and `roughness_dw_spec()` with an `overlap` other than 0 and 0.5, and the `wandas.audio.roughness_dw` and `wandas.audio.roughness_dw_spec` Recipe nodes with such an `overlap` | Stable / Serialized, numeric fix without a version bump | None | Compute again to get the values of the requested windows; replace `overlap=1.0` with a value below 1.0 | Unreleased | The earlier results disagreed with their own declared shape and sampling rate, so they are not replayed [#744](https://github.com/kasahart/wandas/issues/744) |
+| `roughness_dw()` and `roughness_dw_spec()` with an `overlap` other than 0 and 0.5, and the `wandas.audio.roughness_dw` and `wandas.audio.roughness_dw_spec` Recipe nodes with such an `overlap`; for input rates that are not a multiple of 5 Hz, the output sampling rate at every `overlap` | Stable / Serialized, numeric fix without a version bump | None | Compute again to get the values of the requested windows; replace `overlap=1.0` with a value below 1.0 | Unreleased | The earlier results disagreed with their own declared shape and sampling rate, so they are not replayed [#744](https://github.com/kasahart/wandas/issues/744) |
+
+| 対象 | 分類 | 非推奨の開始 | 置き換え・移行 | 変更version | 例外の理由と判断 |
+| --- | --- | --- | --- | --- | --- |
+| `overlap`が0と0.5以外の`roughness_dw()`・`roughness_dw_spec()`と、そのような`overlap`のRecipeノード`wandas.audio.roughness_dw`・`wandas.audio.roughness_dw_spec`。入力が5 Hzの倍数でないときは、すべての`overlap`の出力サンプリング周波数 | Stable / Serialized、versionを上げない数値の修正 | なし | 指定した窓の値を得るには計算し直す。`overlap=1.0`は1.0より小さい値に変える | 未リリース | 以前の結果は、自身が示す形とサンプリング周波数に合っていないため再生しない [#744](https://github.com/kasahart/wandas/issues/744) |
