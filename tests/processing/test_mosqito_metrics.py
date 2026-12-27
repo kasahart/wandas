@@ -173,3 +173,23 @@ def test_mosqito_still_needs_silence_handled_for_it() -> None:
         sharpness = mosqito.sq_metrics.sharpness_din_st(np.zeros(_SR // 2), _SR)
 
     assert np.isnan(sharpness), _no_longer_needed("zero_sharpness_when_too_quiet")
+
+
+@pytest.mark.parametrize("sampling_rate", [8000, 22050, 44100, 48000, 51200, 96000])
+@pytest.mark.parametrize("extra_samples", [0, 1, 50, 95])
+def test_declared_length_of_time_varying_metrics_is_the_computed_one(sampling_rate: int, extra_samples: int) -> None:
+    signal = _tone(sampling_rate, seconds=0.11)[: sampling_rate // 10 + extra_samples]
+    frame = wandas.ChannelFrame.from_numpy(signal[np.newaxis], sampling_rate=sampling_rate)
+
+    for result in (frame.loudness_zwtv(), frame.sharpness_din()):
+        assert result.data.shape[-1] == result.n_samples == len(result.time)
+
+
+def test_time_varying_metrics_of_a_partial_last_step_can_be_saved(tmp_path: Path) -> None:
+    loudness = wandas.ChannelFrame.from_numpy(_tone()[np.newaxis, :9624], sampling_rate=_SR).loudness_zwtv()
+    path = tmp_path / "loudness.wdf"
+
+    loudness.save(path)
+
+    np.testing.assert_array_equal(wandas.ChannelFrame.load(path).data, loudness.data)
+    assert len(loudness.to_dataframe()) == loudness.n_samples

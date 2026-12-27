@@ -145,6 +145,20 @@ def loudness_zwst(channel: NDArrayReal, sampling_rate: float, *, field_type: str
     return MosqitoRun(channel, sampling_rate, returned, result=float(returned[0]))
 
 
+def time_varying_length(n_samples: int, sampling_rate: float) -> int:
+    """Number of values ``loudness_zwtv`` and ``sharpness_din_tv`` return for *n_samples* (#752).
+
+    MoSQITo keeps the first of every 96 samples at 48 kHz (2 ms), so a last step
+    that is not full counts too. Below 48 kHz it resamples to a length rounded
+    down; above, :func:`lower_rate_to_48k` rounds up.
+    """
+    if sampling_rate < _ZWICKER_RATE:
+        n_samples = int(_ZWICKER_RATE * n_samples / sampling_rate)
+    elif sampling_rate > _ZWICKER_RATE:
+        n_samples = ReSampling(sampling_rate, _ZWICKER_RATE).calculate_output_shape((n_samples,))[-1]
+    return -(-n_samples // 96)
+
+
 def roughness_dw(channel: NDArrayReal, sampling_rate: float, *, window: int, hop: int) -> MosqitoRun:
     """Roughness of one channel; ``result`` is (asper over time, asper/Bark by band and time)."""
     passed = lay_windows_end_to_end(channel, window, hop)

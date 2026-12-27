@@ -123,8 +123,7 @@ class _ZwickerTimeVaryingBase(_PsychoacousticOperation):
         if len(input_shape) == 0:
             raise ValueError("Input shape must have at least one dimension")
         n_channels = input_shape[0] if len(input_shape) > 1 else 1
-        estimated_time_samples = int(input_shape[-1] / (self.sampling_rate * 0.002))
-        return (n_channels, estimated_time_samples)
+        return (n_channels, _mosqito_metrics.time_varying_length(input_shape[-1], self.sampling_rate))
 
 
 class _SteadyStateBase(_PsychoacousticOperation):

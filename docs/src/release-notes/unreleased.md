@@ -62,6 +62,15 @@ Changes after [Wandas 0.15.0](v0.15.0.md).
   これまでは無音でNaN、聴こえる限界の純音で無限大になることがあり、0.1 sone未満の音では
   有限の値を返していました。NaNを含むチャンネルは引き続きNaNです。0.1 sone以上の結果は
   変わりません。
+- `loudness_zwtv()` and `sharpness_din()` declare as many time steps as they
+  compute ([#752](https://github.com/kasahart/wandas/issues/752)). When the
+  recording did not end on a 2 ms step, `n_samples` and `time` were one short,
+  and `save()` and `to_dataframe()` raised an error. The values are unchanged;
+  the last, partly filled step now has its time.
+  `loudness_zwtv()`と`sharpness_din()`の示す時刻の数が、計算した値の数と一致するようになりました
+  （[#752](https://github.com/kasahart/wandas/issues/752)）。録音の長さが2 msで割り切れないとき、
+  `n_samples`と`time`が1つ少なく、`save()`と`to_dataframe()`がエラーになっていました。値は
+  変わりません。2 msに満たない最後の区間にも時刻が付きます。
 
 ## Compatibility and migration / 互換性と移行
 
@@ -69,8 +78,10 @@ Changes after [Wandas 0.15.0](v0.15.0.md).
 | --- | --- | --- | --- | --- | --- |
 | `roughness_dw()` and `roughness_dw_spec()` with an `overlap` other than 0 and 0.5, and the `wandas.audio.roughness_dw` and `wandas.audio.roughness_dw_spec` Recipe nodes with such an `overlap`; for input rates that are not a multiple of 5 Hz, the output sampling rate at every `overlap` | Stable / Serialized, numeric fix without a version bump | None | Compute again to get the values of the requested windows; replace `overlap=1.0` with a value below 1.0 | Unreleased | The earlier results disagreed with their own declared shape and sampling rate, so they are not replayed; maintainer decision [#744](https://github.com/kasahart/wandas/issues/744#issuecomment-8128746437) |
 | `sharpness_din_st()` of a channel below 0.1 sone | Stable, numeric fix | None | Test for `== 0` instead of `np.isnan()` to find channels too quiet to have a sharpness | Unreleased | The steady-state and time-varying results disagreed; maintainer decision [#749](https://github.com/kasahart/wandas/issues/749#issuecomment-8128677271) |
+| `n_samples` and `time` of `loudness_zwtv()` and `sharpness_din()` for a recording that does not end on a 2 ms step | Stable, metadata fix without a version bump | None | None; values are unchanged | Unreleased | The declared length was one less than the number of values [#752](https://github.com/kasahart/wandas/issues/752) |
 
 | 対象 | 分類 | 非推奨の開始 | 置き換え・移行 | 変更version | 例外の理由と判断 |
 | --- | --- | --- | --- | --- | --- |
 | `overlap`が0と0.5以外の`roughness_dw()`・`roughness_dw_spec()`と、そのような`overlap`のRecipeノード`wandas.audio.roughness_dw`・`wandas.audio.roughness_dw_spec`。入力が5 Hzの倍数でないときは、すべての`overlap`の出力サンプリング周波数 | Stable / Serialized、versionを上げない数値の修正 | なし | 指定した窓の値を得るには計算し直す。`overlap=1.0`は1.0より小さい値に変える | 未リリース | 以前の結果は、自身が示す形とサンプリング周波数に合っていないため再生しない。メンテナー判断 [#744](https://github.com/kasahart/wandas/issues/744#issuecomment-8128746437) |
 | 0.1 soneに満たないチャンネルの`sharpness_din_st()` | Stable、数値の修正 | なし | 小さすぎてシャープネスを持たないチャンネルは、`np.isnan()`ではなく`== 0`で見つける | 未リリース | 定常と時間変化の結果が食い違っていたため。メンテナー判断 [#749](https://github.com/kasahart/wandas/issues/749#issuecomment-8128677271) |
+| 長さが2 msで割り切れない録音の、`loudness_zwtv()`と`sharpness_din()`の`n_samples`と`time` | Stable、versionを上げないメタデータの修正 | なし | 対応不要。値は変わらない | 未リリース | 示す長さが値の数より1つ少なかったため [#752](https://github.com/kasahart/wandas/issues/752) |
