@@ -1086,6 +1086,13 @@ class TestRoughnessOverlap:
         assert spy.call_count >= 2
         assert {call.kwargs["overlap"] for call in spy.call_args_list} == {0}
 
+    def test_signal_shorter_than_one_window_reaches_mosqito_as_it_is(self) -> None:
+        """MoSQITo, not the window cutting, answers for a signal without a whole window."""
+        signal = np.random.default_rng(0).normal(0, 0.1, (1, _SR // 5 - 1))
+        with patch.object(psychoacoustic_module, "roughness_dw_mosqito", return_value=(np.zeros(1),) * 4) as mosqito:
+            run_operation_eager(RoughnessDw(_SR, overlap=0.75), signal)
+        np.testing.assert_array_equal(mosqito.call_args.args[0], signal[0])
+
 
 class TestRoughnessDwIntegration:
     """Integration tests for roughness calculation with ChannelFrame."""
