@@ -1,0 +1,128 @@
+"""The one place where wandas calls MoSQITo's sound-quality metrics.
+
+Each metric below has the same three steps, so that a wrong value can be traced
+to MoSQITo or to wandas:
+
+1. *before*: wandas corrects what it passes to MoSQITo.
+2. *MoSQITo*: a ``*_mosqito`` function calls the library and changes nothing.
+3. *after*: wandas corrects what MoSQITo returned.
+
+The metric returns a :class:`MosqitoRun`, which keeps the values on both sides of
+step 2. To find where a value goes wrong, call the metric on one channel and
+compare ``passed`` and ``returned`` with ``result``. A metric without a
+correction passes the channel on and takes its result out of ``returned``.
+
+Each correction is one function whose docstring says what MoSQITo gets wrong and
+when the correction can go. ``tests/processing/test_mosqito_metrics.py`` checks
+that MoSQITo still needs it, so a MoSQITo release that fixes the problem fails
+that test and names the function to remove.
+"""
+
+from dataclasses import dataclass
+from typing import Any
+
+import numpy as np
+
+from wandas.utils.optional_imports import require_mosqito_sq_metric
+from wandas.utils.types import NDArrayReal
+
+
+@dataclass(frozen=True)
+class MosqitoRun:
+    """One MoSQITo call: what went in, what came back, and what wandas makes of it."""
+
+    passed: NDArrayReal
+    """Signal given to MoSQITo, after the corrections before the call."""
+    passed_rate: float
+    """Sampling rate given to MoSQITo with ``passed``."""
+    returned: Any
+    """MoSQITo's return value, unchanged."""
+    result: Any
+    """Value wandas uses, after the corrections that follow the call."""
+
+
+# --- MoSQITo, called as it is -------------------------------------------------
+
+
+def ensure_available(metric: str, feature: str) -> None:
+    """Raise ``ImportError`` naming *feature* when MoSQITo cannot provide *metric*."""
+    require_mosqito_sq_metric(metric, feature)
+
+
+def loudness_zwtv_mosqito(*args: Any, **kwargs: Any) -> Any:
+    return require_mosqito_sq_metric("loudness_zwtv", "loudness_zwtv")(*args, **kwargs)
+
+
+def loudness_zwst_mosqito(*args: Any, **kwargs: Any) -> Any:
+    return require_mosqito_sq_metric("loudness_zwst", "loudness_zwst")(*args, **kwargs)
+
+
+def roughness_dw_mosqito(*args: Any, **kwargs: Any) -> Any:
+    return require_mosqito_sq_metric("roughness_dw", "roughness_dw")(*args, **kwargs)
+
+
+def sharpness_din_tv_mosqito(*args: Any, **kwargs: Any) -> Any:
+    return require_mosqito_sq_metric("sharpness_din_tv", "sharpness_din_tv")(*args, **kwargs)
+
+
+def sharpness_din_st_mosqito(*args: Any, **kwargs: Any) -> Any:
+    return require_mosqito_sq_metric("sharpness_din_st", "sharpness_din_st")(*args, **kwargs)
+
+
+# --- Corrections before the call ----------------------------------------------
+
+
+def lay_windows_end_to_end(channel: NDArrayReal, window: int, hop: int) -> NDArrayReal:
+    """Return the windows of *channel*, *hop* samples apart, laid end to end.
+
+    Problem (#744): MoSQITo 1.2.1 uses the overlap length as the step between
+    windows, so ``roughness_dw`` is right only for overlaps 0 and 0.5. With the
+    windows cut here MoSQITo is always asked for ``overlap=0``. It analyses each
+    window on its own, so the values are those of the windows in place, and they
+    stay right with a MoSQITo that corrects the step.
+
+    Remove when: MoSQITo steps by ``window * (1 - overlap)``.
+    """
+    if channel.size < window:
+        return channel
+    windows = np.lib.stride_tricks.sliding_window_view(channel, window)
+    return windows[::hop].reshape(-1)
+
+
+# --- Metrics: before, MoSQITo, after ------------------------------------------
+
+
+def loudness_zwtv(channel: NDArrayReal, sampling_rate: float, *, field_type: str) -> MosqitoRun:
+    """Time-varying loudness of one channel in sone; no correction."""
+    returned = loudness_zwtv_mosqito(channel, sampling_rate, field_type=field_type)
+    return MosqitoRun(channel, sampling_rate, returned, result=returned[0])
+
+
+def loudness_zwst(channel: NDArrayReal, sampling_rate: float, *, field_type: str) -> MosqitoRun:
+    """Steady-state loudness of one channel in sone; no correction."""
+    returned = loudness_zwst_mosqito(channel, sampling_rate, field_type=field_type)
+    return MosqitoRun(channel, sampling_rate, returned, result=float(returned[0]))
+
+
+def roughness_dw(channel: NDArrayReal, sampling_rate: float, *, window: int, hop: int) -> MosqitoRun:
+    """Roughness of one channel; ``result`` is (asper over time, asper/Bark by band and time)."""
+    passed = lay_windows_end_to_end(channel, window, hop)
+    returned = roughness_dw_mosqito(passed, sampling_rate, overlap=0)
+    return MosqitoRun(passed, sampling_rate, returned, result=(np.asarray(returned[0]), returned[1]))
+
+
+def roughness_dw_bark_axis(sampling_rate: float) -> Any:
+    """Bark axis that ``roughness_dw`` uses, read from a MoSQITo run on 200 ms of silence."""
+    return roughness_dw_mosqito(np.zeros(int(sampling_rate * 0.2)), sampling_rate, overlap=0)[2]
+
+
+def sharpness_din_tv(channel: NDArrayReal, sampling_rate: float, *, weighting: str, field_type: str) -> MosqitoRun:
+    """Time-varying sharpness of one channel in acum; no correction."""
+    returned = sharpness_din_tv_mosqito(channel, sampling_rate, weighting=weighting, field_type=field_type, skip=0)
+    return MosqitoRun(channel, sampling_rate, returned, result=returned[0])
+
+
+def sharpness_din_st(channel: NDArrayReal, sampling_rate: float, *, weighting: str, field_type: str) -> MosqitoRun:
+    """Steady-state sharpness of one channel in acum; no correction."""
+    returned = sharpness_din_st_mosqito(channel, sampling_rate, weighting=weighting, field_type=field_type)
+    return MosqitoRun(channel, sampling_rate, returned, result=float(returned))

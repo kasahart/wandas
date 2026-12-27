@@ -11,31 +11,11 @@ from typing import Any, ClassVar, overload
 
 import numpy as np
 
+from wandas.processing import _mosqito_metrics
 from wandas.processing.base import AudioOperation, precision_real_dtype
-from wandas.utils.optional_imports import require_mosqito_sq_metric
 from wandas.utils.types import NDArrayReal
 
 logger = logging.getLogger(__name__)
-
-
-def loudness_zwtv_mosqito(*args: Any, **kwargs: Any) -> Any:
-    return require_mosqito_sq_metric("loudness_zwtv", "loudness_zwtv")(*args, **kwargs)
-
-
-def loudness_zwst_mosqito(*args: Any, **kwargs: Any) -> Any:
-    return require_mosqito_sq_metric("loudness_zwst", "loudness_zwst")(*args, **kwargs)
-
-
-def roughness_dw_mosqito(*args: Any, **kwargs: Any) -> Any:
-    return require_mosqito_sq_metric("roughness_dw", "roughness_dw")(*args, **kwargs)
-
-
-def sharpness_din_tv_mosqito(*args: Any, **kwargs: Any) -> Any:
-    return require_mosqito_sq_metric("sharpness_din_tv", "sharpness_din_tv")(*args, **kwargs)
-
-
-def sharpness_din_st_mosqito(*args: Any, **kwargs: Any) -> Any:
-    return require_mosqito_sq_metric("sharpness_din_st", "sharpness_din_st")(*args, **kwargs)
 
 
 @overload
@@ -223,7 +203,7 @@ class LoudnessZwtv(_ZwickerTimeVaryingBase):
 
     def ensure_dependencies(self) -> None:
         """Ensure the optional Mosqito loudness dependency is available."""
-        require_mosqito_sq_metric("loudness_zwtv", "loudness_zwtv")
+        _mosqito_metrics.ensure_available("loudness_zwtv", "loudness_zwtv")
 
     def _process(self, x: NDArrayReal) -> NDArrayReal:
         """
@@ -239,8 +219,7 @@ class LoudnessZwtv(_ZwickerTimeVaryingBase):
         logger.debug(f"Calculating loudness for signal with shape: {x.shape}, field_type: {self.field_type}")
 
         def _compute(ch: NDArrayReal) -> NDArrayReal:
-            loudness_n, _, _, _ = loudness_zwtv_mosqito(ch, self.sampling_rate, field_type=self.field_type)
-            return loudness_n
+            return _mosqito_metrics.loudness_zwtv(ch, self.sampling_rate, field_type=self.field_type).result
 
         return _process_per_channel(x, _compute)
 
@@ -309,7 +288,7 @@ class LoudnessZwst(_SteadyStateBase):
 
     def ensure_dependencies(self) -> None:
         """Ensure the optional Mosqito loudness dependency is available."""
-        require_mosqito_sq_metric("loudness_zwst", "loudness_zwst")
+        _mosqito_metrics.ensure_available("loudness_zwst", "loudness_zwst")
 
     def _process(self, x: NDArrayReal) -> NDArrayReal:
         """
@@ -327,8 +306,7 @@ class LoudnessZwst(_SteadyStateBase):
         )
 
         def _compute(ch: NDArrayReal) -> float:
-            loudness_n, _, _ = loudness_zwst_mosqito(ch, self.sampling_rate, field_type=self.field_type)
-            return float(loudness_n)
+            return _mosqito_metrics.loudness_zwst(ch, self.sampling_rate, field_type=self.field_type).result
 
         return _process_per_channel(x, _compute, scalar=True)
 
@@ -375,19 +353,11 @@ class _RoughnessBase(_PsychoacousticOperation):
         """Estimate output time-axis length for *n_samples* input."""
         return max(1, (n_samples - self._window_samples) // self._hop_samples + 1)
 
-    def _windows_end_to_end(self, channel: NDArrayReal) -> NDArrayReal:
-        """Return the overlapping windows of *channel* laid end to end, for MoSQITo with ``overlap=0``.
-
-        MoSQITo 1.2.1 uses the overlap length as the step between windows, so it
-        is right only for overlaps 0 and 0.5 (#744). Cutting the windows here and
-        always asking MoSQITo for ``overlap=0`` gives the requested overlap both
-        with that version and with one that corrects the step. MoSQITo analyses
-        each window on its own, so the values are those of the windows in place.
-        """
-        if channel.size < self._window_samples:
-            return channel
-        windows = np.lib.stride_tricks.sliding_window_view(channel, self._window_samples)
-        return windows[:: self._hop_samples].reshape(-1)
+    def _run_mosqito(self, channel: NDArrayReal) -> _mosqito_metrics.MosqitoRun:
+        """Run the roughness of one channel with this operation's windows."""
+        return _mosqito_metrics.roughness_dw(
+            channel, self.sampling_rate, window=self._window_samples, hop=self._hop_samples
+        )
 
     def get_metadata_updates(self) -> dict[str, Any]:
         return {"sampling_rate": self._output_sampling_rate()}
@@ -462,7 +432,7 @@ class RoughnessDw(_RoughnessBase):
 
     def ensure_dependencies(self) -> None:
         """Ensure the optional Mosqito roughness dependency is available."""
-        require_mosqito_sq_metric("roughness_dw", "roughness_dw")
+        _mosqito_metrics.ensure_available("roughness_dw", "roughness_dw")
 
     def _process(self, x: NDArrayReal) -> NDArrayReal:
         """
@@ -478,8 +448,7 @@ class RoughnessDw(_RoughnessBase):
         logger.debug(f"Calculating roughness for signal with shape: {x.shape}, overlap: {self._overlap}")
 
         def _compute(ch: NDArrayReal) -> NDArrayReal:
-            roughness_r, _, _, _ = roughness_dw_mosqito(self._windows_end_to_end(ch), self.sampling_rate, overlap=0)
-            return np.asarray(roughness_r)
+            return self._run_mosqito(ch).result[0]
 
         return _process_per_channel(x, _compute)
 
@@ -509,11 +478,9 @@ class RoughnessDwSpec(_RoughnessBase):
             self._bark_axis: NDArrayReal = RoughnessDwSpec._bark_axis_cache[cache_key]
         else:
             # Retrieve bark_axis dynamically from MoSQITo to ensure consistency
-            # Use a minimal reference signal to get the bark_axis structure
             logger.debug(f"Computing bark_axis from MoSQITo for sampling_rate={sampling_rate}, overlap={overlap}")
-            reference_signal = np.zeros(int(sampling_rate * 0.2))  # 200ms minimal signal
             try:
-                _, _, bark_axis_from_mosqito, _ = roughness_dw_mosqito(reference_signal, sampling_rate, overlap=0)
+                bark_axis_from_mosqito = _mosqito_metrics.roughness_dw_bark_axis(sampling_rate)
             except ImportError:
                 raise
             except Exception as e:
@@ -574,14 +541,11 @@ class RoughnessDwSpec(_RoughnessBase):
         for ch in range(n_channels):
             channel_data = np.asarray(x_proc[ch]).ravel()
 
-            # Call MoSQITo's roughness_dw (module-level import)
-            _, r_spec, bark_axis, _ = roughness_dw_mosqito(
-                self._windows_end_to_end(channel_data), self.sampling_rate, overlap=0
-            )
-
+            run = self._run_mosqito(channel_data)
+            r_spec = run.result[1]
             r_spec_list.append(r_spec)
             if self._bark_axis is None:
-                self._bark_axis = bark_axis
+                self._bark_axis = run.returned[2]
 
             logger.debug(
                 "Channel %d: calculated specific roughness shape=%s",
@@ -670,7 +634,7 @@ class SharpnessDin(_ZwickerTimeVaryingBase):
 
     def ensure_dependencies(self) -> None:
         """Ensure the optional Mosqito sharpness dependency is available."""
-        require_mosqito_sq_metric("sharpness_din_tv", "sharpness_din")
+        _mosqito_metrics.ensure_available("sharpness_din_tv", "sharpness_din")
 
     def _process(self, x: NDArrayReal) -> NDArrayReal:
         """
@@ -686,14 +650,9 @@ class SharpnessDin(_ZwickerTimeVaryingBase):
         logger.debug(f"Calculating sharpness for signal with shape: {x.shape}")
 
         def _compute(ch: NDArrayReal) -> NDArrayReal:
-            sharpness_s, _ = sharpness_din_tv_mosqito(
-                ch,
-                self.sampling_rate,
-                weighting=self.weighting,
-                field_type=self.field_type,
-                skip=0,
-            )
-            return sharpness_s
+            return _mosqito_metrics.sharpness_din_tv(
+                ch, self.sampling_rate, weighting=self.weighting, field_type=self.field_type
+            ).result
 
         return _process_per_channel(x, _compute)
 
@@ -775,7 +734,7 @@ class SharpnessDinSt(_SteadyStateBase):
 
     def ensure_dependencies(self) -> None:
         """Ensure the optional Mosqito sharpness dependency is available."""
-        require_mosqito_sq_metric("sharpness_din_st", "sharpness_din_st")
+        _mosqito_metrics.ensure_available("sharpness_din_st", "sharpness_din_st")
 
     def _process(self, x: NDArrayReal) -> NDArrayReal:
         """
@@ -794,13 +753,8 @@ class SharpnessDinSt(_SteadyStateBase):
         )
 
         def _compute(ch: NDArrayReal) -> float:
-            return float(
-                sharpness_din_st_mosqito(
-                    ch,
-                    self.sampling_rate,
-                    weighting=self.weighting,
-                    field_type=self.field_type,
-                )
-            )
+            return _mosqito_metrics.sharpness_din_st(
+                ch, self.sampling_rate, weighting=self.weighting, field_type=self.field_type
+            ).result
 
         return _process_per_channel(x, _compute, scalar=True)

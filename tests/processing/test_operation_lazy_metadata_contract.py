@@ -7,6 +7,7 @@ from typing import Any
 import numpy as np
 import pytest
 
+import wandas.processing._mosqito_metrics as mosqito_metrics_module
 import wandas.processing.custom  # noqa: F401
 import wandas.processing.effects as effects_module
 import wandas.processing.filters  # noqa: F401
@@ -215,11 +216,11 @@ def _patch_optional_backends(monkeypatch: pytest.MonkeyPatch) -> None:
     def sharpness_din_st(ch: np.ndarray, sampling_rate: float, **_: Any) -> float:
         return float(np.mean(np.abs(ch)) + sampling_rate * 0.0)
 
-    monkeypatch.setattr(psychoacoustic_module, "loudness_zwtv_mosqito", loudness_zwtv)
-    monkeypatch.setattr(psychoacoustic_module, "loudness_zwst_mosqito", loudness_zwst)
-    monkeypatch.setattr(psychoacoustic_module, "roughness_dw_mosqito", roughness_dw)
-    monkeypatch.setattr(psychoacoustic_module, "sharpness_din_tv_mosqito", sharpness_din_tv)
-    monkeypatch.setattr(psychoacoustic_module, "sharpness_din_st_mosqito", sharpness_din_st)
+    monkeypatch.setattr(mosqito_metrics_module, "loudness_zwtv_mosqito", loudness_zwtv)
+    monkeypatch.setattr(mosqito_metrics_module, "loudness_zwst_mosqito", loudness_zwst)
+    monkeypatch.setattr(mosqito_metrics_module, "roughness_dw_mosqito", roughness_dw)
+    monkeypatch.setattr(mosqito_metrics_module, "sharpness_din_tv_mosqito", sharpness_din_tv)
+    monkeypatch.setattr(mosqito_metrics_module, "sharpness_din_st_mosqito", sharpness_din_st)
 
 
 def _operation_cases() -> list[OperationCase]:
@@ -354,8 +355,8 @@ def test_operation_lazy_metadata_contract_mocks_optional_backends(
     monkeypatch.setattr(spectral_module, "_center_freq", fail_optional_dependency)
     monkeypatch.setattr(spectral_module, "noct_spectrum", fail_optional_dependency)
     monkeypatch.setattr(spectral_module, "noct_synthesis", fail_optional_dependency)
-    monkeypatch.setattr(psychoacoustic_module, "require_mosqito_sq_metric", fail_optional_dependency)
-    monkeypatch.setattr(psychoacoustic_module, "roughness_dw_mosqito", fail_optional_dependency)
+    monkeypatch.setattr(mosqito_metrics_module, "require_mosqito_sq_metric", fail_optional_dependency)
+    monkeypatch.setattr(mosqito_metrics_module, "roughness_dw_mosqito", fail_optional_dependency)
 
     _patch_optional_backends(monkeypatch)
     case = next(case for case in OPERATION_CASES if case.name == case_name)

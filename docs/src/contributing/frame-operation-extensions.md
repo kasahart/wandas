@@ -48,6 +48,7 @@ Keep one owner for each kind of state or behavior.
 | Concern / 関心事 | Owner / 正本 |
 | --- | --- |
 | Numerical algorithm and parameter validation / 数値アルゴリズムとparameter検証 | `wandas/processing/` |
+| Calls to MoSQITo's sound-quality metrics, and what wandas corrects before and after them / MoSQIToの音質指標の呼び出しと、その前後のwandasの補正 | `wandas/processing/_mosqito_metrics.py` |
 | Public method, input alignment, output Frame choice / 公開メソッド、入力整合、出力Frame選択 | `wandas/frames/` |
 | User/recording/domain metadata and axes / 利用者・収録・domain metadataとaxis | Frame constructor/helper |
 | Runtime provenance / runtime provenance | Immutable `lineage`; `operation_history` is derived / immutableな`lineage`。`operation_history`は派生view |

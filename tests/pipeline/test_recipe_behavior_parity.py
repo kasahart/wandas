@@ -108,6 +108,7 @@ def test_hpss_operations_replay(monkeypatch: pytest.MonkeyPatch, method: str) ->
 
 
 def _patch_psychoacoustic(monkeypatch: pytest.MonkeyPatch) -> None:
+    import wandas.processing._mosqito_metrics as metrics
     import wandas.processing.psychoacoustic as psycho
 
     def loudness(signal: np.ndarray, _rate: float, *, field_type: str) -> tuple[np.ndarray, None, None, None]:
@@ -132,10 +133,10 @@ def _patch_psychoacoustic(monkeypatch: pytest.MonkeyPatch) -> None:
         del weighting, field_type, skip
         return np.full(max(1, signal.shape[-1] // 96), 0.4), None
 
-    monkeypatch.setattr(psycho, "require_mosqito_sq_metric", lambda _feature, _name: object())
-    monkeypatch.setattr(psycho, "loudness_zwtv_mosqito", loudness)
-    monkeypatch.setattr(psycho, "roughness_dw_mosqito", roughness)
-    monkeypatch.setattr(psycho, "sharpness_din_tv_mosqito", sharpness)
+    monkeypatch.setattr(metrics, "require_mosqito_sq_metric", lambda _feature, _name: object())
+    monkeypatch.setattr(metrics, "loudness_zwtv_mosqito", loudness)
+    monkeypatch.setattr(metrics, "roughness_dw_mosqito", roughness)
+    monkeypatch.setattr(metrics, "sharpness_din_tv_mosqito", sharpness)
     psycho.RoughnessDwSpec._bark_axis_cache.clear()
 
 
