@@ -120,11 +120,17 @@ def test_rates_up_to_48k_reach_mosqito_unchanged(sampling_rate: int) -> None:
 
 
 def test_mosqito_still_needs_the_rate_lowered_for_it() -> None:
+    # The tone stops at its peak, where a looped recording would jump.
+    ends_loud = _tone(96000, level_db=80.0)[:-72]
+    ends_loud[: ends_loud.size // 2] = 0.0
+    expected = _mosqito_metrics.loudness_zwtv(ends_loud, 96000, field_type="free").result
+
     try:
-        mosqito.sq_metrics.loudness_zwtv(_tone(96000), 96000)
+        loudness = mosqito.sq_metrics.loudness_zwtv(ends_loud, 96000)[0]
     except ValueError:
         return
-    pytest.fail(_no_longer_needed("lower_rate_to_48k"))
+    loud_end_leaks_into_the_start = np.abs(loudness[:50] - expected[:50]).max() > 0.05
+    assert loud_end_leaks_into_the_start, _no_longer_needed("lower_rate_to_48k")
 
 
 @pytest.mark.parametrize("weighting", ["din", "aures", "bismarck", "fastl"])

@@ -103,7 +103,8 @@ def lower_rate_to_48k(channel: NDArrayReal, sampling_rate: float) -> tuple[NDArr
     own (an FFT of the whole signal) treats the recording as a loop and lets a
     loud end leak into the start.
 
-    Remove when: MoSQITo's ``loudness_zwtv`` accepts rates above 48 kHz.
+    Remove when: MoSQITo's ``loudness_zwtv`` accepts rates above 48 kHz and a
+    loud end no longer changes the start.
     """
     if sampling_rate <= _ZWICKER_RATE:
         return channel, sampling_rate
