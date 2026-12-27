@@ -1625,6 +1625,8 @@ class ChannelProcessingMixin:
               ``resampling(48000)`` does
             - Sharpness is measured in acum (acum = 1 when the sound has the
           same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)
+            - A sound below 0.1 sone, such as silence, is too quiet to have a
+              sharpness and gives 0 acum
             - The calculation uses MoSQITo's implementation of DIN 45692
             - Output sampling rate is fixed at 500 Hz regardless of input rate
             - For multi-channel signals, sharpness is calculated per channel
@@ -1687,6 +1689,8 @@ class ChannelProcessingMixin:
         Notes:
             - Sharpness is measured in acum (acum = 1 when the sound has the
           same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)
+            - A sound below 0.1 sone, such as silence, is too quiet to have a
+              sharpness and gives 0 acum
             - The calculation uses MoSQITo's implementation of DIN 45692
             - Output is a single value per channel, suitable for stationary signals
             - For multi-channel signals, sharpness is calculated per channel

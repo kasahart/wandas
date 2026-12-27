@@ -43,6 +43,7 @@ class MosqitoRun:
 
 
 _ZWICKER_RATE = 48000.0  # the only rate MoSQITo's time-varying loudness filters accept
+_QUIETEST_SHARPNESS_SONE = 0.1  # MoSQITo's own limit in sharpness_din_from_loudness
 
 
 # --- MoSQITo, called as it is -------------------------------------------------
@@ -69,8 +70,8 @@ def sharpness_din_tv_mosqito(*args: Any, **kwargs: Any) -> Any:
     return require_mosqito_sq_metric("sharpness_din_tv", "sharpness_din_tv")(*args, **kwargs)
 
 
-def sharpness_din_st_mosqito(*args: Any, **kwargs: Any) -> Any:
-    return require_mosqito_sq_metric("sharpness_din_st", "sharpness_din_st")(*args, **kwargs)
+def sharpness_din_from_loudness_mosqito(*args: Any, **kwargs: Any) -> Any:
+    return require_mosqito_sq_metric("sharpness_din_from_loudness", "sharpness_din_st")(*args, **kwargs)
 
 
 # --- Corrections before the call ----------------------------------------------
@@ -102,11 +103,30 @@ def lower_rate_to_48k(channel: NDArrayReal, sampling_rate: float) -> tuple[NDArr
     own (an FFT of the whole signal) treats the recording as a loop and lets a
     loud end leak into the start.
 
-    Remove when: MoSQITo's ``loudness_zwtv`` accepts rates above 48 kHz.
+    Remove when: MoSQITo's ``loudness_zwtv`` accepts rates above 48 kHz and a
+    loud end no longer changes the start.
     """
     if sampling_rate <= _ZWICKER_RATE:
         return channel, sampling_rate
     return ReSampling(sampling_rate, _ZWICKER_RATE)._process(channel), _ZWICKER_RATE
+
+
+# --- Corrections after the call ------------------------------------------------
+
+
+def zero_sharpness_when_too_quiet(sharpness: float, loudness: float, channel: NDArrayReal) -> float:
+    """Return 0 acum for a loudness below 0.1 sone, as ``sharpness_din_tv`` does.
+
+    Problem (#749): sharpness divides by the loudness. MoSQITo 1.2.1 sets the
+    result to 0 below 0.1 sone, but skips that step for a single value, so a
+    silent channel gives NaN (and one at the hearing threshold can give inf).
+    A channel that contains NaN also has no loudness; it keeps MoSQITo's NaN.
+
+    Remove when: ``sharpness_din_st`` returns 0 for silence.
+    """
+    if loudness < _QUIETEST_SHARPNESS_SONE and not np.isnan(channel).any():
+        return 0.0
+    return sharpness
 
 
 # --- Metrics: before, MoSQITo, after ------------------------------------------
@@ -145,6 +165,13 @@ def sharpness_din_tv(channel: NDArrayReal, sampling_rate: float, *, weighting: s
 
 
 def sharpness_din_st(channel: NDArrayReal, sampling_rate: float, *, weighting: str, field_type: str) -> MosqitoRun:
-    """Steady-state sharpness of one channel in acum; no correction."""
-    returned = sharpness_din_st_mosqito(channel, sampling_rate, weighting=weighting, field_type=field_type)
-    return MosqitoRun(channel, sampling_rate, returned, result=float(returned))
+    """Steady-state sharpness of one channel in acum; ``returned`` is (sone, sone/Bark, acum).
+
+    Makes the two calls that MoSQITo's ``sharpness_din_st`` consists of, because
+    that function does not return the loudness that the correction needs.
+    """
+    loudness, specific_loudness, _ = loudness_zwst_mosqito(channel, sampling_rate, field_type=field_type)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        sharpness = sharpness_din_from_loudness_mosqito(loudness, specific_loudness, weighting=weighting)
+    result = zero_sharpness_when_too_quiet(float(sharpness), float(loudness), channel)
+    return MosqitoRun(channel, sampling_rate, (loudness, specific_loudness, sharpness), result=result)

@@ -99,7 +99,7 @@ def test_scalar_metric_missing_mosqito_does_not_materialize_data(monkeypatch: py
         pytest.param(LoudnessZwst(_SR), "loudness_zwst", "loudness_zwst", id="loudness-zwst"),
         pytest.param(RoughnessDw(_SR), "roughness_dw", "roughness_dw", id="roughness-dw"),
         pytest.param(SharpnessDin(_SR), "sharpness_din_tv", "sharpness_din", id="sharpness-din-tv"),
-        pytest.param(SharpnessDinSt(_SR), "sharpness_din_st", "sharpness_din_st", id="sharpness-din-st"),
+        pytest.param(SharpnessDinSt(_SR), "sharpness_din_from_loudness", "sharpness_din_st", id="sharpness-din-st"),
     ],
 )
 def test_direct_psychoacoustic_process_preflights_dependencies(
@@ -1640,29 +1640,13 @@ class TestSharpnessDinSt:
             rtol=1e-10,
         )  # rtol=1e-10: float64 precision guard for scalar-to-array reshape
 
-    def test_silence_sharpness_matches_mosqito_and_is_low_or_nan(self) -> None:
-        """Silence sharpness matches MoSQITo and is low or NaN."""
-        op = SharpnessDinSt(_SR)
-        duration = 0.1
-        silence = np.zeros((1, int(_SR * duration)))
+    def test_silence_sharpness_is_zero(self) -> None:
+        """Silence gives 0 acum, as sharpness_din does, not MoSQITo's NaN."""
+        silence = np.zeros((1, _SR // 10))
 
-        result = run_operation_eager(op, silence)
+        result = run_operation_eager(SharpnessDinSt(_SR), silence)
 
-        # MoSQITo wrapper — exact match expected (same algorithm)
-        s_direct = sharpness_din_st_mosqito(silence[0], _SR)
-
-        np.testing.assert_allclose(
-            result[0, 0],
-            s_direct,
-            rtol=1e-10,
-        )  # rtol=1e-10: float64 precision guard for scalar-to-array reshape
-
-        # Sharpness should be very low for silence (or NaN for zero loudness)
-        # MoSQITo returns NaN for silence due to division by zero in loudness
-        if np.isnan(s_direct):
-            assert np.isnan(result[0, 0])
-        else:
-            assert np.all(result < 0.01)
+        np.testing.assert_array_equal(result, [[0.0]])
 
     def test_calculate_output_shape(self) -> None:
         """Test calculate_output_shape method."""

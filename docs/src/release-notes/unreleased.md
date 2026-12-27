@@ -51,13 +51,26 @@ Changes after [Wandas 0.15.0](v0.15.0.md).
   （[#748](https://github.com/kasahart/wandas/issues/748)）。これまでは値を計算するときに
   `ValueError`になっていました。先に48 kHzへ変換して計算し、結果は`resampling(48000)`を
   先に呼んだときと同じです。48 kHz以下の結果は変わりません。
+- `sharpness_din_st()` returns 0 acum for a channel below 0.1 sone, such as
+  silence, as `sharpness_din()` already did
+  ([#749](https://github.com/kasahart/wandas/issues/749)). Silence gave NaN, a
+  tone at the hearing threshold could give infinity, and other sounds below
+  0.1 sone gave a finite value. A channel that contains NaN still gives NaN.
+  Results from 0.1 sone up are unchanged.
+  `sharpness_din_st()`が、無音など0.1 soneに満たないチャンネルで0 acumを返すようになりました
+  （[#749](https://github.com/kasahart/wandas/issues/749)）。`sharpness_din()`と同じ扱いです。
+  これまでは無音でNaN、聴こえる限界の純音で無限大になることがあり、0.1 sone未満の音では
+  有限の値を返していました。NaNを含むチャンネルは引き続きNaNです。0.1 sone以上の結果は
+  変わりません。
 
 ## Compatibility and migration / 互換性と移行
 
 | Affected surface or artifact | Classification | Deprecation start | Replacement or migration | Removal/change version | Exception reason and decision link |
 | --- | --- | --- | --- | --- | --- |
 | `roughness_dw()` and `roughness_dw_spec()` with an `overlap` other than 0 and 0.5, and the `wandas.audio.roughness_dw` and `wandas.audio.roughness_dw_spec` Recipe nodes with such an `overlap`; for input rates that are not a multiple of 5 Hz, the output sampling rate at every `overlap` | Stable / Serialized, numeric fix without a version bump | None | Compute again to get the values of the requested windows; replace `overlap=1.0` with a value below 1.0 | Unreleased | The earlier results disagreed with their own declared shape and sampling rate, so they are not replayed; maintainer decision [#744](https://github.com/kasahart/wandas/issues/744#issuecomment-8128746437) |
+| `sharpness_din_st()` of a channel below 0.1 sone | Stable, numeric fix | None | Test for `== 0` instead of `np.isnan()` to find channels too quiet to have a sharpness | Unreleased | The steady-state and time-varying results disagreed; maintainer decision [#749](https://github.com/kasahart/wandas/issues/749#issuecomment-8128677271) |
 
 | 対象 | 分類 | 非推奨の開始 | 置き換え・移行 | 変更version | 例外の理由と判断 |
 | --- | --- | --- | --- | --- | --- |
 | `overlap`が0と0.5以外の`roughness_dw()`・`roughness_dw_spec()`と、そのような`overlap`のRecipeノード`wandas.audio.roughness_dw`・`wandas.audio.roughness_dw_spec`。入力が5 Hzの倍数でないときは、すべての`overlap`の出力サンプリング周波数 | Stable / Serialized、versionを上げない数値の修正 | なし | 指定した窓の値を得るには計算し直す。`overlap=1.0`は1.0より小さい値に変える | 未リリース | 以前の結果は、自身が示す形とサンプリング周波数に合っていないため再生しない。メンテナー判断 [#744](https://github.com/kasahart/wandas/issues/744#issuecomment-8128746437) |
+| 0.1 soneに満たないチャンネルの`sharpness_din_st()` | Stable、数値の修正 | なし | 小さすぎてシャープネスを持たないチャンネルは、`np.isnan()`ではなく`== 0`で見つける | 未リリース | 定常と時間変化の結果が食い違っていたため。メンテナー判断 [#749](https://github.com/kasahart/wandas/issues/749#issuecomment-8128677271) |

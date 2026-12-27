@@ -213,14 +213,14 @@ def _patch_optional_backends(monkeypatch: pytest.MonkeyPatch) -> None:
     def sharpness_din_tv(ch: np.ndarray, sampling_rate: float, **_: Any) -> tuple[np.ndarray, None]:
         return np.linspace(0.0, 1.0, time_samples(ch, sampling_rate)), None
 
-    def sharpness_din_st(ch: np.ndarray, sampling_rate: float, **_: Any) -> float:
-        return float(np.mean(np.abs(ch)) + sampling_rate * 0.0)
+    def sharpness_din_from_loudness(loudness: float, specific_loudness: None, **_: Any) -> float:
+        return loudness
 
     monkeypatch.setattr(mosqito_metrics_module, "loudness_zwtv_mosqito", loudness_zwtv)
     monkeypatch.setattr(mosqito_metrics_module, "loudness_zwst_mosqito", loudness_zwst)
     monkeypatch.setattr(mosqito_metrics_module, "roughness_dw_mosqito", roughness_dw)
     monkeypatch.setattr(mosqito_metrics_module, "sharpness_din_tv_mosqito", sharpness_din_tv)
-    monkeypatch.setattr(mosqito_metrics_module, "sharpness_din_st_mosqito", sharpness_din_st)
+    monkeypatch.setattr(mosqito_metrics_module, "sharpness_din_from_loudness_mosqito", sharpness_din_from_loudness)
 
 
 def _operation_cases() -> list[OperationCase]:

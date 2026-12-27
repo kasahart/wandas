@@ -734,7 +734,7 @@ class SharpnessDinSt(_SteadyStateBase):
 
     def ensure_dependencies(self) -> None:
         """Ensure the optional Mosqito sharpness dependency is available."""
-        _mosqito_metrics.ensure_available("sharpness_din_st", "sharpness_din_st")
+        _mosqito_metrics.ensure_available("sharpness_din_from_loudness", "sharpness_din_st")
 
     def _process(self, x: NDArrayReal) -> NDArrayReal:
         """
