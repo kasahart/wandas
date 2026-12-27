@@ -2303,6 +2303,15 @@
   変わりません。出力のサンプリング周波数は、整数サンプルの移動量から求めるようになりました。
   入力が5 Hzの倍数でないときは、どの<code>overlap</code>でもわずかに変わります（24414 Hz・0.5で
   10 Hzから10.0016 Hz）。窓が進まなくなる<code>overlap=1.0</code>は<code>ValueError</code>になります。</li>
+<li><code>loudness_zwtv()</code> and <code>sharpness_din()</code> accept recordings sampled above 48 kHz
+  (<a href="https://github.com/kasahart/wandas/issues/748">#748</a>). They raised
+  <code>ValueError</code> when the values were computed. The signal is now resampled to
+  48 kHz first, with the same result as calling <code>resampling(48000)</code> before them.
+  Results at 48 kHz and below are unchanged.
+  <code>loudness_zwtv()</code>と<code>sharpness_din()</code>が、48 kHzを超える録音を扱えるようになりました
+  （<a href="https://github.com/kasahart/wandas/issues/748">#748</a>）。これまでは値を計算するときに
+  <code>ValueError</code>になっていました。先に48 kHzへ変換して計算し、結果は<code>resampling(48000)</code>を
+  先に呼んだときと同じです。48 kHz以下の結果は変わりません。</li>
 </ul>
 <h2 id="compatibility-and-migration">Compatibility and migration / 互換性と移行<a class="headerlink" href="#compatibility-and-migration" title="Permanent link">&para;</a></h2>
 <table>
@@ -2369,7 +2378,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 19:43:33 UTC">December 27, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 20:03:11 UTC">December 27, 2026</span>
   </span>
 
     
