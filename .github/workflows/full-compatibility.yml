@@ -409,7 +409,8 @@ jobs:
           raise SystemExit(0 if supported else 1)
           PY
           then
-            uv pip install "numpy==$NUMPY_VERSION"
+            # The locked packages may need a newer NumPy, so resolve them again with it (#758).
+            uv pip install "numpy==$NUMPY_VERSION" -e ".[io,effects,marimo,psychoacoustic]" --group test
             uv pip check
           else
             echo "Skipping NumPy $NUMPY_VERSION: checked-out revision does not declare support"
