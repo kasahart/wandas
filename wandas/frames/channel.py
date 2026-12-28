@@ -26,7 +26,13 @@ from wandas.utils.util import _normalize_sampling_rate
 from ..core.base_frame import BaseFrame
 from ..core.default_dtype import resolve_dtype
 from ..core.metadata import ChannelCalibration, ChannelMetadata, _normalize_channel_label
-from ..io.readers import DownloadedTemporaryFile, SoundFileReader, download_url_to_temporary_file, get_file_reader
+from ..io.readers import (
+    DownloadedTemporaryFile,
+    SoundFileReader,
+    download_url_to_temporary_file,
+    get_file_reader,
+    source_text,
+)
 from ._file_read import FileRead, decodes_ranges_exactly
 from .mixins import ChannelProcessingMixin, ChannelTransformMixin
 
@@ -472,9 +478,10 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
         return self._pending_read[1]
 
     def _carry_state_to(self, derived: BaseFrame[Any]) -> None:
-        """Keep the pending read; it stays in use while the derived Frame has the same samples."""
-        if isinstance(derived, ChannelFrame):
-            derived._pending_read = self._pending_read
+        """Keep the pending read while the derived Frame has the same samples."""
+        read = self._pending_read
+        if isinstance(derived, ChannelFrame) and read is not None and read[0] == derived._data.name:
+            derived._pending_read = read
 
     def _select_channels(self: CF, indices: list[int], lineage: Any) -> CF:
         """Select channels, so that a later time selection still decodes only its range."""
@@ -1854,7 +1861,7 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
         frames_to_read = end_idx - start_idx
 
         logger.debug(
-            f"Setting up lazy load from file={path!r}, frames={frames_to_read}, "
+            f"Setting up lazy load from file={source_text(path)}, frames={frames_to_read}, "
             f"start_idx={start_idx}, end_idx={end_idx}"
         )
 

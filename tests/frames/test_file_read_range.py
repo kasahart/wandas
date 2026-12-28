@@ -120,3 +120,21 @@ def test_adjacent_trims_after_a_trim_and_an_empty_range(tmp_path: Path) -> None:
 
     np.testing.assert_array_equal(frame.trim(5, 9).trim(1, 2).data, whole[:, 6000:7000])
     assert frame.trim(30, 40).data.shape == (3, 0)
+
+
+def test_reading_from_memory_does_not_write_the_content_to_the_log(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    content = _write(tmp_path / "a.wav").read_bytes()
+    with caplog.at_level("DEBUG"):
+        values = wd.read(content, file_type=".wav").trim(5, 7).data
+
+    assert values.shape == (3, 2000)
+    assert max(len(record.getMessage()) for record in caplog.records) < 1000
+
+
+def test_processed_frames_let_go_of_the_file(tmp_path: Path) -> None:
+    frame = wd.read(_write(tmp_path / "a.wav"))
+
+    assert frame.with_label("x")._pending_read is not None
+    assert frame.low_pass_filter(100)._pending_read is None

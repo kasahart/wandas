@@ -78,7 +78,7 @@ rates or hops.
 
 A `trim` that directly follows `wd.read()` decodes only the selected range of an
 uncompressed or FLAC file, so a few seconds of a long recording stay cheap. For
-other formats, pass `wd.read(path, start=..., end=...)`.
+MP3 and Ogg files, `wd.read(path, start=..., end=...)` does the same.
 
 `trim`は秒または`h`・`min`・`s`・`ms`付きの文字列を受け取り、半開区間`[start, end)`で選びます。
 ChannelFrameは最寄りのサンプルへ丸め、スペクトログラムとケプストログラムは中心が範囲内のフレームを
