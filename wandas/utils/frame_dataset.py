@@ -343,6 +343,13 @@ class FrameDataset(Generic[F], ABC):
         """Get a list of file paths."""
         return [lazy_frame.file_path for lazy_frame in self._lazy_frames]
 
+    def __repr__(self) -> str:
+        """Return one line of the current state without loading a Frame."""
+        loaded = sum(1 for lazy_frame in self._lazy_frames if lazy_frame.is_loaded)
+        folder = f", folder={str(self.folder_path)!r}" if self.folder_path is not None else ""
+        rate = f", sampling_rate={self.sampling_rate:.10g} Hz" if self.sampling_rate is not None else ""
+        return f"{type(self).__name__}(files={len(self)}, loaded={loaded}{folder}{rate})"
+
     def __len__(self) -> int:
         """Return the number of files in the dataset."""
         return len(self._lazy_frames)

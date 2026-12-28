@@ -4,6 +4,7 @@ import numbers
 import uuid
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterator, Mapping, Sequence
+from itertools import islice
 from pathlib import Path
 from re import Pattern
 from typing import TYPE_CHECKING, Any, ClassVar, Generic, TypeVar, cast, overload
@@ -577,6 +578,10 @@ def _validate_astype_recipe_params(params: Mapping[str, Any]) -> None:
     from wandas.frames._astype import validate_astype_recipe_params
 
     validate_astype_recipe_params(params)
+
+
+# Channels that repr() names before it only counts them.
+_REPR_MAX_CHANNELS = 4
 
 
 class BaseFrame(ABC, Generic[T]):
@@ -2747,6 +2752,34 @@ class BaseFrame(ABC, Generic[T]):
             new_ch.label = f"{display}({ch.label})"
             new_metadata.append(new_ch)
         return new_metadata
+
+    def __repr__(self) -> str:
+        """Return one line of metadata: type, channels with units, sampling rate and shape.
+
+        No samples are computed. Only the first channels of a wide Frame are named.
+        """
+        shown = [
+            f"{channel.label} [{channel.unit}]" if channel.unit else channel.label
+            for channel in islice(self.channels, _REPR_MAX_CHANNELS)
+        ]
+        if self.n_channels > len(shown):
+            shown.append(f"... {self.n_channels} in total")
+        return (
+            f"{type(self).__name__}(channels=[{', '.join(shown)}], "
+            f"sampling_rate={self.sampling_rate:.10g} Hz, shape={self.shape})"
+        )
+
+    def info(self) -> None:
+        """Print a summary of the Frame: channels, sampling rate, shape and number of operations.
+
+        No samples are computed. Frame types with more to report override this method.
+        """
+        print(f"{type(self).__name__} Information:")
+        print(f"  Channels: {self.n_channels}")
+        print(f"  Sampling rate: {self.sampling_rate} Hz")
+        print(f"  Shape: {self.shape}")
+        print(f"  Channel labels: {self.labels}")
+        self._print_operation_history()
 
     def debug_info(self) -> None:
         """Output detailed debug information"""
