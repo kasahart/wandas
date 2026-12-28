@@ -560,8 +560,8 @@ class ChannelProcessingMixin:
         into a drift: apply :meth:`high_pass_filter` to the result, below the
         band of interest. For displacement, filter after each integration.
 
-        The trapezoidal rule reads low at high frequencies: -0.2 dB at 1/12 of
-        the sampling rate and -0.85 dB at 1/6.
+        Each integration with the trapezoidal rule reads low at high
+        frequencies: -0.2 dB at 1/12 of the sampling rate and -0.85 dB at 1/6.
 
         Args:
             order: Number of integrations, at least 1. ``1`` turns acceleration

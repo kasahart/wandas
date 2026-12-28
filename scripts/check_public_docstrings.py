@@ -10,10 +10,6 @@ import pkgutil
 from collections.abc import Iterator
 from types import ModuleType
 
-import matplotlib.figure
-import numpy as np
-import pandas as pd
-
 import wandas
 
 
@@ -79,20 +75,32 @@ def _documented_objects() -> Iterator[tuple[str, object]]:
                         yield f"{module.__name__}.{name}.{member_name}", member
 
 
+# Names that the examples use for the values of other libraries, whose methods are not checked.
+_OTHER_LIBRARY_NAMES = {"ax", "df", "fig", "np", "pd", "plt"}
+
+
+def _is_other_library_call(call: str) -> bool:
+    return call.split(".")[0] in _OTHER_LIBRARY_NAMES or ".data." in call
+
+
 def unknown_example_calls(docstring: str, known: set[str]) -> list[str]:
     """Return the ``x.name(...)`` calls in the ``>>>`` examples whose ``name`` is not in ``known``."""
     unknown = []
     for example in doctest.DocTestParser().get_examples(docstring):
         for node in ast.walk(ast.parse(example.source)):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr not in known:
-                unknown.append(ast.unparse(node.func))
+                call = ast.unparse(node.func)
+                if not _is_other_library_call(call):
+                    unknown.append(call)
     return unknown
 
 
 def known_example_names() -> set[str]:
-    """Return the attribute names that an example can call: Wandas classes and the libraries it returns."""
-    known = {name for library in (np, np.ndarray, pd, pd.DataFrame, matplotlib.figure.Figure) for name in dir(library)}
-    known.update(wandas.__all__)
+    """Return the names that an example can call on Wandas and on the objects it defines.
+
+    The names of all classes are pooled, so a method of one class passes on another.
+    """
+    known = set(wandas.__all__)
     for _, value in _documented_objects():
         if inspect.isclass(value):
             known.update(dir(value))

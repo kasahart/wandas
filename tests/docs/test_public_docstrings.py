@@ -29,9 +29,16 @@ def test_example_check_finds_a_method_that_was_removed() -> None:
     docstring = """
     >>> signal = ChannelFrame.from_wav("audio.wav")
     >>> bands = signal.fft().noct(n=3)
-    >>> wd.read("audio.wav").noct_spectrum(n=3).plot()
+    >>> first = signal.head()
+    >>> ax = wd.read("audio.wav").noct_spectrum(n=3).plot()
+    >>> ax.set_title("Bands")
+    >>> peak = np.max(bands.data.max())
     """
-    assert unknown_example_calls(docstring, known_example_names()) == ["ChannelFrame.from_wav", "signal.fft().noct"]
+    assert unknown_example_calls(docstring, known_example_names()) == [
+        "ChannelFrame.from_wav",
+        "signal.fft().noct",
+        "signal.head",
+    ]
 
 
 def test_example_that_does_not_parse_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
