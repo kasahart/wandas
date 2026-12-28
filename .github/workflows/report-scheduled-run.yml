@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 5
     # On the job, so that a skipped run does not push a waiting report out of the queue.
     concurrency:
-      group: report-scheduled-run-${{ github.event.workflow_run.name || inputs.run_id }}
+      group: report-scheduled-run
     steps:
       - uses: actions/checkout@v5
 
