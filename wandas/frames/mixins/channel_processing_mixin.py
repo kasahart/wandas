@@ -342,6 +342,9 @@ class ChannelProcessingMixin:
     def high_pass_filter(self: T_Processing, cutoff: float, order: int = 4) -> T_Processing:
         """Apply a high-pass filter to the signal.
 
+        The filter runs forwards and backwards, so it adds no delay, the level at
+        the cutoff is -6.02 dB, and the slope is that of twice the ``order``.
+
         Args:
             cutoff: Filter cutoff frequency (Hz)
             order: Filter order. Default is 4.
@@ -362,6 +365,9 @@ class ChannelProcessingMixin:
     def low_pass_filter(self: T_Processing, cutoff: float, order: int = 4) -> T_Processing:
         """Apply a low-pass filter to the signal.
 
+        The filter runs forwards and backwards, so it adds no delay, the level at
+        the cutoff is -6.02 dB, and the slope is that of twice the ``order``.
+
         Args:
             cutoff: Filter cutoff frequency (Hz)
             order: Filter order. Default is 4.
@@ -381,6 +387,9 @@ class ChannelProcessingMixin:
     @recipe_operation("wandas.audio.bandpass_filter", version=2)
     def band_pass_filter(self: T_Processing, low_cutoff: float, high_cutoff: float, order: int = 4) -> T_Processing:
         """Apply a band-pass filter to the signal.
+
+        The filter runs forwards and backwards, so it adds no delay, the level at
+        each cutoff is -6.02 dB, and the slope is that of twice the ``order``.
 
         Args:
             low_cutoff: Lower cutoff frequency (Hz)
@@ -550,6 +559,9 @@ class ChannelProcessingMixin:
         frequencies, so a DC offset or low-frequency noise in the input grows
         into a drift: apply :meth:`high_pass_filter` to the result, below the
         band of interest. For displacement, filter after each integration.
+
+        Each integration with the trapezoidal rule reads low at high
+        frequencies: -0.2 dB at 1/12 of the sampling rate and -0.85 dB at 1/6.
 
         Args:
             order: Number of integrations, at least 1. ``1`` turns acceleration
@@ -867,6 +879,11 @@ class ChannelProcessingMixin:
         ``dB=True`` the output is ``20 * log10(max(window_rms / channel_ref,
         1e-12))``, bounded below by -240 dB. It is dB SPL only when the signal
         is pressure in Pa and the reference is ``2e-5 Pa``.
+
+        The padding lowers the values whose window reaches past either end. With
+        the default lengths, the first value of a steady tone reads -3.0 dB and
+        the second -1.25 dB. The last values are lowered too, by an amount that
+        depends on how far their windows reach past the end.
 
         Args:
             frame_length: Size of the sliding window in samples. Default is 2048.

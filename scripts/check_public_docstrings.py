@@ -1,7 +1,9 @@
-"""Check that declared public exports are importable and documented."""
+"""Check that public exports are documented and that their examples call methods that exist."""
 
 from __future__ import annotations
 
+import ast
+import doctest
 import importlib
 import inspect
 import pkgutil
@@ -58,14 +60,75 @@ def check_public_exports() -> list[str]:
     return errors
 
 
+def _documented_objects() -> Iterator[tuple[str, object]]:
+    """Yield every function, class, method and property defined in Wandas with its dotted name."""
+    for module in _modules():
+        for name, value in vars(module).items():
+            if getattr(value, "__module__", None) != module.__name__:
+                continue
+            if inspect.isfunction(value) or inspect.isclass(value):
+                yield f"{module.__name__}.{name}", value
+            if inspect.isclass(value):
+                for member_name, member in vars(value).items():
+                    member = getattr(member, "__func__", member)
+                    if inspect.isfunction(member) or isinstance(member, property):
+                        yield f"{module.__name__}.{name}.{member_name}", member
+
+
+# Names that the examples use for the values of other libraries, whose methods are not checked.
+_OTHER_LIBRARY_NAMES = {"ax", "df", "fig", "np", "pd", "plt"}
+
+
+def _is_other_library_call(call: str) -> bool:
+    return call.split(".")[0] in _OTHER_LIBRARY_NAMES or ".data." in call
+
+
+def unknown_example_calls(docstring: str, known: set[str]) -> list[str]:
+    """Return the ``x.name(...)`` calls in the ``>>>`` examples whose ``name`` is not in ``known``."""
+    unknown = []
+    for example in doctest.DocTestParser().get_examples(docstring):
+        for node in ast.walk(ast.parse(example.source)):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr not in known:
+                call = ast.unparse(node.func)
+                if not _is_other_library_call(call):
+                    unknown.append(call)
+    return unknown
+
+
+def known_example_names() -> set[str]:
+    """Return the names that an example can call on Wandas and on the objects it defines.
+
+    The names of all classes are pooled, so a method of one class passes on another.
+    """
+    known = set(wandas.__all__)
+    for _, value in _documented_objects():
+        if inspect.isclass(value):
+            known.update(dir(value))
+    return known
+
+
+def check_docstring_examples() -> list[str]:
+    """Return an error for each docstring example that calls a method no class has or does not parse."""
+    known = known_example_names()
+    errors = []
+    for name, value in _documented_objects():
+        try:
+            calls = unknown_example_calls(getattr(value, "__doc__", None) or "", known)
+        except (SyntaxError, ValueError) as error:
+            errors.append(f"{name}: the example does not parse: {error}")
+            continue
+        errors.extend(f"{name}: the example calls {call}(), which does not exist" for call in calls)
+    return errors
+
+
 def main() -> int:
-    """Run the public export check as a command-line program."""
-    errors = check_public_exports()
+    """Run the public documentation checks as a command-line program."""
+    errors = check_public_exports() + check_docstring_examples()
     if errors:
-        print("Public export documentation errors:")
+        print("Public documentation errors:")
         print("\n".join(f"- {error}" for error in errors))
         return 1
-    print("Public exports are importable and documented.")
+    print("Public exports are documented, and their examples call existing methods.")
     return 0
 
 

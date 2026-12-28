@@ -75,7 +75,7 @@ class NOctFrame(BaseFrame[NDArrayReal]):
 
     Examples:
         Create an N-octave band spectrum from a time-domain signal:
-        >>> signal = ChannelFrame.from_wav("audio.wav")
+        >>> signal = wd.read("audio.wav")
         >>> spectrum = signal.noct_spectrum(fmin=20, fmax=20000, n=3)
 
         Plot the N-octave band spectrum:
@@ -319,7 +319,7 @@ class NOctFrame(BaseFrame[NDArrayReal]):
                 for multi-plot outputs.
 
         Examples:
-            >>> noct = spectrum.noct(n=3)
+            >>> noct = wd.read("audio.wav").noct_spectrum(n=3)
             >>> # Basic 1/3-octave plot
             >>> noct.plot()
             >>> # Overlay with A-weighting

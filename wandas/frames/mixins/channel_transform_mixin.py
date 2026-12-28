@@ -482,6 +482,9 @@ class ChannelTransformMixin:
         ``20 * log10(band_rms / channel_ref)`` for an amplitude channel (the
         channel's level kind is kept).
 
+        The band filters start from rest, so short recordings read low in the
+        low bands: a 25 Hz tone reads -1.4 dB at 0.5 s and -0.2 dB at 5 s.
+
         Args:
             fmin: Minimum center frequency (Hz). Default is 25 Hz.
             fmax: Maximum center frequency (Hz). Default is 20000 Hz.
