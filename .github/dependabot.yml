@@ -1,10 +1,15 @@
-# Dependabot security updates for uv.lock.
+# Dependabot: security updates for uv.lock, and new versions of the GitHub Actions.
 #
 # Without this file GitHub opens one pull request per vulnerable package, so a
 # week with many advisories produces a dozen PRs that all edit uv.lock and
-# conflict with each other. The group below puts every security update into one
+# conflict with each other. The uv group below puts every security update into one
 # PR. open-pull-requests-limit: 0 turns off plain version updates; security
 # updates are not limited by it.
+#
+# The workflows that publish pin their actions to a commit (#767), so a new
+# version arrives only through the monthly github-actions PR. They also restore no
+# uv cache, because the other workflows can write it and use actions by tag. The cooldown keeps
+# out a release that is less than a week old.
 version: 2
 updates:
   - package-ecosystem: "uv"
@@ -15,5 +20,15 @@ updates:
     groups:
       security-updates:
         applies-to: security-updates
+        patterns:
+          - "*"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
         patterns:
           - "*"
