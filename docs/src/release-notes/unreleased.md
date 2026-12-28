@@ -4,6 +4,17 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
 
 0.16.0以降の変更です。
 
+## Added / 追加
+
+- Printing a Frame or a dataset shows what it holds, on one line and without
+  computing samples, instead of a memory address:
+  `ChannelFrame(channels=[left [Pa], right [Pa]], sampling_rate=48000 Hz, shape=(2, 480000))`.
+  Every Frame type now has `info()`; `NOctFrame.info()` and others raised
+  `AttributeError`.
+  Frameやdatasetを表示すると、メモリ番地の代わりに中身が1行で分かるようになりました。
+  サンプルは計算しません。また、すべての種類のFrameで`info()`が使えます。これまで
+  `NOctFrame`などでは`AttributeError`でした。
+
 ## Fixed / 修正
 
 - `read()` of a CSV whose time column gives no sampling rate says why, with the
