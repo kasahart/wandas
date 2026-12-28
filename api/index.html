@@ -2569,7 +2569,9 @@ every channel.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>CSV time-column index or unique column name.</p>
+                <p>CSV time-column index or unique column name. Its values are
+seconds unless the column name ends in the unit ms or µs, as in
+<code>time[ms]</code>, <code>Time (us)</code> or <code>t_ms</code>.</p>
               </div>
             </td>
             <td>
@@ -2888,7 +2890,9 @@ column, its first values and the likely remedy.</p>
 <span class="normal">201</span>
 <span class="normal">202</span>
 <span class="normal">203</span>
-<span class="normal">204</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span>
+<span class="normal">204</span>
+<span class="normal">205</span>
+<span class="normal">206</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span>
     <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="nb">bytearray</span> <span class="o">|</span> <span class="nb">memoryview</span> <span class="o">|</span> <span class="n">BinaryIO</span><span class="p">,</span>
     <span class="n">channel</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">start</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -2936,7 +2940,9 @@ column, its first values and the likely remedy.</p>
 <span class="sd">        start: Optional start time in seconds.</span>
 <span class="sd">        end: Optional end time in seconds.</span>
 <span class="sd">        ch_labels: Optional replacement labels for the selected channels.</span>
-<span class="sd">        time_column: CSV time-column index or unique column name.</span>
+<span class="sd">        time_column: CSV time-column index or unique column name. Its values are</span>
+<span class="sd">            seconds unless the column name ends in the unit ms or µs, as in</span>
+<span class="sd">            ``time[ms]``, ``Time (us)`` or ``t_ms``.</span>
 <span class="sd">        delimiter: CSV field delimiter.</span>
 <span class="sd">        header: CSV header row, or ``None`` for a headerless file.</span>
 <span class="sd">        file_type: Explicit registered extension of the source, for example</span>
