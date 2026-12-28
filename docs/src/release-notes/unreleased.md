@@ -31,6 +31,14 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
 
 ## Fixed / 修正
 
+- `read()` of a CSV file honours the unit ms or µs at the end of the time
+  column's name, as in `time[ms]`, `Time (us)` or `t_ms`. Such times were taken
+  for seconds, so **every frequency was 1,000 or 1,000,000 times too low**. Read
+  these files again. Other names mean seconds, as before.
+  CSVの`read()`が、時間列の名前の末尾にある単位msとµsに従うようになりました
+  （`time[ms]`、`Time (us)`、`t_ms`など）。これまでは秒とみなしていたため、**周波数が
+  1,000分の1または1,000,000分の1**になっていました。該当するファイルは読み直して
+  ください。ほかの名前は、これまでどおり秒です。
 - `read()` of a CSV whose time column gives no sampling rate says why, with the
   column, its first values and the remedy: another delimiter, a decimal comma,
   dates, a row of units, or no time column. Every case reported `Invalid

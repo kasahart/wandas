@@ -1,5 +1,6 @@
 import io
 import logging
+import re
 import tempfile
 import weakref
 from abc import ABC, abstractmethod
@@ -346,6 +347,19 @@ def _printed_rounding_allowance(time_values: NDArrayReal, intervals: NDArrayReal
     return 0.0
 
 
+# A unit counts at the end of the label, on its own or after a separator: "ms", "time[ms]", "Time (us)", "t_ms".
+_CSV_TIME_UNITS = (
+    (re.compile(r"(?:^|[\s_\[(/,.-])(?:ms|msec|milliseconds?)[\])]?$", re.IGNORECASE), 1e3),
+    (re.compile(r"(?:^|[\s_\[(/,.-])(?:[u\u00b5\u03bc]s|[u\u00b5\u03bc]sec|microseconds?)[\])]?$", re.IGNORECASE), 1e6),
+)
+
+
+def _csv_time_steps_per_second(label: object) -> float:
+    """Return how many units of the time column make a second, read from its label; 1 unless it names ms or µs."""
+    text = str(label).strip()
+    return next((per_second for pattern, per_second in _CSV_TIME_UNITS if pattern.search(text)), 1.0)
+
+
 _CSV_DELIMITERS = (",", ";", "\t", "|")
 
 
@@ -435,6 +449,8 @@ class CSVFileReader(FileReader):
     Metadata inspection eagerly parses the complete table to determine its exact
     shape and sampling rate. Sample values in the public Frame remain Dask-backed,
     and ``get_data()`` parses the table again when that graph is computed.
+    The times are in seconds unless the label of the time column ends in the unit
+    ms or µs, as in ``time[ms]``.
     Rates are estimated from the mean positive time interval without rounding
     fractional rates to integers. Only integer-near floating-point roundoff is
     corrected. A time column that gives no rate raises ``ValueError`` with its
@@ -526,7 +542,8 @@ class CSVFileReader(FileReader):
             grid = time_start + mean_interval * np.arange(len(time_values))
             grid_deviation = float(np.max(np.abs(time_values - grid)))
             allowed_deviation = _CSV_MAX_GRID_DEVIATION * mean_interval + float_tolerance
-        estimated_sr = float(1 / mean_interval)
+        per_second = _csv_time_steps_per_second(df.columns[time_index])
+        estimated_sr = float(per_second / mean_interval)
         # Correct only integer-near roundoff; fractional rates are valid.
         nearest_integer = round(estimated_sr)
         if nearest_integer > 0 and np.isclose(estimated_sr, nearest_integer, rtol=1e-12, atol=0):
@@ -555,7 +572,7 @@ class CSVFileReader(FileReader):
             "format": "CSV",
             "duration": duration,
             "ch_labels": channel_labels,
-            "time_start": time_start,
+            "time_start": time_start / per_second,
         }
 
     @classmethod
