@@ -388,14 +388,17 @@ def _csv_time_values(pd: Any, df: Any, time_index: int, delimiter: str, header: 
     except (TypeError, ValueError):
         values = series.tolist()
         first_bad = next((value for value in values if not _is_number(value)), values[0])
-        # An empty cell converts to NaN, so it is no evidence that the numbers start there.
-        numeric_from = next((row for row, value in enumerate(values) if _is_number(value) and not pd.isna(value)), None)
+        # An empty cell converts to NaN: it is no text, but no evidence that the numbers start there either.
+        filled = [(row, _is_number(value)) for row, value in enumerate(values) if not pd.isna(value)]
+        text_rows = [row for row, is_number in filled if not is_number]
+        number_rows = [row for row, is_number in filled if is_number]
         if isinstance(first_bad, str) and any(_is_number(first_bad.replace(",", mark)) for mark in (".", "")):
             raise error(
                 f"{first_bad!r} contains a decimal comma or a thousands separator",
                 "Write the numbers with a decimal point and without thousands separators before reading.",
             ) from None
-        if numeric_from and all(_is_number(value) for value in values[numeric_from:]):
+        if text_rows and number_rows and text_rows[-1] < number_rows[0]:
+            numeric_from = text_rows[-1] + 1
             # ``header`` counts rows from the top of the file, and header=None has no label row.
             last_text_row = numeric_from - 1 if header is None else header + numeric_from
             raise error(
