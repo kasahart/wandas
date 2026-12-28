@@ -1399,7 +1399,7 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
             xlim: Limits for the x-axis as (min, max) tuple.
             ylim: Limits for the y-axis as (min, max) tuple.
             **kwargs: Additional matplotlib Line2D parameters
-                (e.g., color, linewidth, linestyle).
+                (e.g., color, linewidth, linestyle) or their short names (c, lw, ls).
                 These are passed to the underlying matplotlib plot functions.
                 The waveform plot also accepts ``max_points``, the points drawn
                 per line. Longer spans are drawn as the minimum, middle and

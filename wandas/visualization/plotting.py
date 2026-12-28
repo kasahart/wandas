@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, Generic, TypeVar, cast
 
 import numpy as np
 
+from wandas.core.metadata import _warn_from_caller
 from wandas.utils.introspection import filter_kwargs
 from wandas.utils.optional_imports import (
     require_matplotlib_artist_type as _matplotlib_artist_type,
@@ -211,6 +212,30 @@ def _reshape_spectrogram_data(data: Any) -> Any:
         # 2D data: reshape to (1, freqs, time) - single channel spectrogram
         data = data.reshape((1, *data.shape))
     return data
+
+
+def _warn_unused_plot_kwargs(names: set[str]) -> None:
+    """Name the keyword arguments that a plot is about to ignore, such as misspelled ones."""
+    if names:
+        listed = ", ".join(repr(name) for name in sorted(names))
+        _warn_from_caller(f"plot arguments {listed} are not known here and have no effect; check the spelling")
+
+
+def _split_line_plot_kwargs(
+    kwargs: dict[str, Any], line2d_cls: Any, axes_cls: Any
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """Return the arguments for the lines and those for the axes, with Matplotlib's short names resolved.
+
+    ``lw``, ``c``, ``ls`` and the other aliases of ``Line2D`` become the long names. Names that
+    neither the lines nor the axes accept give a warning.
+    """
+    from matplotlib.cbook import normalize_kwargs
+
+    kwargs = normalize_kwargs(kwargs, line2d_cls)
+    line_kwargs = filter_kwargs(line2d_cls, kwargs, strict_mode=True)
+    axes_kwargs = filter_kwargs(axes_cls.set, kwargs, strict_mode=True)
+    _warn_unused_plot_kwargs(set(kwargs) - set(line_kwargs) - set(axes_kwargs))
+    return line_kwargs, axes_kwargs
 
 
 def _plot_line_layout(
@@ -568,8 +593,7 @@ class WaveformPlotStrategy(PlotStrategy["ChannelFrame"]):
         alpha = kwargs.pop("alpha", 1)
         label = kwargs.pop("label", None)
         max_points = _validate_max_points(kwargs.pop("max_points", _AUTO_MAX_POINTS))
-        plot_kwargs = filter_kwargs(line2d_cls, kwargs, strict_mode=True)
-        ax_set = filter_kwargs(axes_cls.set, kwargs, strict_mode=True)
+        plot_kwargs, ax_set = _split_line_plot_kwargs(kwargs, line2d_cls, axes_cls)
         data = _reshape_to_2d(bf.data)
         time = bf.time
         lines_drawn = None
@@ -673,8 +697,7 @@ class FrequencyPlotStrategy(PlotStrategy["SpectralFrame"]):
         xlabel = kwargs.pop("xlabel", "Frequency [Hz]")
         alpha = kwargs.pop("alpha", 1)
         label = kwargs.pop("label", None)
-        plot_kwargs = filter_kwargs(line2d_cls, kwargs, strict_mode=True)
-        ax_set = filter_kwargs(axes_cls.set, kwargs, strict_mode=True)
+        plot_kwargs, ax_set = _split_line_plot_kwargs(kwargs, line2d_cls, axes_cls)
 
         return _plot_line_layout(
             self,
@@ -743,8 +766,7 @@ class NOctPlotStrategy(PlotStrategy["NOctFrame"]):
         xlabel = kwargs.pop("xlabel", "Center frequency [Hz]")
         alpha = kwargs.pop("alpha", 1)
         label = kwargs.pop("label", None)
-        plot_kwargs = filter_kwargs(line2d_cls, kwargs, strict_mode=True)
-        ax_set = filter_kwargs(axes_cls.set, kwargs, strict_mode=True)
+        plot_kwargs, ax_set = _split_line_plot_kwargs(kwargs, line2d_cls, axes_cls)
 
         default_title = bf.label or f"1/{bf.n!s}-Octave Spectrum"
         return _plot_line_layout(
@@ -821,6 +843,8 @@ class SpectrogramPlotStrategy(PlotStrategy["SpectrogramFrame"]):
         ylim = kwargs.pop("ylim", None)
         shading = kwargs.pop("shading", "auto")
         ax_set_kwargs = filter_kwargs(axes_cls.set, kwargs, strict_mode=True)
+        image_names = filter_kwargs(axes_cls.pcolormesh, kwargs, strict_mode=True)
+        _warn_unused_plot_kwargs(set(kwargs) - set(ax_set_kwargs) - set(image_names))
 
         def draw_spectrogram(target_ax: Axes, channel_data: np.ndarray, plot_title: str | None) -> Any:
             times, freqs = _spectrogram_axis_values(bf, channel_data)
@@ -1063,8 +1087,7 @@ class MatrixPlotStrategy(PlotStrategy["SpectralFrame"]):
 
         xlabel = kwargs.pop("xlabel", "Frequency [Hz]")
         alpha = kwargs.pop("alpha", 1)
-        plot_kwargs = filter_kwargs(line2d_cls, kwargs, strict_mode=True)
-        ax_set = filter_kwargs(axes_cls.set, kwargs, strict_mode=True)
+        plot_kwargs, ax_set = _split_line_plot_kwargs(kwargs, line2d_cls, axes_cls)
 
         # If an Axes is provided, prefer drawing into it (treat as overlay)
         if ax is not None:
@@ -1234,8 +1257,7 @@ class LagPlotStrategy(PlotStrategy["CrossCorrelationFrame"]):
         xlabel = kwargs.pop("xlabel", "Lag [s] (output after input > 0)")
         alpha = kwargs.pop("alpha", 1)
         label = kwargs.pop("label", None)
-        plot_kwargs = filter_kwargs(line2d_cls, kwargs, strict_mode=True)
-        ax_set = filter_kwargs(axes_cls.set, kwargs, strict_mode=True)
+        plot_kwargs, ax_set = _split_line_plot_kwargs(kwargs, line2d_cls, axes_cls)
 
         return _plot_line_layout(
             self,
