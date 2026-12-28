@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: "Report this finished run, whatever started it (to try the workflow)"
+        description: "Report this finished run, whatever started it; a green one closes the open issue"
         required: true
         type: string
 
@@ -21,15 +21,15 @@ permissions:
   contents: read
   issues: write
 
-concurrency:
-  group: report-scheduled-run
-
 jobs:
   report:
     name: Open, update or close the issue
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # On the job, so that a skipped run does not push a waiting report out of the queue.
+    concurrency:
+      group: report-scheduled-run-${{ github.event.workflow_run.name || inputs.run_id }}
     steps:
       - uses: actions/checkout@v5
 
