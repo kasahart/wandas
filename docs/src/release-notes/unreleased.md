@@ -24,6 +24,14 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   どちらとも読める日付は、間隔が変わるときにエラーになります。2桁の年と、日付も秒もない
   時刻もエラーになります。
 
+- `select_pair()` of the pairwise results (`transfer_function()`, `coherence()`,
+  `csd()`, `cross_correlation()`) takes channel labels, as in
+  `H.select_pair("acc", "force")`. A label that several channels have is refused,
+  and the error lists the channels.
+  ペアの結果（`transfer_function()`・`coherence()`・`csd()`・`cross_correlation()`）の
+  `select_pair()`が、`H.select_pair("acc", "force")`のようにチャンネルのラベルを受け付けます。
+  同じラベルのチャンネルが複数あるときはエラーになり、チャンネルの一覧を示します。
+
 ## Changed / 変更
 
 - `trim()` and time slices that directly follow `read()` decode only the

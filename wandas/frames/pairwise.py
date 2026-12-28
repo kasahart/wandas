@@ -448,10 +448,10 @@ class PairwiseFrame(BaseFrame[Any], ABC):
         return self.pair_at(row_index)
 
     def pair_row_index(self, output: int | str, input: int | str) -> int:
-        """Return the current row for an output/input source-ID or index pair.
+        """Return the current row for an output/input pair of source channels.
 
-        String selectors are opaque source IDs. Display labels are intentionally
-        not accepted as identity selectors.
+        Each selector is a source-channel index, a source ID, or a channel label
+        that only one source channel has. A source ID goes before a label.
         """
         output_index = self._source_index(output, role="output")
         input_index = self._source_index(input, role="input")
@@ -466,8 +466,9 @@ class PairwiseFrame(BaseFrame[Any], ABC):
     def select_pair(self: PairwiseFrameT, output: int | str, input: int | str) -> PairwiseFrameT:
         """Return one selected pair while preserving typed identity and Recipe intent.
 
-        ``output`` and ``input`` are source-channel indices or opaque source IDs;
-        display labels are not accepted as identity.  When this call is extracted
+        ``output`` and ``input`` are source-channel indices, source IDs, or labels
+        such as ``"force"``.  A label must belong to one source channel only, and a
+        source ID goes before a label.  When this call is extracted
         into a Recipe, the selectors are replayed against the source Frame at apply
         time, so a valid source with a different channel order still selects the
         requested source pair rather than a captured flattened row number.
@@ -494,11 +495,21 @@ class PairwiseFrame(BaseFrame[Any], ABC):
 
     def _source_index(self, value: int | str, *, role: str) -> int:
         if isinstance(value, bool) or not isinstance(value, (numbers.Integral, str)):
-            raise TypeError(f"{role} selector must be a source-channel integer index or opaque ID")
+            raise TypeError(f"{role} selector must be a source-channel integer index, ID, or label")
         if isinstance(value, str):
-            if value not in self._source_channel_ids:
-                raise KeyError(f"Unknown {role} source channel ID {value!r}; display labels are not pair identity")
-            return self._source_channel_ids.index(value)
+            if value in self._source_channel_ids:
+                return self._source_channel_ids.index(value)
+            labels = {
+                channel.index: channel.label
+                for record in self._pair_state
+                for channel in (record.pair.output, record.pair.input)
+            }
+            matches = [index for index, label in labels.items() if label == value]
+            if len(matches) == 1:
+                return matches[0]
+            problem = f"{len(matches)} source channels have the label" if matches else "Unknown source channel"
+            listed = ", ".join(f"{index}: {label!r}" for index, label in sorted(labels.items()))
+            raise KeyError(f"{problem} {value!r} for the {role}. Pass an index or a unique label of: {listed}")
         index = int(value)
         if index < 0:
             index += self.n_source_channels

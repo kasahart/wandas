@@ -140,8 +140,7 @@ def test_pair_state_is_output_major_input_minor_and_has_opaque_source_identity()
     )
     assert frame.pair_row_index(2, 1) == 7
     assert frame.pair_row_index("source-id-2", "source-id-1") == 7
-    with pytest.raises(KeyError, match="display labels are not pair identity"):
-        frame.pair_row_index("source-2", "source-1")
+    assert frame.pair_row_index("source-2", "source-1") == 7
 
     assert frame.labels == [f"csd(source-{output}, source-{input_})" for output, input_ in expected_pair_indices(3)]
     assert frame.channels[0].extra == {
@@ -930,3 +929,40 @@ def test_cross_spectral_derivations_reuse_the_csd_detrend_setting() -> None:
         atol=1e-12,
     )
     np.testing.assert_allclose(csd.coherence().data, source.coherence(**params).data, rtol=1e-10, atol=1e-12)
+
+
+def _labelled_noise(labels: list[str]) -> wd.ChannelFrame:
+    noise = np.random.default_rng(0).normal(size=(len(labels), 256))
+    return wd.ChannelFrame.from_numpy(noise, 1_000, ch_labels=labels)
+
+
+@pytest.mark.parametrize("method", ["transfer_function", "coherence", "csd", "cross_correlation"])
+def test_select_pair_takes_unique_labels_and_replays_them(method: str) -> None:
+    params = {} if method == "cross_correlation" else {"n_fft": 64}
+
+    def select(frame: wd.ChannelFrame) -> Any:
+        return getattr(frame, method)(**params).select_pair("acc", "force")
+
+    frame = _labelled_noise(["force", "acc"])
+    selected = select(frame)
+
+    np.testing.assert_array_equal(selected.data, getattr(frame, method)(**params).select_pair(1, 0).data)
+    reordered = _labelled_noise(["other", "acc", "force"])
+    replayed = RecipePlan.from_dict(RecipePlan.from_frame(selected).to_dict()).apply(reordered)
+    np.testing.assert_array_equal(replayed.data, select(reordered).data)
+
+
+def test_select_pair_names_the_channels_for_a_repeated_or_unknown_label() -> None:
+    frame = _labelled_noise(["force", "acc", "acc"]).coherence(n_fft=64)
+
+    with pytest.raises(KeyError, match=r"2 source channels have the label 'acc' for the output.*0: 'force', 1: 'acc'"):
+        frame.select_pair("acc", "force")
+    with pytest.raises(KeyError, match=r"Unknown source channel 'mic' for the input.*0: 'force', 1: 'acc', 2: 'acc'"):
+        frame.select_pair(1, "mic")
+
+
+def test_a_source_id_goes_before_an_equal_label() -> None:
+    source = _labelled_noise(["a", "b"])
+    source = source._create_new_instance(source._data, channel_ids=["b", "x"])
+
+    assert source.coherence(n_fft=64).pair_row_index("b", 1) == 1
