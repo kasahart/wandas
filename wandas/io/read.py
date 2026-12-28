@@ -100,6 +100,8 @@ def read(
     source_name: str | None = None,
     timeout: float = 10.0,
     dtype: npt.DTypeLike | None = None,
+    encoding: str | None = None,
+    ch_units: list[str] | str | None = None,
 ) -> "ChannelFrame":
     """Read external source data into a ChannelFrame.
 
@@ -137,7 +139,8 @@ def read(
         ch_labels: Optional replacement labels for the selected channels.
         time_column: CSV time-column index or unique column name. Its values are
             seconds unless the column name ends in the unit ms or µs, as in
-            ``time[ms]``, ``Time (us)`` or ``t_ms``.
+            ``time[ms]``, ``Time (us)`` or ``t_ms``. Dates and clock times are
+            read too; the Frame then starts at 0 s.
         delimiter: CSV field delimiter.
         header: CSV header row, or ``None`` for a headerless file.
         file_type: Explicit registered extension of the source, for example
@@ -154,6 +157,11 @@ def read(
         dtype: ``"float32"`` or ``"float64"``. ``None`` uses
             :func:`wandas.get_default_dtype` (``float64`` unless changed). Audio
             is decoded directly into this dtype, so ``float32`` halves the memory.
+        encoding: Text encoding of a CSV file, for example ``"cp932"`` for a
+            Shift_JIS file written on Japanese Windows. ``None`` means UTF-8.
+        ch_units: Unit of the selected CSV channels, one for all or one for each,
+            as in :func:`wandas.from_numpy`. Audio files have no physical unit to
+            name; use ``with_calibration`` for them.
 
     Returns:
         A Dask-backed :class:`~wandas.frames.channel.ChannelFrame` with
@@ -179,6 +187,10 @@ def read(
         >>> csv_bytes = b"time,left\\n0.0,1.0\\n0.1,2.0\\n"
         >>> frame = wd.read(csv_bytes, source_name="sensor.csv")
 
+        Read a logger file in Shift_JIS and name the units:
+
+        >>> frame = wd.read("logger.csv", encoding="cp932", ch_units=["Pa", "m/s^2"])
+
         Anonymous bytes retain the compatibility default of WAV; pass
         ``file_type`` when the bytes contain another format:
 
@@ -203,4 +215,6 @@ def read(
         source_name=source_name,
         timeout=timeout,
         dtype=dtype,
+        encoding=encoding,
+        ch_units=ch_units,
     )

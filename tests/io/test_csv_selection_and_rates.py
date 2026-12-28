@@ -68,6 +68,7 @@ def test_csv_retains_fractional_and_integer_sampling_rates(step: float) -> None:
         ("Milliseconds", 1e3),
         ("time_msecs", 1e3),
         ("Time (millisec)", 1e3),
+        ("millis", 1e3),
         ("Time ( ms ):", 1e3),
         ("time.ms", 1e3),
         ("time..ms.", 1e3),
@@ -78,6 +79,7 @@ def test_csv_retains_fractional_and_integer_sampling_rates(step: float) -> None:
         ("\u6642\u9593\uff3b\u30de\u30a4\u30af\u30ed\u79d2\uff3d", 1e6),
         ("usecs", 1e6),
         ("time_microsecs", 1e6),
+        ("time_micros", 1e6),
         ("time[us]", 1e6),
         ("Time (\u00b5s)", 1e6),
         ("t/\u03bcs", 1e6),
@@ -109,8 +111,9 @@ def test_csv_fractional_rate_partial_read_retains_source_time() -> None:
         pytest.param(
             "time;a\n0,0;1,5\n0,1;2,5\n", {"delimiter": ";"}, ["'0,0' contains a decimal comma"], id="decimal-comma"
         ),
-        pytest.param("time,a\n2026-01-01 00:00:00.0,1\n2026-01-01 00:00:00.1,2\n", {}, ["elapsed seconds"], id="date"),
-        pytest.param("time,a\n12:00:01,1\n12:00:02,2\n", {}, ["elapsed seconds"], id="clock"),
+        pytest.param(
+            "time,a\n12:00:01,1\nlater,2\n", {}, ["'12:00:01' is not a number, and not every"], id="half-clock"
+        ),
         pytest.param("time,a\ns,Pa\n0.0,1\n0.1,2\n", {}, ["row of units", "header=1"], id="units-row"),
         pytest.param("time,a\ns,Pa\n0.0,1\n0.1,2\n", {"header": None}, ["header=1"], id="units-row-no-header"),
         pytest.param("a,b\n0.3,1\n0.1,2\n", {}, ["'a'", "[0.3, 0.1]", "time_column=", "from_numpy"], id="no-time"),
@@ -138,6 +141,55 @@ def test_csv_without_a_rate_names_the_cause_and_the_remedy(
         wd.read(text.encode(), file_type="csv", **options)
     for part in expected:
         assert part in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "stamps",
+    [
+        pytest.param(["2026-12-28 23:59:59.8", "2026-12-29 00:00:00", "2026-12-29 00:00:00.2"], id="iso"),
+        pytest.param(["2026/12/28 10:00:00.0", "2026/12/28 10:00:00.2", "2026/12/28 10:00:00.4"], id="slashes"),
+        pytest.param(["31/01/2026 23:59:59.8", "01/02/2026 00:00:00.0", "01/02/2026 00:00:00.2"], id="day-first"),
+        pytest.param(["10:00:00", "10:00:00.2", "10:00:00.4"], id="clock"),
+    ],
+)
+@pytest.mark.parametrize("label", ["time", "time[ms]"])
+def test_csv_dates_and_clock_times_count_from_the_first_row(stamps: list[str], label: str) -> None:
+    rows = "".join(f"{stamp},{i}\n" for i, stamp in enumerate(stamps))
+    frame = wd.read(f"{label},a\n{rows}".encode(), file_type="csv")
+    assert frame.sampling_rate == pytest.approx(5)
+    np.testing.assert_array_equal(frame.source_time_offset, 0)
+    np.testing.assert_array_equal(frame.data, [0, 1, 2])
+
+
+def test_csv_dates_that_read_two_ways_are_refused() -> None:
+    with pytest.raises(ValueError, match="Ambiguous dates"):
+        wd.read(b"day,a\n09/01/2026,1\n10/01/2026,2\n11/01/2026,3\n", file_type="csv")
+
+
+def test_csv_encoding_reads_names_and_a_wrong_one_names_the_argument(tmp_path: Path) -> None:
+    path = tmp_path / "logger.csv"
+    path.write_bytes("時間[ms],音圧\n0,1\n1,2\n".encode("cp932"))
+    with pytest.raises(ValueError, match=r"Cannot decode the CSV text[\s\S]*encoding='?.*cp932"):
+        wd.read(path)
+
+    frame = wd.read(path, encoding="cp932", ch_units="Pa")
+    assert frame.sampling_rate == 1000
+    assert (frame.channels[0].label, frame.channels[0].unit, frame.channels[0].ref) == ("音圧", "Pa", 2e-5)
+    np.testing.assert_array_equal(frame.data, [1, 2])
+
+
+def test_csv_units_belong_to_the_selected_channels() -> None:
+    frame = wd.read(_CSV, file_type="csv", channel=[1, 0], ch_units=["Pa", "m/s^2"])
+    assert [(channel.label, channel.unit) for channel in frame.channels] == [("right", "Pa"), ("left", "m/s^2")]
+    with pytest.raises(ValueError, match="Number of channel units"):
+        wd.read(_CSV, file_type="csv", ch_units=["Pa"])
+
+
+def test_units_for_an_audio_file_point_to_calibration(tmp_path: Path) -> None:
+    path = tmp_path / "a.wav"
+    wd.from_numpy(np.zeros(100), 8000).to_wav(path)
+    with pytest.raises(ValueError, match="with_calibration"):
+        wd.read(path, ch_units="Pa")
 
 
 def test_csv_header_remedy_for_a_units_row_reads_the_file() -> None:

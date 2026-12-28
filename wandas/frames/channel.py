@@ -1731,6 +1731,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
         source_name: str | None = None,
         timeout: float = 10.0,
         dtype: npt.DTypeLike | None = None,
+        encoding: str | None = None,
+        ch_units: list[str] | str | None = None,
     ) -> CF:
         """Create a ChannelFrame from an audio file or URL.
 
@@ -1775,6 +1777,10 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
                 :func:`wandas.get_default_dtype` at the time of this call. Audio
                 files are decoded directly into this dtype; other readers' values
                 are converted to it.
+            encoding: Text encoding of a CSV file, for example ``"cp932"``.
+                ``None`` means UTF-8.
+            ch_units: For CSV files, unit of the loaded channels: one for all or
+                one for each.
 
         Returns:
             A new ChannelFrame containing the loaded data. SoundFile-backed
@@ -1824,12 +1830,22 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
                 download_owner.cleanup()
             raise
 
+        if ch_units is not None and normalized_file_type != ".csv":
+            if download_owner is not None:
+                download_owner.cleanup()
+            raise ValueError(
+                f"ch_units applies to CSV files only\n  Format: {normalized_file_type}\n"
+                "The samples of an audio file are a share of full scale, not a physical quantity.\n"
+                "Use read(...).with_calibration(...) to give them a unit."
+            )
+
         # Build kwargs for reader
         reader_kwargs: dict[str, Any] = {}
         if normalized_file_type == ".csv":
             reader_kwargs["time_column"] = time_column
             reader_kwargs["delimiter"] = delimiter
             reader_kwargs["header"] = header
+            reader_kwargs["encoding"] = encoding
         data_kwargs = dict(reader_kwargs)
         if isinstance(reader, SoundFileReader):
             data_kwargs["dtype"] = data_dtype
@@ -1935,6 +1951,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
                 cf._pending_read = (cf._data.name, file_read)
             if ch_labels is not None:
                 cf._set_channel_labels(ch_labels)
+            if ch_units is not None:
+                cf._set_channel_units([ch_units] * cf.n_channels if isinstance(ch_units, str) else ch_units)
         except Exception:
             if download_owner is not None:
                 download_owner.cleanup()
