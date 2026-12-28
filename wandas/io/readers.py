@@ -346,6 +346,85 @@ def _printed_rounding_allowance(time_values: NDArrayReal, intervals: NDArrayReal
     return 0.0
 
 
+_CSV_DELIMITERS = (",", ";", "\t", "|")
+
+
+def _is_number(value: object) -> bool:
+    try:
+        float(cast(Any, value))
+    except (TypeError, ValueError):
+        return False
+    return True
+
+
+def _csv_time_values(pd: Any, df: Any, time_index: int, delimiter: str, header: int | None) -> NDArrayReal:
+    """Return the time column as increasing float64 values, or raise with the likely remedy."""
+    label = df.columns.tolist()[time_index]
+    series = df.iloc[:, time_index]
+
+    def error(reason: str, remedy: str) -> ValueError:
+        return ValueError(
+            "Cannot derive a sampling rate from the CSV time column\n"
+            f"  Time column: {label!r}\n"
+            f"  First values: {series.head(3).tolist()!r}\n"
+            f"  Reason: {reason}\n"
+            f"{remedy}"
+        )
+
+    if df.shape[1] == 1:
+        # The header names every column even when decimal commas split the rows further.
+        text = f"{label}\n{series.iloc[0] if len(series) else ''}"
+        found = next((mark for mark in _CSV_DELIMITERS if mark != delimiter and mark in text), None)
+        if found is not None:
+            raise error(
+                f"the file was read as one column, which contains {found!r}",
+                f"Pass delimiter={found!r} if that character separates the columns.",
+            )
+    if len(series) < 2:
+        raise error(f"the file has {len(series)} data row(s)", "At least two rows are needed to measure the interval.")
+
+    try:
+        times = np.asarray(series.values, dtype=np.float64)
+    except (TypeError, ValueError):
+        values = series.tolist()
+        first_bad = next((value for value in values if not _is_number(value)), values[0])
+        numeric_from = next((row for row, value in enumerate(values) if _is_number(value)), None)
+        if isinstance(first_bad, str) and "," in first_bad and _is_number(first_bad.replace(",", ".")):
+            raise error(
+                f"{first_bad!r} contains a decimal comma or a thousands separator",
+                "Write the numbers with a decimal point and without thousands separators before reading.",
+            ) from None
+        if numeric_from and all(_is_number(value) for value in values[numeric_from:]):
+            # ``header`` counts rows from the top of the file, and header=None has no label row.
+            last_text_row = numeric_from - 1 if header is None else header + numeric_from
+            raise error(
+                f"{numeric_from} row(s) above the numbers are not numeric, for example a row of units",
+                f"Pass header={last_text_row} to take the labels from the last of them, or remove them.",
+            ) from None
+        if not pd.isna(pd.to_datetime(pd.Series([str(first_bad)]), errors="coerce")).any():
+            raise error(
+                f"{first_bad!r} looks like a date or a clock time",
+                "Convert the column to elapsed seconds before reading, or select another one with time_column=.",
+            ) from None
+        raise error(
+            f"{first_bad!r} is not a number",
+            "Select the column that holds the time in seconds with time_column=.",
+        ) from None
+
+    if not np.all(np.isfinite(times)):
+        raise error(
+            f"data row {int(np.argmin(np.isfinite(times))) + 1} (the first is 1) is empty or not finite",
+            "Remove the rows without a time, or select another column with time_column=.",
+        )
+    if not np.all(np.diff(times) > 0):
+        raise error(
+            f"the values do not increase at data row {int(np.argmin(np.diff(times) > 0)) + 2} (the first is 1)",
+            "Select the column that holds the time in seconds with time_column=. If the file has no\n"
+            "time column, read the table yourself and use wandas.from_numpy(data, sampling_rate).",
+        )
+    return times
+
+
 class CSVFileReader(FileReader):
     """CSV file reader for time series data.
 
@@ -354,8 +433,8 @@ class CSVFileReader(FileReader):
     and ``get_data()`` parses the table again when that graph is computed.
     Rates are estimated from the mean positive time interval without rounding
     fractional rates to integers. Only integer-near floating-point roundoff is
-    corrected. Unusable time coordinates report rate zero, which the public
-    Frame reader rejects before indexing samples. Increasing times that deviate
+    corrected. A time column that gives no rate raises ``ValueError`` with its
+    first values and the likely remedy. Increasing times that deviate
     by more than a quarter of the mean interval from the uniform grid starting
     at the first time raise ``ValueError``. When the times show the pattern of
     rounding to a decimal step, they are instead compared with their
@@ -399,8 +478,13 @@ class CSVFileReader(FileReader):
                 - channels: Number of data channels (excluding time column)
                 - frames: Total number of frames
                 - format: "CSV"
-                - duration: Duration in seconds (or None if cannot be calculated)
+                - duration: Duration in seconds
                 - ch_labels: List of channel labels
+
+        Raises:
+            ValueError: If the time column is missing or gives no uniform sampling
+                rate. The message names the column, its first values and the
+                likely remedy.
 
         Notes:
             This method accepts CSV-specific parameters through kwargs.
@@ -418,42 +502,31 @@ class CSVFileReader(FileReader):
         time_index = _resolve_csv_time_column(df.columns.tolist(), time_column)
 
         # Estimate sampling rate from the selected time column.
-        grid_deviation = 0.0
-        allowed_deviation = 0.0
-        mean_interval = 0.0
-        try:
-            time_series = df.iloc[:, time_index]
-            time_values = np.asarray(time_series.values, dtype=np.float64)
-            time_start = float(time_values[0]) if len(time_values) > 0 else 0.0
-            intervals = np.diff(time_values)
-            if len(time_values) > 1 and np.all(np.isfinite(time_values)) and np.all(intervals > 0):
-                mean_interval = float(np.mean(intervals))
-                float_tolerance = 4 * float(np.spacing(np.max(np.abs(time_values))))
-                rounding_allowance = _printed_rounding_allowance(time_values, intervals, float_tolerance)
-                if rounding_allowance > 0:
-                    # Rounded times: accept exactly what rounding a uniform grid produces.
-                    grid_deviation = _uniform_grid_deviation(time_values)
-                    allowed_deviation = (
-                        max(_CSV_MAX_GRID_DEVIATION * mean_interval, rounding_allowance)
-                        + float_tolerance
-                        + _GRID_SEARCH_TOLERANCE * mean_interval
-                    )
-                else:
-                    # Exact times: anchor the grid at the first time, which keeps a
-                    # dropped sample detectable even in a file of a few rows.
-                    grid = time_start + mean_interval * np.arange(len(time_values))
-                    grid_deviation = float(np.max(np.abs(time_values - grid)))
-                    allowed_deviation = _CSV_MAX_GRID_DEVIATION * mean_interval + float_tolerance
-                estimated_sr = float(1 / mean_interval)
-                # Correct only integer-near roundoff; fractional rates are valid.
-                nearest_integer = round(estimated_sr)
-                if nearest_integer > 0 and np.isclose(estimated_sr, nearest_integer, rtol=1e-12, atol=0):
-                    estimated_sr = float(nearest_integer)
-            else:
-                estimated_sr = 0.0  # Cannot infer a valid rate from these coordinates
-        except Exception:
-            estimated_sr = 0.0  # Default if can't calculate
-            time_start = 0.0
+        time_values = _csv_time_values(pd, df, time_index, delimiter, header)
+        time_start = float(time_values[0])
+        intervals = np.diff(time_values)
+        mean_interval = float(np.mean(intervals))
+        float_tolerance = 4 * float(np.spacing(np.max(np.abs(time_values))))
+        rounding_allowance = _printed_rounding_allowance(time_values, intervals, float_tolerance)
+        if rounding_allowance > 0:
+            # Rounded times: accept exactly what rounding a uniform grid produces.
+            grid_deviation = _uniform_grid_deviation(time_values)
+            allowed_deviation = (
+                max(_CSV_MAX_GRID_DEVIATION * mean_interval, rounding_allowance)
+                + float_tolerance
+                + _GRID_SEARCH_TOLERANCE * mean_interval
+            )
+        else:
+            # Exact times: anchor the grid at the first time, which keeps a
+            # dropped sample detectable even in a file of a few rows.
+            grid = time_start + mean_interval * np.arange(len(time_values))
+            grid_deviation = float(np.max(np.abs(time_values - grid)))
+            allowed_deviation = _CSV_MAX_GRID_DEVIATION * mean_interval + float_tolerance
+        estimated_sr = float(1 / mean_interval)
+        # Correct only integer-near roundoff; fractional rates are valid.
+        nearest_integer = round(estimated_sr)
+        if nearest_integer > 0 and np.isclose(estimated_sr, nearest_integer, rtol=1e-12, atol=0):
+            estimated_sr = float(nearest_integer)
 
         if grid_deviation > allowed_deviation:
             raise ValueError(
@@ -468,7 +541,7 @@ class CSVFileReader(FileReader):
 
         channel_labels = [str(column) for index, column in enumerate(df.columns) if index != time_index]
         frames = df.shape[0]
-        duration = frames / estimated_sr if estimated_sr else None
+        duration = frames / estimated_sr
 
         # Return file info
         return {
@@ -759,7 +832,12 @@ def get_file_reader(
             return reader
 
     # If no reader found, raise error
-    raise ValueError(f"No suitable file reader found for {path_str}")
+    raise ValueError(
+        f"No suitable file reader found for {path_str}\n"
+        f"  Format: {ext}\n"
+        f"  Supported formats: {', '.join(supported_formats())}\n"
+        "Pass file_type= when the file holds one of these formats under another extension."
+    )
 
 
 def register_file_reader(reader_class: type) -> None:

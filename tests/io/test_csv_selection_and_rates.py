@@ -1,5 +1,7 @@
 """Public CSV selection and fractional-rate regression contracts."""
 
+from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import dask.array as da
@@ -48,7 +50,50 @@ def test_csv_fractional_rate_partial_read_retains_source_time() -> None:
     np.testing.assert_allclose(frame.source_time, [[10.8, 11.2]])
 
 
-@pytest.mark.parametrize("rows", ["0,1", "0,1\n0,2", "1,1\n0,2", "nan,1\n1,2", "a,1\nb,2"])
-def test_csv_invalid_sampling_rate_raises_value_error(rows: str) -> None:
-    with pytest.raises(ValueError, match="sampling_rate"):
-        wd.read(f"time,value\n{rows}\n".encode(), file_type="csv")
+@pytest.mark.parametrize(
+    ("text", "options", "expected"),
+    [
+        pytest.param("time;a\n0.0;1\n0.1;2\n", {}, ["'time;a'", "'0.0;1'", "delimiter=';'"], id="semicolon"),
+        pytest.param("time\ta\n0.0\t1\n0.1\t2\n", {}, ["delimiter='\\t'"], id="tab"),
+        pytest.param("time;a\n0,0;1,5\n0,1;2,5\n", {}, ["delimiter=';'"], id="semicolon-with-decimal-comma"),
+        pytest.param(
+            "time;a\n0,0;1,5\n0,1;2,5\n", {"delimiter": ";"}, ["'0,0' contains a decimal comma"], id="decimal-comma"
+        ),
+        pytest.param("time,a\n2026-01-01 00:00:00.0,1\n2026-01-01 00:00:00.1,2\n", {}, ["elapsed seconds"], id="date"),
+        pytest.param("time,a\n12:00:01,1\n12:00:02,2\n", {}, ["elapsed seconds"], id="clock"),
+        pytest.param("time,a\ns,Pa\n0.0,1\n0.1,2\n", {}, ["row of units", "header=1"], id="units-row"),
+        pytest.param("time,a\ns,Pa\n0.0,1\n0.1,2\n", {"header": None}, ["header=1"], id="units-row-no-header"),
+        pytest.param("a,b\n0.3,1\n0.1,2\n", {}, ["'a'", "[0.3, 0.1]", "time_column=", "from_numpy"], id="no-time"),
+        pytest.param("time,a\n0,1\n0,2\n", {}, ["do not increase at data row 2"], id="repeated-time"),
+        pytest.param("time,a\n1,1\n0,2\n", {}, ["do not increase at data row 2"], id="decreasing-time"),
+        pytest.param("time,a\n0.1,1\n,2\n0.3,1\n", {}, ["data row 2 "], id="empty-cell"),
+        pytest.param("label,a\nfoo,1\nbar,2\n", {}, ["'foo' is not a number", "time_column="], id="text"),
+        pytest.param("time,a\n0,1\n", {}, ["1 data row(s)"], id="one-row"),
+        pytest.param("time,a\n", {}, ["0 data row(s)"], id="no-rows"),
+    ],
+)
+def test_csv_without_a_rate_names_the_cause_and_the_remedy(
+    text: str, options: dict[str, Any], expected: list[str]
+) -> None:
+    with pytest.raises(ValueError, match="Cannot derive a sampling rate from the CSV time column") as error:
+        wd.read(text.encode(), file_type="csv", **options)
+    for part in expected:
+        assert part in str(error.value)
+
+
+def test_csv_header_remedy_for_a_units_row_reads_the_file() -> None:
+    frame = wd.read(b"time,a\ns,Pa\n0.0,1\n0.1,2\n", file_type="csv", header=1)
+    assert frame.sampling_rate == pytest.approx(10)
+    np.testing.assert_array_equal(frame.data, [1, 2])
+
+
+def test_file_type_overrides_the_suffix_of_a_local_file(tmp_path: Path) -> None:
+    path = tmp_path / "log.txt"
+    path.write_text("time;a\n0.0;1\n0.1;2\n")
+    with pytest.raises(ValueError, match="No suitable file reader found") as error:
+        wd.read(path)
+    assert ".csv" in str(error.value) and ".wav" in str(error.value)
+
+    frame = wd.read(path, file_type="csv", delimiter=";")
+    assert frame.labels == ["a"]
+    np.testing.assert_array_equal(frame.data, [1, 2])

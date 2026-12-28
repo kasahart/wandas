@@ -391,8 +391,8 @@ def _resolve_source(
             f"  - File exists at the specified location\n"
             f"  - You have read permissions for the file"
         )
-    reader = get_file_reader(path_obj)
-    return path_obj, path_obj, reader, normalized_file_type
+    reader = get_file_reader(path_obj, file_type=normalized_file_type)
+    return path_obj, path_obj, reader, normalized_file_type or path_obj.suffix.lower()
 
 
 class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransformMixin):
@@ -1730,8 +1730,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
             delimiter: For CSV files, delimiter character. Default is ",".
             header: For CSV files, row number to use as header.
                 Default is 0 (first row). Set to None if no header.
-            file_type: File extension for in-memory data or URLs without a
-                recognisable extension (e.g. ".wav", ".csv").
+            file_type: File extension (e.g. ".wav", ".csv") for in-memory data, or
+                for a path or URL whose own extension is missing or different.
             source_name: Optional source name for in-memory data. Used in metadata.
             timeout: Timeout in seconds for HTTP/HTTPS URL downloads. Default is
                 10.0 seconds. Has no effect for local files or in-memory data.
@@ -1790,7 +1790,7 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
 
         # Build kwargs for reader
         reader_kwargs: dict[str, Any] = {}
-        if (path_obj is not None and path_obj.suffix.lower() == ".csv") or (normalized_file_type == ".csv"):
+        if normalized_file_type == ".csv":
             reader_kwargs["time_column"] = time_column
             reader_kwargs["delimiter"] = delimiter
             reader_kwargs["header"] = header
