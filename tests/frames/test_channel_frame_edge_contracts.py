@@ -539,7 +539,7 @@ def test_from_file_url_cleans_download_when_dask_setup_fails(monkeypatch, tmp_pa
     def fail_dask_setup(*_args: object, **_kwargs: object) -> object:
         raise RuntimeError("bad dask setup")
 
-    monkeypatch.setattr(channel_mod, "da_from_delayed", fail_dask_setup)
+    monkeypatch.setattr(channel_mod.FileRead, "to_dask", fail_dask_setup)
 
     with pytest.raises(RuntimeError, match="bad dask setup"):
         ChannelFrame.from_file("https://example.com/audio.wav")

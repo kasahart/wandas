@@ -232,7 +232,7 @@ class SoundFileReader(FileReader):
                 (the default). Other keys are ignored.
         """
         dtype = np.dtype(kwargs.get("dtype", np.float64))
-        logger.debug(f"Reading {frames} frames from {path!r} starting at {start_idx}")
+        logger.debug(f"Reading {frames} frames from {source_text(path)} starting at {start_idx}")
 
         with sf.SoundFile(_prepare_file_source(path)) as f:
             if start_idx > 0:
@@ -595,7 +595,7 @@ class CSVFileReader(FileReader):
         delimiter: str = kwargs.get("delimiter", ",")
         header: int | None = kwargs.get("header", 0)
 
-        logger.debug(f"Reading CSV data from {path!r} starting at {start_idx}")
+        logger.debug(f"Reading CSV data from {source_text(path)} starting at {start_idx}")
 
         # Read the CSV file
         pd = require_pandas("CSV file reading")
@@ -782,6 +782,13 @@ def supported_formats() -> list[str]:
     return sorted(extensions)
 
 
+def source_text(source: object) -> str:
+    """Name a source for messages; the content of in-memory data is not written out."""
+    if isinstance(source, (bytes, bytearray, memoryview)):
+        return f"<{type(source).__name__}, {memoryview(source).nbytes} bytes>"
+    return str(source)
+
+
 def _prepare_file_source(
     source: str | Path | bytes | bytearray | memoryview | BinaryIO,
 ) -> str | BinaryIO:
@@ -818,7 +825,7 @@ def get_file_reader(
         ValueError: If neither a type nor suffix is available, or if the
             normalized extension has no registered reader.
     """
-    path_str = str(path)
+    path_str = source_text(path)
     ext = _normalize_extension(file_type)
     if ext is None and isinstance(path, (str, Path)):
         ext = Path(path).suffix.lower()

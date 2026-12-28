@@ -15,6 +15,20 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   サンプルは計算しません。また、すべての種類のFrameで`info()`が使えます。これまで
   `NOctFrame`などでは`AttributeError`でした。
 
+## Changed / 変更
+
+- `trim()` and time slices that directly follow `read()` decode only the
+  selected range, so `read(path).trim(600, 610)` costs the same as
+  `read(path, start=600, end=610)`. For 10 s of a 20-minute, 4-channel WAV, the
+  memory falls from about 3.3 GB to 32 MB. The values are the same. This covers
+  uncompressed files and FLAC, also after a channel selection, a calibration or
+  a new label, and datasets. MP3, Ogg and CSV files are still read whole.
+  `read()`の直後の`trim()`と時間方向のスライスが、選んだ範囲だけを読むようになり、
+  `read(path).trim(600, 610)`が`read(path, start=600, end=610)`と同じ軽さになりました。
+  20分・4チャンネルのWAVから10秒を切り出すとき、メモリは約3.3 GBから32 MBに減ります。
+  値は変わりません。対象は非圧縮のファイルとFLACで、チャンネルの選択・校正・ラベルの
+  変更の後や、datasetでも効きます。MP3・Ogg・CSVはこれまでどおり全体を読みます。
+
 ## Fixed / 修正
 
 - `read()` of a CSV whose time column gives no sampling rate says why, with the

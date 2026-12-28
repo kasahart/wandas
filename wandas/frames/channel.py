@@ -8,7 +8,6 @@ from os import PathLike
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, BinaryIO, Literal, ParamSpec, TypeVar, cast
 
-import dask
 import dask.array as da
 import numpy as np
 import numpy.typing as npt
@@ -27,7 +26,14 @@ from wandas.utils.util import _normalize_sampling_rate
 from ..core.base_frame import BaseFrame
 from ..core.default_dtype import resolve_dtype
 from ..core.metadata import ChannelCalibration, ChannelMetadata, _normalize_channel_label
-from ..io.readers import DownloadedTemporaryFile, SoundFileReader, download_url_to_temporary_file, get_file_reader
+from ..io.readers import (
+    DownloadedTemporaryFile,
+    SoundFileReader,
+    download_url_to_temporary_file,
+    get_file_reader,
+    source_text,
+)
+from ._file_read import FileRead, decodes_ranges_exactly
 from .mixins import ChannelProcessingMixin, ChannelTransformMixin
 
 if TYPE_CHECKING:
@@ -38,10 +44,6 @@ if TYPE_CHECKING:
     from wandas.frames.segments import ChannelFrameSegments
 
 logger = logging.getLogger(__name__)
-
-dask_delayed = dask.delayed
-da_from_delayed = da.from_delayed
-
 
 S = TypeVar("S", bound="BaseFrame[Any]")
 CF = TypeVar("CF", bound="ChannelFrame")
@@ -403,6 +405,9 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
     """
 
     _xarray_dim_suffix = ("channel", "time")
+    # The file read that produced the array of this name, until the samples are processed.
+    # It only lets a time selection decode less; the values never depend on it.
+    _pending_read: tuple[str, FileRead] | None = None
 
     def __init__(
         self,
@@ -465,6 +470,35 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
             operation_history_prefix=operation_history_prefix,
             previous=previous,
         )
+
+    def _current_read(self) -> FileRead | None:
+        """Return the file read behind this Frame's samples, or None once they are processed."""
+        if self._pending_read is None or self._pending_read[0] != self._data.name:
+            return None
+        return self._pending_read[1]
+
+    def _carry_state_to(self, derived: BaseFrame[Any]) -> None:
+        """Keep the pending read while the derived Frame has the same samples."""
+        read = self._pending_read
+        if isinstance(derived, ChannelFrame) and read is not None and read[0] == derived._data.name:
+            derived._pending_read = read
+
+    def _select_channels(self: CF, indices: list[int], lineage: Any) -> CF:
+        """Select channels, so that a later time selection still decodes only its range."""
+        result = super()._select_channels(indices, lineage)
+        read = self._current_read()
+        if read is not None:
+            result._pending_read = (result._data.name, read.select(indices))
+        return result
+
+    def _select_data(self, indices: list[int], axis_selectors: tuple[slice, ...]) -> DaArray:
+        """Select samples, decoding only the selected range when they come straight from a file."""
+        read = self._current_read()
+        if read is not None and axis_selectors:
+            start, stop, _ = axis_selectors[0].indices(read.frames)
+            if stop - start < read.frames:
+                return read.select(indices, start, stop).to_dask()
+        return super()._select_data(indices, axis_selectors)
 
     def _set_channel_labels(self, ch_labels: list[str]) -> None:
         """Overwrite channel labels after construction.
@@ -1827,57 +1861,22 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
         frames_to_read = end_idx - start_idx
 
         logger.debug(
-            f"Setting up lazy load from file={path!r}, frames={frames_to_read}, "
+            f"Setting up lazy load from file={source_text(path)}, frames={frames_to_read}, "
             f"start_idx={start_idx}, end_idx={end_idx}"
         )
 
-        # Settings for lazy loading
-        expected_shape = (len(channels_to_load), frames_to_read)
-
-        captured_download_owner = download_owner
-
-        # Define the loading function using the file reader
-        def _load_audio() -> NDArrayReal:
-            """Read the selected file segment when Dask executes the delayed task."""
-            logger.debug(">>> EXECUTING DELAYED LOAD <<<")
-            # Log the temporary download path so this closure keeps ownership of
-            # the streamed file until the delayed read completes.
-            if captured_download_owner is not None:
-                logger.debug("Reading from streamed temporary download %s", captured_download_owner.path)
-            # Use the reader to get audio data with parameters
-            out = reader.get_data(
-                source_obj,
-                channels_to_load,
-                start_idx,
-                frames_to_read,
-                **data_kwargs,
-            )
-            if not isinstance(out, np.ndarray):
-                raise ValueError("Unexpected data type after reading file")
-            if out.shape != expected_shape:
-                raise ValueError(
-                    "Reader returned an unexpected channel-first shape\n"
-                    f"  Got: {out.shape}\n"
-                    f"  Expected: {expected_shape}"
-                )
-            if not np.issubdtype(out.dtype, np.number) or np.issubdtype(out.dtype, np.complexfloating):
-                raise TypeError("Readers must return a real channel-first numeric array")
-            return out.astype(data_dtype, copy=False)
-
-        logger.debug(f"Creating delayed dask task with expected shape: {expected_shape}")
-
-        # Create delayed operation
+        file_read = FileRead(
+            reader=reader,
+            source=source_obj,
+            channels=tuple(channels_to_load),
+            start=start_idx,
+            frames=frames_to_read,
+            dtype=data_dtype,
+            options=data_kwargs,
+            owner=download_owner,
+        )
         try:
-            delayed_data = dask_delayed(_load_audio)()
-            logger.debug("Wrapping delayed function in dask array")
-
-            # Create dask array from delayed computation and ensure channel-wise
-            # chunks. The sample axis (1) uses -1 by default to avoid forcing
-            # a sample chunk length here.
-            dask_array = da_from_delayed(delayed_data, shape=expected_shape, dtype=data_dtype)
-
-            # Ensure channel-wise chunks
-            dask_array = dask_array.rechunk((1, -1))
+            dask_array = file_read.to_dask()
         except Exception:
             if download_owner is not None:
                 download_owner.cleanup()
@@ -1930,6 +1929,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
                 channel_metadata=channel_metadata,
                 source_time_offset=source_time_start + start_idx / sr,
             )
+            if decodes_ranges_exactly(reader, info):
+                cf._pending_read = (cf._data.name, file_read)
             if ch_labels is not None:
                 cf._set_channel_labels(ch_labels)
         except Exception:
