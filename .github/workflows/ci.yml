@@ -291,7 +291,8 @@ jobs:
     if: needs.route.outputs.native == 'true'
     needs: route
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    # Usually 3 to 8 minutes; a slow runner has needed more than 10 (#763).
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
