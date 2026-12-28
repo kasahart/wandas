@@ -36,7 +36,7 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   for seconds, so **every frequency was 1,000 or 1,000,000 times too low**. Read
   these files again. Other names mean seconds, as before.
   CSVの`read()`が、時間列の名前の末尾にある単位msとµsに従うようになりました
-  （`time[ms]`、`Time (us)`、`t_ms`など）。これまでは秒とみなしていたため、**周波数が
+  （`time[ms]`、`Time (us)`、`t_ms`、`時間（ms）`、`時間 [ミリ秒]`など）。これまでは秒とみなしていたため、**周波数が
   1,000分の1または1,000,000分の1**になっていました。該当するファイルは読み直して
   ください。ほかの名前は、これまでどおり秒です。
 - `read()` of a CSV whose time column gives no sampling rate says why, with the

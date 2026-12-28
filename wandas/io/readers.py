@@ -2,6 +2,7 @@ import io
 import logging
 import re
 import tempfile
+import unicodedata
 import weakref
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -347,17 +348,28 @@ def _printed_rounding_allowance(time_values: NDArrayReal, intervals: NDArrayReal
     return 0.0
 
 
-# A unit counts at the end of the label, on its own or after a separator: "ms", "time[ms]", "Time (us)", "t_ms".
+# A unit counts at the end of the label, on its own or after a separator or Japanese text:
+# "ms", "time[ms]", "Time ( us )", "t_ms". The label is NFKC-normalized first, which turns
+# full-width brackets into ASCII ones and the micro sign into the Greek letter mu.
+_CSV_UNIT_START = r"(?:^|[\s_\[(/,.-]|[\u3040-\u30ff\u4e00-\u9fff])"
+_CSV_UNIT_END = r"[\s\]).:]*$"
 _CSV_TIME_UNITS = (
-    (re.compile(r"(?:^|[\s_\[(/,.-])(?:ms|msec|milliseconds?)[\])]?$", re.IGNORECASE), 1e3),
-    (re.compile(r"(?:^|[\s_\[(/,.-])(?:[u\u00b5\u03bc]s|[u\u00b5\u03bc]sec|microseconds?)[\])]?$", re.IGNORECASE), 1e6),
+    (rf"(?:{_CSV_UNIT_START}(?:ms|msecs?|milliseconds?)|\u30df\u30ea\u79d2){_CSV_UNIT_END}", 1e3),
+    (
+        rf"(?:{_CSV_UNIT_START}(?:[u\u03bc]s|[u\u03bc]secs?|microseconds?)|\u30de\u30a4\u30af\u30ed\u79d2){_CSV_UNIT_END}",
+        1e6,
+    ),
 )
+# "s.ms" and "hh:mm:ss.ms" describe the digits of a time in seconds.
+_CSV_SECONDS_WITH_FRACTION = rf"(?:^|[^a-z])(?:ss?|secs?|seconds?)\.(?:ms|[u\u03bc]s){_CSV_UNIT_END}"
 
 
 def _csv_time_steps_per_second(label: object) -> float:
     """Return how many units of the time column make a second, read from its label; 1 unless it names ms or µs."""
-    text = str(label).strip()
-    return next((per_second for pattern, per_second in _CSV_TIME_UNITS if pattern.search(text)), 1.0)
+    text = unicodedata.normalize("NFKC", str(label)).strip().lower()
+    if re.search(_CSV_SECONDS_WITH_FRACTION, text):
+        return 1.0
+    return next((per_second for pattern, per_second in _CSV_TIME_UNITS if re.search(pattern, text)), 1.0)
 
 
 _CSV_DELIMITERS = (",", ";", "\t", "|")
