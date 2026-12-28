@@ -1,0 +1,40 @@
+name: Report Scheduled Run
+
+# Nobody watches scheduled runs, so a failure becomes an issue: one per workflow,
+# with a comment for each further failure, closed by the next green run (#766).
+# It starts after the watched run instead of being a job in it, because the release
+# workflow calls Full Compatibility and must not need permission to write issues.
+
+on:
+  workflow_run:
+    workflows: ["Full Compatibility", "Operation Benchmark"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "Report this finished run, whatever started it (to try the workflow)"
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: read
+  issues: write
+
+concurrency:
+  group: report-scheduled-run
+
+jobs:
+  report:
+    name: Open, update or close the issue
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.event == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Report the run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+        run: bash scripts/report_scheduled_run.sh "$RUN_ID"
