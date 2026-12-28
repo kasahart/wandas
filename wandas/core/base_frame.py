@@ -1643,7 +1643,6 @@ class BaseFrame(ABC, Generic[T]):
 
         indices = self._channel_indices(key[0])
         axis_selectors = key[1:]
-        selected_data = self._data[indices]
         source_time_offset = self.source_time_offset[indices]
         time_slice_kwargs: dict[str, Any] = {}
         if axis_selectors:
@@ -1660,9 +1659,8 @@ class BaseFrame(ABC, Generic[T]):
                 start, _, _ = time_axis_key.indices(time_axis_size)
                 source_time_offset = source_time_offset + start * time_step
                 time_slice_kwargs = self._time_slice_constructor_kwargs(start)
-            selected_data = selected_data[(slice(None),) + axis_selectors]  # noqa: RUF005
         return self._create_new_instance(
-            data=selected_data,
+            data=self._select_data(indices, axis_selectors),
             channel_metadata=self._borrowed_channel_metadata_descriptors(indices),
             channel_ids=self._channel_ids_for_selection(indices),
             source_time_offset=source_time_offset,
@@ -1670,6 +1668,11 @@ class BaseFrame(ABC, Generic[T]):
             **self._selection_constructor_kwargs(indices),
             **time_slice_kwargs,
         )
+
+    def _select_data(self, indices: list[int], axis_selectors: tuple[slice, ...]) -> DaArray:
+        """Return the lazy samples of the given channels and slices of the axes after them."""
+        selected = self._data[indices]
+        return selected[(slice(None), *axis_selectors)] if axis_selectors else selected
 
     def _channel_selector_for_lineage(self, key: Any) -> dict[str, Any] | None:
         """Encode the channel part of a multidimensional index when portable."""
@@ -2014,7 +2017,11 @@ class BaseFrame(ABC, Generic[T]):
                 coordinate = self._xr.coords[dim]
                 if coordinate.dims == (dim,):
                     result._xr = result._xr.assign_coords({dim: (dim, coordinate.values.copy())})
+        self._carry_state_to(result)
         return result
+
+    def _carry_state_to(self, derived: "BaseFrame[Any]") -> None:
+        """Pass on state that is not a constructor argument. Subclasses may override this hook."""
 
     def _metadata_after_analysis(
         self,

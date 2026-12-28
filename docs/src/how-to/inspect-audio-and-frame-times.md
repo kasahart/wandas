@@ -76,10 +76,17 @@ it may be. By default times count from this frame's `source_time_offset`;
 requested times, so a plan selects the same seconds on files with other sampling
 rates or hops.
 
+A `trim` that directly follows `wd.read()` decodes only the selected range of an
+uncompressed or FLAC file, so a few seconds of a long recording stay cheap. For
+other formats, pass `wd.read(path, start=..., end=...)`.
+
 `trim`は秒または`h`・`min`・`s`・`ms`付きの文字列を受け取り、半開区間`[start, end)`で選びます。
 ChannelFrameは最寄りのサンプルへ丸め、スペクトログラムとケプストログラムは中心が範囲内のフレームを
 丸ごと残します。`at_time`は中心が最も近いフレームのスペクトルを返します。既定はこのFrameの
 `source_time_offset`から数え、`reference="source"`で元の音源の時刻になります。
+
+`wd.read()`の直後の`trim`は、非圧縮またはFLACのファイルなら選んだ範囲だけを読むため、長い録音の数秒も
+軽く扱えます。MP3とOggでは`wd.read(path, start=..., end=...)`が同じ働きをします。
 
 ## Saved results / 保存互換性
 
