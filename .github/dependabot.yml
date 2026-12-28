@@ -7,7 +7,8 @@
 # updates are not limited by it.
 #
 # The workflows that publish pin their actions to a commit (#767), so a new
-# version arrives only through the monthly github-actions PR. The cooldown keeps
+# version arrives only through the monthly github-actions PR. They also restore no
+# uv cache, because the other workflows can write it and use actions by tag. The cooldown keeps
 # out a release that is less than a week old.
 version: 2
 updates:

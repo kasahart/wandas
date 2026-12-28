@@ -26,3 +26,16 @@ def test_publishing_workflows_pin_actions_to_a_commit(name: str) -> None:
         "Fix: write `owner/action@<40-digit commit> # vX.Y.Z`; "
         "`git ls-remote https://github.com/owner/action` lists the commits."
     )
+
+
+@pytest.mark.parametrize("name", ["cd.yml", "deploy-docs.yml"])
+def test_publishing_workflows_do_not_restore_the_uv_cache(name: str) -> None:
+    text = (WORKFLOWS / name).read_text(encoding="utf-8")
+    setups = len(re.findall(r"uses: astral-sh/setup-uv@", text))
+    assert setups
+    assert len(re.findall(r"^\s*enable-cache: false\b", text, re.MULTILINE)) == setups, (
+        f"{name} restores a uv cache that other workflows can write\n"
+        "Rule: workflows that publish build without a shared cache, because the other workflows "
+        "use actions by tag (see .github/dependabot.yml).\n"
+        "Fix: write `enable-cache: false` under every setup-uv step."
+    )

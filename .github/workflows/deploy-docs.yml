@@ -21,7 +21,7 @@ jobs:
         with:
           # Keep this equal to the Python of the docs jobs in ci.yml and full-compatibility.yml.
           python-version: '3.12'
-          enable-cache: true # 依存関係のキャッシュを有効化
+          enable-cache: false # ほかのワークフローが書けるキャッシュは公開物に使わない
 
       - name: Install dependencies including MkDocs
         # Keep deployment aligned with the lightweight documentation dependency surface.
