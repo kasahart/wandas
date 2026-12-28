@@ -119,8 +119,8 @@ def read(
     3. the suffix of ``source_name``;
     4. ``".wav"`` for an otherwise anonymous in-memory source.
 
-    Filesystem paths use their path suffix. URL paths, including URL values used
-    as ``source_name``, use the suffix before any query or fragment unless
+    Filesystem paths use their path suffix, and URL paths, including URL values
+    used as ``source_name``, use the suffix before any query or fragment, unless
     ``file_type`` is supplied. ``file_type`` is case-insensitive and accepts
     values with or without a leading dot. A filename hint that appears only in
     a URL query or fragment is not inferred; pass ``file_type`` explicitly.
@@ -138,9 +138,9 @@ def read(
         time_column: CSV time-column index or unique column name.
         delimiter: CSV field delimiter.
         header: CSV header row, or ``None`` for a headerless file.
-        file_type: Explicit registered extension for in-memory data or a URL,
-            for example ``".wav"`` or ``"csv"``. It takes precedence over
-            in-memory name inference.
+        file_type: Explicit registered extension of the source, for example
+            ``".wav"`` or ``"csv"``. It takes precedence over the suffix of a
+            path or URL and over in-memory name inference.
         source_name: Optional logical source name for in-memory data. Its suffix
             participates in format inference after a file-like ``.name``. It is
             also used for the Frame label and ``_source_file`` metadata. For an
@@ -162,7 +162,9 @@ def read(
         FileNotFoundError: If a local source path does not exist.
         OSError: If an HTTP/HTTPS download fails or exceeds its size limit.
         ValueError: If no registered reader matches the selected format, a WDF
-            source is passed, or CSV options or channel indices are invalid.
+            source is passed, CSV options or channel indices are invalid, or the
+            CSV time column gives no sampling rate. The CSV message names the
+            column, its first values and the likely remedy.
 
     Examples:
         Read a local file using its suffix:

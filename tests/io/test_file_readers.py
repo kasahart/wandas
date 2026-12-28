@@ -375,16 +375,10 @@ class TestCSVFileReader:
         df = pd.DataFrame([[0.0, 0.5, 0.3]], columns=["time", "ch1", "ch2"])
         df.to_csv(temp_file, index=False)
 
-        # Get file info
-        info = self.reader.get_file_info(temp_file)
+        with pytest.raises(ValueError, match="At least two rows"):
+            self.reader.get_file_info(temp_file)
 
-        # Check that samplerate is 0 (can't calculate from single row)
-        assert info["samplerate"] == 0, "Single-row CSV must report samplerate=0"
-        assert info["channels"] == 2, f"Expected 2 channels, got {info['channels']}"
-        assert info["format"] == "CSV"
-        assert info["duration"] is None, "Single-row CSV duration must be None"
-
-    def test_get_file_info_nonnumeric_first_column_reports_zero_samplerate(self) -> None:
+    def test_get_file_info_nonnumeric_first_column_raises(self) -> None:
         """Test behavior with a CSV file that has non-numeric first column."""
         # Create a CSV with string first column
         temp_file = self.tmp_path / "no_time_column.csv"
@@ -400,14 +394,8 @@ class TestCSVFileReader:
         )
         df.to_csv(temp_file, index=False)
 
-        # Get file info - should handle the exception when
-        # trying to calculate samplerate
-        info = self.reader.get_file_info(temp_file)
-
-        # Check that samplerate is 0 (can't calculate from non-numeric column)
-        assert info["samplerate"] == 0, "Non-numeric first column must report samplerate=0"
-        assert info["channels"] == 2, f"Expected 2 channels, got {info['channels']}"
-        assert info["format"] == "CSV"
+        with pytest.raises(ValueError, match="'label_0' is not a number"):
+            self.reader.get_file_info(temp_file)
 
     def test_get_data_full_file(self) -> None:
         """Test reading the entire CSV file."""
