@@ -95,6 +95,64 @@ def validate_noct_recipe_params(params: Mapping[str, Any]) -> None:
         _validate_noct_g(params["G"])
 
 
+_NOCT_DEFAULT_FMAX = 20000
+
+
+def _noct_max_nyquist_share(n: int) -> float:
+    """Return the highest band center that MoSQITo can filter, as a share of the Nyquist frequency.
+
+    MoSQITo stops at 0.88. The upper edge of a band must lie below the Nyquist frequency too, which
+    is the lower limit for whole and half octaves. The edge follows its ``_filter_bandwidth``.
+    """
+    quotient = np.pi / 6 / np.sin(np.pi / 6) / (2 ** (0.5 / n) - 2 ** (-0.5 / n))
+    upper_edge = (1 + np.sqrt(1 + 4 * quotient**2)) / 2 / quotient
+    return float(min(0.88, 0.9999 / upper_edge))
+
+
+def _noct_band_center(frequency: float, n: int, ratio: float, fr: float) -> float:
+    """Return the exact center of the band that MoSQITo takes for ``frequency``."""
+    step = np.log10(ratio) / n
+    return float(fr * 10 ** (step * np.round(np.log10(frequency / fr) / step)))
+
+
+def highest_noct_fmax(sampling_rate: float, n: int = 3, G: int = 10, fr: float = 1000) -> float:  # noqa: N803
+    """Return the largest ``fmax`` of ``noct_spectrum`` that a sampling rate allows."""
+    step = np.log10(_noct_octave_ratio(G)) / n
+    limit = _noct_max_nyquist_share(n) * sampling_rate / 2
+    # Four digits read well and still round to the same band.
+    return float(f"{fr * 10 ** (step * np.floor(np.log10(limit / fr) / step)):.4g}")
+
+
+def _noct_octave_ratio(g: int) -> float:
+    return 10**0.3 if g == 10 else 2.0
+
+
+def _is_usable_noct_fmax(fmax: float, sampling_rate: float, n: int, G: int, fr: float) -> bool:  # noqa: N803
+    return _noct_band_center(fmax, n, _noct_octave_ratio(G), fr) <= _noct_max_nyquist_share(n) * sampling_rate / 2
+
+
+def require_usable_noct_fmax(fmax: float, sampling_rate: float, n: int, G: int, fr: float) -> None:  # noqa: N803
+    """Raise if MoSQITo cannot filter the highest band at this sampling rate."""
+    # Other invalid values are reported by the operation itself.
+    if min(fmax, n, fr) <= 0 or _is_usable_noct_fmax(fmax, sampling_rate, n, G, fr):
+        return
+    highest = highest_noct_fmax(sampling_rate, n, G, fr)
+    raise ValueError(
+        "fmax is too high for the sampling rate\n"
+        f"  Got: fmax={fmax:g} Hz at {sampling_rate:g} Hz\n"
+        f"  Highest usable: fmax={highest:g} Hz (a band center may reach "
+        f"{_noct_max_nyquist_share(n):.2g} of the Nyquist frequency)\n"
+        "Pass a lower fmax, or leave it out to use the highest band."
+    )
+
+
+def default_noct_fmax(sampling_rate: float, n: int = 3, G: int = 10, fr: float = 1000) -> float:  # noqa: N803
+    """Return 20 kHz, or the highest band that a lower sampling rate allows."""
+    if _is_usable_noct_fmax(_NOCT_DEFAULT_FMAX, sampling_rate, n, G, fr):
+        return _NOCT_DEFAULT_FMAX
+    return highest_noct_fmax(sampling_rate, n, G, fr)
+
+
 def validate_stft_recipe_params(params: Mapping[str, Any]) -> None:
     """Validate sparse opt-in before constructing a portable STFT graph."""
     unknown = set(params) - {"n_fft", "hop_length", "win_length", "window", "allow_sparse", "detrend"}

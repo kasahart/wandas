@@ -290,7 +290,7 @@ class TestChannelTransform:
         with mock.patch("wandas.processing.create_operation") as mock_create_op:
             # モックNOctSpectrumオペレーションの設定
             mock_noct = mock.MagicMock(spec=NOctSpectrum)
-            mock_noct.to_params.return_value = {"fmin": 20, "fmax": 20000, "n": 3, "G": 10, "fr": 1000}
+            mock_noct.to_params.return_value = {"fmin": 20, "fmax": 5000, "n": 3, "G": 10, "fr": 1000}
             mock_data = mock.MagicMock(spec=DaArray)
             mock_data.ndim = 2
             mock_data.shape = (2, 10)  # バンド数に応じた適切な形状
@@ -301,7 +301,7 @@ class TestChannelTransform:
             self.channel_frame = self.channel_frame.with_source_time_offset(2.75)
 
             # noct_spectrumを呼び出す
-            fmin, fmax, n = 20, 20000, 3
+            fmin, fmax, n = 20, 5000, 3
             G, fr = 10, 1000  # noqa: N806
             result = self.channel_frame.noct_spectrum(fmin=fmin, fmax=fmax, n=n, G=G, fr=fr)
 
@@ -331,7 +331,7 @@ class TestChannelTransform:
             assert result.operation_history[-1] == {
                 "operation": "wandas.audio.noct_spectrum",
                 "version": 1,
-                "params": {"fmin": 20, "fmax": 20000, "n": 3, "G": 10, "fr": 1000},
+                "params": {"fmin": 20, "fmax": 5000, "n": 3, "G": 10, "fr": 1000},
             }
             assert result.lineage.operation is not None
             assert result.lineage.operation.operation_id == "wandas.audio.noct_spectrum"
@@ -344,10 +344,10 @@ class TestChannelTransform:
             metadata={"recording": "fixture"},
         )
 
-        result = frame.noct_spectrum(fmin=20, fmax=8000, n=3, G=10, fr=1000)
+        result = frame.noct_spectrum(fmin=20, fmax=5000, n=3, G=10, fr=1000)
 
         assert result.fmin == 20
-        assert result.fmax == 8000
+        assert result.fmax == 5000
         assert result.n == 3
         assert result.G == 10
         assert result.fr == 1000
@@ -355,7 +355,7 @@ class TestChannelTransform:
         assert result.operation_history[-1] == {
             "operation": "wandas.audio.noct_spectrum",
             "version": 1,
-            "params": {"fmin": 20, "fmax": 8000, "n": 3, "G": 10, "fr": 1000},
+            "params": {"fmin": 20, "fmax": 5000, "n": 3, "G": 10, "fr": 1000},
         }
         assert not {"fmin", "fmax", "n", "G", "fr"}.intersection(result.metadata)
 
