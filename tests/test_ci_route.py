@@ -1,6 +1,7 @@
 """Contract tests for CI path routing and validation lanes."""
 
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -263,6 +264,21 @@ def test_unknown_or_empty_paths_select_everything() -> None:
     assert classify_paths([]) == expected
 
 
+def _assert_numpy_floor_resolves_dependencies(native_job: dict[str, Any], workflow_name: str, version: str) -> None:
+    sync_step = next(step for step in native_job["steps"] if step.get("name") == "依存関係をインストール")
+    numpy_step = next(step for step in native_job["steps"] if step.get("name") == "NumPy下限をインストール")
+    extras = ",".join(re.findall(r"--extra (\S+)", sync_step["run"]))
+    command = f'uv pip install "numpy=={version}" -e ".[{extras}]" --group test'
+    assert command in numpy_step["run"] and "uv pip check" in numpy_step["run"], (
+        f"{workflow_name} does not install the NumPy floor together with the packages it tests, "
+        "so a locked package that needs a newer NumPy breaks the job.\n"
+        "Rule: the NumPy floor is tested with dependency versions that support it "
+        f"(see {CI_LANES_DOC}).\n"
+        f"Fix: in the 'NumPy下限をインストール' step of .github/workflows/{workflow_name}, run\n"
+        f"  {command}\n  uv pip check"
+    )
+
+
 def test_fast_lane_has_three_representative_native_environments() -> None:
     workflow = _workflow("ci.yml")
     native_job = workflow["jobs"]["native-test"]
@@ -282,8 +298,7 @@ def test_fast_lane_has_three_representative_native_environments() -> None:
     _assert_hdf5_only_for_python_315(native_job)
     assert "--no-cov" in test_step["run"]
     assert numpy_step["if"] == "matrix.numpy-version != ''"
-    assert 'uv pip install "numpy==${{ matrix.numpy-version }}"' in numpy_step["run"]
-    assert "uv pip check" in numpy_step["run"]
+    _assert_numpy_floor_resolves_dependencies(native_job, "ci.yml", "${{ matrix.numpy-version }}")
     gate_rule = (
         "Rule: the 'CI Gate' job is the stable required check for main, so it keeps its name and always runs "
         f"(see {CI_LANES_DOC})."
@@ -416,7 +431,7 @@ def test_full_lane_preserves_the_ten_environment_compatibility_matrix() -> None:
     assert 'requires("wandas")' in numpy_step["run"]
     assert "target in requirement.specifier" in numpy_step["run"]
     assert "checked-out revision does not declare support" in numpy_step["run"]
-    assert "uv pip check" in numpy_step["run"]
+    _assert_numpy_floor_resolves_dependencies(native_job, "full-compatibility.yml", "$NUMPY_VERSION")
     assert workflow["on"]["schedule"]
     assert "workflow_dispatch" in workflow["on"]
     assert "workflow_call" in workflow["on"]

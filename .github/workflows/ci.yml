@@ -335,7 +335,8 @@ jobs:
       - name: NumPy下限をインストール
         if: matrix.numpy-version != ''
         run: |
-          uv pip install "numpy==${{ matrix.numpy-version }}"
+          # The locked packages may need a newer NumPy, so resolve them again with it (#758).
+          uv pip install "numpy==${{ matrix.numpy-version }}" -e ".[io,effects,marimo,psychoacoustic]" --group test
           uv pip check
 
       - name: テスト実行 (pytest、カバレッジなし)
