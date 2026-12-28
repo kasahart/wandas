@@ -54,8 +54,11 @@ def test_csv_retains_fractional_and_integer_sampling_rates(step: float) -> None:
         ("status", 1),
         ("time_rms", 1),
         ("s.ms", 1),
+        ("ss,ms", 1),
         ("Time (s.ms)", 1),
         ("hh:mm:ss.ms", 1),
+        ("\u6642\u9593(\u79d2.ms)", 1),
+        ("\u79d2.\u30df\u30ea\u79d2", 1),
         ("time[ms]", 1e3),
         ("Time (ms)", 1e3),
         ("t_ms", 1e3),
@@ -67,6 +70,7 @@ def test_csv_retains_fractional_and_integer_sampling_rates(step: float) -> None:
         ("time..ms.", 1e3),
         ("\u6642\u9593\uff08ms\uff09", 1e3),  # full-width brackets
         ("\u6642\u9593ms", 1e3),
+        ("\u6642\u9593\u3010ms\u3011", 1e3),
         ("\u6642\u9593 [\u30df\u30ea\u79d2]", 1e3),
         ("\u6642\u9593\uff3b\u30de\u30a4\u30af\u30ed\u79d2\uff3d", 1e6),
         ("usecs", 1e6),
@@ -78,7 +82,7 @@ def test_csv_retains_fractional_and_integer_sampling_rates(step: float) -> None:
 def test_csv_time_unit_in_the_label_sets_rate_and_offset(label: str, per_second: float) -> None:
     seconds = 0.25 + np.arange(50) / 1000
     rows = "\n".join(f"{second * per_second:.10g},{i}" for i, second in enumerate(seconds))
-    frame = wd.read(f"{label},a\n{rows}\n".encode(), file_type="csv")
+    frame = wd.read(f'"{label}",a\n{rows}\n'.encode(), file_type="csv")
     assert frame.sampling_rate == pytest.approx(1000, rel=1e-9)
     np.testing.assert_allclose(frame.source_time_offset, 0.25)
     np.testing.assert_array_equal(frame.data, np.arange(50))

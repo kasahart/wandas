@@ -351,8 +351,8 @@ def _printed_rounding_allowance(time_values: NDArrayReal, intervals: NDArrayReal
 # A unit counts at the end of the label, on its own or after a separator or Japanese text:
 # "ms", "time[ms]", "Time ( us )", "t_ms". The label is NFKC-normalized first, which turns
 # full-width brackets into ASCII ones and the micro sign into the Greek letter mu.
-_CSV_UNIT_START = r"(?:^|[\s_\[(/,.-]|[\u3040-\u30ff\u4e00-\u9fff])"
-_CSV_UNIT_END = r"[\s\]).:]*$"
+_CSV_UNIT_START = r"(?:^|[\s_\[(/,.\u3010-]|[\u3040-\u30ff\u4e00-\u9fff])"
+_CSV_UNIT_END = r"[\s\]).:\u3011]*$"
 _CSV_TIME_UNITS = (
     (rf"(?:{_CSV_UNIT_START}(?:ms|msecs?|milliseconds?)|\u30df\u30ea\u79d2){_CSV_UNIT_END}", 1e3),
     (
@@ -361,7 +361,10 @@ _CSV_TIME_UNITS = (
     ),
 )
 # "s.ms" and "hh:mm:ss.ms" describe the digits of a time in seconds.
-_CSV_SECONDS_WITH_FRACTION = rf"(?:^|[^a-z])(?:ss?|secs?|seconds?)\.(?:ms|[u\u03bc]s){_CSV_UNIT_END}"
+_CSV_SECONDS_WITH_FRACTION = (
+    r"(?:(?:^|[^a-z])(?:ss?|secs?|seconds?)|\u79d2)[.,]"
+    rf"(?:ms|[u\u03bc]s|\u30df\u30ea\u79d2|\u30de\u30a4\u30af\u30ed\u79d2){_CSV_UNIT_END}"
+)
 
 
 def _csv_time_steps_per_second(label: object) -> float:
