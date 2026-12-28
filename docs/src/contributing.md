@@ -372,6 +372,9 @@ When reviewing documentation PRs, verify:
       リンクが正しく、切れていない。
 - [ ] Formatting is consistent with existing documentation.
       既存のドキュメントとフォーマットが一致している。
-- [ ] Public API docstrings use Google style, and the lightweight public export
-      check passes.
-      公開API docstringはGoogle styleを使用し、軽量な公開exportチェックが成功している。
+- [ ] Public API docstrings use Google style, and the lightweight check
+      `scripts/check_public_docstrings.py` passes: exports are documented, and
+      `>>>` examples call only methods that exist.
+      公開API docstringはGoogle styleを使用し、軽量なチェック
+      `scripts/check_public_docstrings.py`が成功している（公開exportに説明があり、
+      `>>>`の例が、ある関数だけを呼ぶ）。

@@ -1,12 +1,18 @@
-"""Check that declared public exports are importable and documented."""
+"""Check that public exports are documented and that their examples call methods that exist."""
 
 from __future__ import annotations
 
+import ast
+import doctest
 import importlib
 import inspect
 import pkgutil
 from collections.abc import Iterator
 from types import ModuleType
+
+import matplotlib.figure
+import numpy as np
+import pandas as pd
 
 import wandas
 
@@ -58,14 +64,59 @@ def check_public_exports() -> list[str]:
     return errors
 
 
+def _documented_objects() -> Iterator[tuple[str, object]]:
+    """Yield every function, class, method and property defined in Wandas with its dotted name."""
+    for module in _modules():
+        for name, value in vars(module).items():
+            if getattr(value, "__module__", None) != module.__name__:
+                continue
+            if inspect.isfunction(value) or inspect.isclass(value):
+                yield f"{module.__name__}.{name}", value
+            if inspect.isclass(value):
+                for member_name, member in vars(value).items():
+                    member = getattr(member, "__func__", member)
+                    if inspect.isfunction(member) or isinstance(member, property):
+                        yield f"{module.__name__}.{name}.{member_name}", member
+
+
+def unknown_example_calls(docstring: str, known: set[str]) -> list[str]:
+    """Return the ``x.name(...)`` calls in the ``>>>`` examples whose ``name`` is not in ``known``."""
+    unknown = []
+    for example in doctest.DocTestParser().get_examples(docstring):
+        for node in ast.walk(ast.parse(example.source)):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr not in known:
+                unknown.append(ast.unparse(node.func))
+    return unknown
+
+
+def known_example_names() -> set[str]:
+    """Return the attribute names that an example can call: Wandas classes and the libraries it returns."""
+    known = {name for library in (np, np.ndarray, pd, pd.DataFrame, matplotlib.figure.Figure) for name in dir(library)}
+    known.update(wandas.__all__)
+    for _, value in _documented_objects():
+        if inspect.isclass(value):
+            known.update(dir(value))
+    return known
+
+
+def check_docstring_examples() -> list[str]:
+    """Return an error for each docstring example that calls a method no class has."""
+    known = known_example_names()
+    return [
+        f"{name}: the example calls {call}(), which does not exist"
+        for name, value in _documented_objects()
+        for call in unknown_example_calls(getattr(value, "__doc__", None) or "", known)
+    ]
+
+
 def main() -> int:
-    """Run the public export check as a command-line program."""
-    errors = check_public_exports()
+    """Run the public documentation checks as a command-line program."""
+    errors = check_public_exports() + check_docstring_examples()
     if errors:
-        print("Public export documentation errors:")
+        print("Public documentation errors:")
         print("\n".join(f"- {error}" for error in errors))
         return 1
-    print("Public exports are importable and documented.")
+    print("Public exports are documented, and their examples call existing methods.")
     return 0
 
 

@@ -87,7 +87,7 @@ class SpectrogramFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
 
     Examples:
         Create a spectrogram from a time-domain signal:
-        >>> signal = ChannelFrame.from_wav("audio.wav")
+        >>> signal = wd.read("audio.wav")
         >>> spectrogram = signal.stft(n_fft=2048, hop_length=512)
 
         Extract a specific time frame:
@@ -551,7 +551,7 @@ class SpectrogramFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
             SpectrogramFrame: A new SpectrogramFrame containing real-valued magnitudes.
 
         Examples:
-            >>> signal = ChannelFrame.from_wav("audio.wav")
+            >>> signal = wd.read("audio.wav")
             >>> spectrogram = signal.stft(n_fft=2048, hop_length=512)
             >>> magnitude_spectrogram = spectrogram.abs()
             >>> # The magnitude can be accessed via the magnitude property or data
@@ -760,7 +760,7 @@ class SpectrogramFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
             to_channel_frame : The underlying implementation.
 
         Examples:
-            >>> signal = ChannelFrame.from_wav("audio.wav")
+            >>> signal = wd.read("audio.wav")
             >>> spectrogram = signal.stft(n_fft=2048, hop_length=512)
             >>> reconstructed = spectrogram.istft()
         """
@@ -897,7 +897,7 @@ class SpectrogramFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
         similar to pandas DataFrame.info().
 
         Examples:
-            >>> signal = ChannelFrame.from_wav("audio.wav")
+            >>> signal = wd.read("audio.wav")
             >>> spectrogram = signal.stft(n_fft=2048, hop_length=512)
             >>> spectrogram.info()
             SpectrogramFrame Information:

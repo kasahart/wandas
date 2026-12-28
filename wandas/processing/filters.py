@@ -39,8 +39,8 @@ def _validate_cutoff(cutoff: float, sampling_rate: float, label: str = "Cutoff")
             f"Filters cannot work above this limit due to aliasing.\n"
             f"Solutions:\n"
             f"  - Use a cutoff frequency below {nyquist} Hz\n"
-            f"  - Or increase sampling rate above {cutoff * 2} Hz\n"
-            f"    using resample()"
+            f"  - Or resample above {cutoff * 2} Hz first\n"
+            f"    using resampling()"
         )
 
 
