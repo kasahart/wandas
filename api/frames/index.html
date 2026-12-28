@@ -11553,8 +11553,8 @@ with each channel containing data samples in the time domain.</p>
 <span class="sd">            delimiter: For CSV files, delimiter character. Default is ",".</span>
 <span class="sd">            header: For CSV files, row number to use as header.</span>
 <span class="sd">                Default is 0 (first row). Set to None if no header.</span>
-<span class="sd">            file_type: File extension for in-memory data or URLs without a</span>
-<span class="sd">                recognisable extension (e.g. ".wav", ".csv").</span>
+<span class="sd">            file_type: File extension (e.g. ".wav", ".csv") for in-memory data, or</span>
+<span class="sd">                for a path or URL whose own extension is missing or different.</span>
 <span class="sd">            source_name: Optional source name for in-memory data. Used in metadata.</span>
 <span class="sd">            timeout: Timeout in seconds for HTTP/HTTPS URL downloads. Default is</span>
 <span class="sd">                10.0 seconds. Has no effect for local files or in-memory data.</span>
@@ -11613,7 +11613,7 @@ with each channel containing data samples in the time domain.</p>
 
         <span class="c1"># Build kwargs for reader</span>
         <span class="n">reader_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-        <span class="k">if</span> <span class="p">(</span><span class="n">path_obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">path_obj</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">".csv"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">normalized_file_type</span> <span class="o">==</span> <span class="s2">".csv"</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">normalized_file_type</span> <span class="o">==</span> <span class="s2">".csv"</span><span class="p">:</span>
             <span class="n">reader_kwargs</span><span class="p">[</span><span class="s2">"time_column"</span><span class="p">]</span> <span class="o">=</span> <span class="n">time_column</span>
             <span class="n">reader_kwargs</span><span class="p">[</span><span class="s2">"delimiter"</span><span class="p">]</span> <span class="o">=</span> <span class="n">delimiter</span>
             <span class="n">reader_kwargs</span><span class="p">[</span><span class="s2">"header"</span><span class="p">]</span> <span class="o">=</span> <span class="n">header</span>
@@ -16518,8 +16518,8 @@ Default is 0 (first row). Set to None if no header.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>File extension for in-memory data or URLs without a
-recognisable extension (e.g. ".wav", ".csv").</p>
+                <p>File extension (e.g. ".wav", ".csv") for in-memory data, or
+for a path or URL whose own extension is missing or different.</p>
               </div>
             </td>
             <td>
@@ -16959,8 +16959,8 @@ troubleshooting suggestions.</p>
 <span class="sd">        delimiter: For CSV files, delimiter character. Default is ",".</span>
 <span class="sd">        header: For CSV files, row number to use as header.</span>
 <span class="sd">            Default is 0 (first row). Set to None if no header.</span>
-<span class="sd">        file_type: File extension for in-memory data or URLs without a</span>
-<span class="sd">            recognisable extension (e.g. ".wav", ".csv").</span>
+<span class="sd">        file_type: File extension (e.g. ".wav", ".csv") for in-memory data, or</span>
+<span class="sd">            for a path or URL whose own extension is missing or different.</span>
 <span class="sd">        source_name: Optional source name for in-memory data. Used in metadata.</span>
 <span class="sd">        timeout: Timeout in seconds for HTTP/HTTPS URL downloads. Default is</span>
 <span class="sd">            10.0 seconds. Has no effect for local files or in-memory data.</span>
@@ -17019,7 +17019,7 @@ troubleshooting suggestions.</p>
 
     <span class="c1"># Build kwargs for reader</span>
     <span class="n">reader_kwargs</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-    <span class="k">if</span> <span class="p">(</span><span class="n">path_obj</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">path_obj</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">==</span> <span class="s2">".csv"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">normalized_file_type</span> <span class="o">==</span> <span class="s2">".csv"</span><span class="p">):</span>
+    <span class="k">if</span> <span class="n">normalized_file_type</span> <span class="o">==</span> <span class="s2">".csv"</span><span class="p">:</span>
         <span class="n">reader_kwargs</span><span class="p">[</span><span class="s2">"time_column"</span><span class="p">]</span> <span class="o">=</span> <span class="n">time_column</span>
         <span class="n">reader_kwargs</span><span class="p">[</span><span class="s2">"delimiter"</span><span class="p">]</span> <span class="o">=</span> <span class="n">delimiter</span>
         <span class="n">reader_kwargs</span><span class="p">[</span><span class="s2">"header"</span><span class="p">]</span> <span class="o">=</span> <span class="n">header</span>

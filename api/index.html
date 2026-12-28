@@ -2458,8 +2458,8 @@ value in this order:</p>
 <li>the suffix of <code>source_name</code>;</li>
 <li><code>".wav"</code> for an otherwise anonymous in-memory source.</li>
 </ol>
-<p>Filesystem paths use their path suffix. URL paths, including URL values used
-as <code>source_name</code>, use the suffix before any query or fragment unless
+<p>Filesystem paths use their path suffix, and URL paths, including URL values
+used as <code>source_name</code>, use the suffix before any query or fragment, unless
 <code>file_type</code> is supplied. <code>file_type</code> is case-insensitive and accepts
 values with or without a leading dot. A filename hint that appears only in
 a URL query or fragment is not inferred; pass <code>file_type</code> explicitly.
@@ -2617,9 +2617,9 @@ every channel.</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>Explicit registered extension for in-memory data or a URL,
-for example <code>".wav"</code> or <code>"csv"</code>. It takes precedence over
-in-memory name inference.</p>
+                <p>Explicit registered extension of the source, for example
+<code>".wav"</code> or <code>"csv"</code>. It takes precedence over the suffix of a
+path or URL and over in-memory name inference.</p>
               </div>
             </td>
             <td>
@@ -2747,7 +2747,9 @@ synchronous metadata pass described above.</p>
             <td>
               <div class="doc-md-description">
                 <p>If no registered reader matches the selected format, a WDF
-source is passed, or CSV options or channel indices are invalid.</p>
+source is passed, CSV options or channel indices are invalid, or the
+CSV time column gives no sampling rate. The CSV message names the
+column, its first values and the likely remedy.</p>
               </div>
             </td>
           </tr>
@@ -2884,7 +2886,9 @@ source is passed, or CSV options or channel indices are invalid.</p>
 <span class="normal">199</span>
 <span class="normal">200</span>
 <span class="normal">201</span>
-<span class="normal">202</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span>
+<span class="normal">202</span>
+<span class="normal">203</span>
+<span class="normal">204</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span>
     <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="nb">bytearray</span> <span class="o">|</span> <span class="nb">memoryview</span> <span class="o">|</span> <span class="n">BinaryIO</span><span class="p">,</span>
     <span class="n">channel</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">start</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -2916,8 +2920,8 @@ source is passed, or CSV options or channel indices are invalid.</p>
 <span class="sd">    3. the suffix of ``source_name``;</span>
 <span class="sd">    4. ``".wav"`` for an otherwise anonymous in-memory source.</span>
 
-<span class="sd">    Filesystem paths use their path suffix. URL paths, including URL values used</span>
-<span class="sd">    as ``source_name``, use the suffix before any query or fragment unless</span>
+<span class="sd">    Filesystem paths use their path suffix, and URL paths, including URL values</span>
+<span class="sd">    used as ``source_name``, use the suffix before any query or fragment, unless</span>
 <span class="sd">    ``file_type`` is supplied. ``file_type`` is case-insensitive and accepts</span>
 <span class="sd">    values with or without a leading dot. A filename hint that appears only in</span>
 <span class="sd">    a URL query or fragment is not inferred; pass ``file_type`` explicitly.</span>
@@ -2935,9 +2939,9 @@ source is passed, or CSV options or channel indices are invalid.</p>
 <span class="sd">        time_column: CSV time-column index or unique column name.</span>
 <span class="sd">        delimiter: CSV field delimiter.</span>
 <span class="sd">        header: CSV header row, or ``None`` for a headerless file.</span>
-<span class="sd">        file_type: Explicit registered extension for in-memory data or a URL,</span>
-<span class="sd">            for example ``".wav"`` or ``"csv"``. It takes precedence over</span>
-<span class="sd">            in-memory name inference.</span>
+<span class="sd">        file_type: Explicit registered extension of the source, for example</span>
+<span class="sd">            ``".wav"`` or ``"csv"``. It takes precedence over the suffix of a</span>
+<span class="sd">            path or URL and over in-memory name inference.</span>
 <span class="sd">        source_name: Optional logical source name for in-memory data. Its suffix</span>
 <span class="sd">            participates in format inference after a file-like ``.name``. It is</span>
 <span class="sd">            also used for the Frame label and ``_source_file`` metadata. For an</span>
@@ -2959,7 +2963,9 @@ source is passed, or CSV options or channel indices are invalid.</p>
 <span class="sd">        FileNotFoundError: If a local source path does not exist.</span>
 <span class="sd">        OSError: If an HTTP/HTTPS download fails or exceeds its size limit.</span>
 <span class="sd">        ValueError: If no registered reader matches the selected format, a WDF</span>
-<span class="sd">            source is passed, or CSV options or channel indices are invalid.</span>
+<span class="sd">            source is passed, CSV options or channel indices are invalid, or the</span>
+<span class="sd">            CSV time column gives no sampling rate. The CSV message names the</span>
+<span class="sd">            column, its first values and the likely remedy.</span>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        Read a local file using its suffix:</span>
