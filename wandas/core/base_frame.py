@@ -2758,10 +2758,13 @@ class BaseFrame(ABC, Generic[T]):
 
         No samples are computed. Only the first channels of a wide Frame are named.
         """
-        shown = [
-            f"{channel.label} [{channel.unit}]" if channel.unit else channel.label
-            for channel in islice(self.channels, _REPR_MAX_CHANNELS)
-        ]
+        shown = []
+        for channel in islice(self.channels, _REPR_MAX_CHANNELS):
+            # Quote a label that would look like two channels or break the line.
+            label = channel.label if channel.label.isprintable() else repr(channel.label)
+            if label == channel.label and "," in label:
+                label = f"'{label}'"
+            shown.append(f"{label} [{channel.unit}]" if channel.unit else label)
         if self.n_channels > len(shown):
             shown.append(f"... {self.n_channels} in total")
         return (

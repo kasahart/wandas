@@ -345,10 +345,15 @@ class FrameDataset(Generic[F], ABC):
 
     def __repr__(self) -> str:
         """Return one line of the current state without loading a Frame."""
-        loaded = sum(1 for lazy_frame in self._lazy_frames if lazy_frame.is_loaded)
+        # is_loaded is also True after a failed attempt, which leaves no Frame.
+        loaded = sum(1 for lazy_frame in self._lazy_frames if lazy_frame.frame is not None)
         folder = f", folder={str(self.folder_path)!r}" if self.folder_path is not None else ""
         rate = f", sampling_rate={self.sampling_rate:.10g} Hz" if self.sampling_rate is not None else ""
-        return f"{type(self).__name__}(files={len(self)}, loaded={loaded}{folder}{rate})"
+        return f"{self._public_type_name()}(files={len(self)}, loaded={loaded}{folder}{rate})"
+
+    def _public_type_name(self) -> str:
+        """Return the class name to show to users."""
+        return type(self).__name__
 
     def __len__(self) -> int:
         """Return the number of files in the dataset."""
@@ -708,6 +713,10 @@ class _SubsetFrameDataset(FrameDataset[F]):
 
         # Create a new sampled dataset with the same sampling indices
         return type(self)(transformed_dataset, self._original_indices)
+
+    def _public_type_name(self) -> str:
+        """Return the class name of the dataset that this subset was taken from."""
+        return self._original_dataset._public_type_name()
 
 
 class _SampledFrameDataset(_SubsetFrameDataset[F]):

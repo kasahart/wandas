@@ -56,3 +56,18 @@ def test_dataset_repr_counts_files_without_loading_them(tmp_path: Path) -> None:
     _ = dataset[0]
     assert "files=2, loaded=1" in repr(dataset)
     assert repr(dataset.stft()).startswith("SpectrogramFrameDataset(files=2, loaded=0")
+    assert repr(dataset.sample(n=1, seed=0)).startswith("ChannelFrameDataset(files=1, loaded=0")
+
+
+def test_dataset_repr_does_not_count_a_file_that_failed_to_load(tmp_path: Path) -> None:
+    (tmp_path / "broken.wav").write_bytes(b"not a wav")
+    dataset = wd.from_folder(str(tmp_path))
+
+    assert dataset[0] is None
+    assert "files=1, loaded=0" in repr(dataset)
+
+
+def test_repr_quotes_labels_that_would_break_the_list() -> None:
+    frame = wd.from_numpy(np.zeros((3, 8)), 8000, ch_labels=["a, b", "c\nd", "e"])
+
+    assert "channels=['a, b', 'c\\nd', e]" in repr(frame)
