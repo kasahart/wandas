@@ -38,6 +38,13 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   値は変わりません。対象は非圧縮のファイルとFLACで、チャンネルの選択・校正・ラベルの
   変更の後や、datasetでも効きます。MP3・Ogg・CSVはこれまでどおり全体を読みます。
 
+- `noct_synthesis()` warns when the lowest bands are narrower than one FFT bin,
+  where the levels can be wrong by many dB, and names the `n_fft` and the lowest
+  band to use. The values are the same.
+  `noct_synthesis()`が、最も低い帯域の幅がFFTの1ビンより狭いときに警告し、必要な`n_fft`と
+  使える最も低い帯域を示します。このような帯域のレベルは何dBもずれることがあります。
+  値は変わりません。
+
 ## Fixed / 修正
 
 - `noct_spectrum()` without `fmax` works below about 45 kHz. It used 20 kHz at

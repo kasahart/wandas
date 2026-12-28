@@ -13,8 +13,8 @@ from wandas.utils.optional_imports import require_pandas
 from wandas.utils.types import NDArrayComplex, NDArrayReal
 
 from ..core.base_frame import BaseFrame
-from ..core.metadata import ChannelMetadata
-from ..processing.spectral import validate_noct_recipe_params
+from ..core.metadata import ChannelMetadata, _warn_from_caller
+from ..processing.spectral import narrow_noct_bands_message, validate_noct_recipe_params
 from .mixins.spectral_properties_mixin import SpectralPropertiesMixin
 
 if TYPE_CHECKING:
@@ -545,6 +545,12 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
         RMS and divided by the square root of the window's equivalent noise
         bandwidth, so band levels match :meth:`ChannelFrame.noct_spectrum`.
 
+        A band needs at least one FFT bin inside it. Bands narrower than
+        ``sampling_rate / n_fft`` can be wrong by many dB and give a warning: with
+        the default ``n_fft=2048`` of ``welch()``, third-octave bands are usable
+        from 125 Hz. The levels come closer to ``noct_spectrum()`` the more bins
+        a band holds.
+
         Args:
             fmin: float. Lower frequency bound in Hz.
             fmax: float. Upper frequency bound in Hz.
@@ -564,7 +570,7 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
             raise ValueError("noct_synthesis can only be used with a sampling rate of 48000 Hz.")
         from ..processing import NOctSynthesis
 
-        params = {"fmin": fmin, "fmax": fmax, "n": n, "G": G, "fr": fr}
+        params: dict[str, Any] = {"fmin": fmin, "fmax": fmax, "n": n, "G": G, "fr": fr}
         operation_name = "noct_synthesis"
         logger.debug(f"Applying operation={operation_name} with params={params} (lazy)")
         from ..processing import create_operation
@@ -579,6 +585,9 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
             win_length=self.win_length,
         )
         operation = cast("NOctSynthesis", operation)
+        message = narrow_noct_bands_message(self.sampling_rate, self.n_fft, **params)
+        if message is not None:
+            _warn_from_caller(message)
         return self._noct_synthesis_with_operation(
             operation,
             fmin=fmin,
