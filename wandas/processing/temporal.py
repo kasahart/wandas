@@ -443,8 +443,30 @@ def _resampling_ratio(source_sr: float, target_sr: float) -> tuple[int, int]:
     return ratio.numerator, ratio.denominator
 
 
+# Half length of the filter in samples of the slower rate, and its -6 dB point relative to the
+# slower Nyquist frequency. Together with a Kaiser window of beta 10 they keep 0.90 of that
+# frequency within 0.1 dB and put what folds back from 1.05 of it below -100 dB (#775).
+_RESAMPLING_HALF_LENGTH = 74
+_RESAMPLING_CUTOFF = 0.9565
+
+
+def _anti_alias_filter(up: int, down: int, dtype: np.dtype[Any]) -> NDArrayReal:
+    """Return the linear-phase low-pass filter that ``resample_poly`` applies at the raised rate."""
+    factor = max(up, down)
+    taps = scipy.signal.firwin(
+        2 * _RESAMPLING_HALF_LENGTH * factor + 1, _RESAMPLING_CUTOFF / factor, window=("kaiser", 10.0)
+    )
+    # resample_poly computes in the precision of the filter.
+    return taps.astype(dtype, copy=False)
+
+
 class ReSampling(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
-    """Resampling operation"""
+    """Polyphase resampling with a linear-phase anti-aliasing filter.
+
+    The filter keeps frequencies up to 0.90 of the lower Nyquist frequency within 0.1 dB and
+    weakens those from 1.05 of it by more than 80 dB. Between the two lies the slope, with
+    about -3 dB at 0.95. The result keeps its alignment in time.
+    """
 
     name = "resampling"
     _display = "rs"
@@ -511,15 +533,26 @@ class ReSampling(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
         target_len = self.calculate_output_shape(x.shape)[-1]
         poly_len = _ceil_resampled_length(x.shape[-1], Fraction(up, down))
         if poly_len == target_len:
-            result: NDArrayReal = scipy.signal.resample_poly(x, up, down, axis=-1)
+            result: NDArrayReal = self._resample_poly(x, up, down)
         else:
             result = scipy.signal.resample(x, target_len, axis=-1)
         logger.debug(f"Resampling applied, returning result with shape: {result.shape}")
         return result
 
+    def _resample_poly(self, x: NDArrayReal, up: int, down: int) -> NDArrayReal:
+        window = _anti_alias_filter(up, down, self._output_dtype(x.dtype))
+        return scipy.signal.resample_poly(x, up, down, axis=-1, window=window)
+
     def calculate_output_dtype(self, input_dtype: np.dtype[Any], *input_dtypes: np.dtype[Any]) -> np.dtype[Any]:
         """Return resampling output dtype metadata."""
         return self._output_dtype(input_dtype)
+
+
+class _RecipeReSamplingV1(ReSampling):
+    """Replay Recipe v1, which used the default filter of ``resample_poly``."""
+
+    def _resample_poly(self, x: NDArrayReal, up: int, down: int) -> NDArrayReal:
+        return scipy.signal.resample_poly(x, up, down, axis=-1)
 
 
 class Trim(AudioOperation[NDArrayReal, NDArrayReal]):

@@ -1074,13 +1074,18 @@ class ChannelProcessingMixin:
         result = self._apply_named_operation("channel_difference", other_channel=other_channel)
         return cast(T_Processing, result)
 
-    @recipe_operation("wandas.audio.resampling")
+    @recipe_operation("wandas.audio.resampling", version=2)
     def resampling(
         self: T_Processing,
         target_sr: float,
         **kwargs: Any,
     ) -> T_Processing:
         """Resample audio data.
+
+        A linear-phase filter keeps frequencies up to 0.90 of the lower Nyquist
+        frequency (7.2 kHz when resampling to 16 kHz) within 0.1 dB, and weakens
+        those from 1.05 of it, which would fold back, by more than 80 dB. The
+        result keeps its alignment in time.
 
         Args:
             target_sr: Target sampling rate (Hz)
@@ -1097,6 +1102,14 @@ class ChannelProcessingMixin:
                 **kwargs,
             ),
         )
+
+    @recipe_operation("wandas.audio.resampling", version=1)
+    def _resampling_recipe_v1(self: T_Processing, target_sr: float) -> T_Processing:
+        """Replay the released Recipe v1, whose filter let more fold back."""
+        from wandas.processing.temporal import _RecipeReSamplingV1
+
+        operation = _RecipeReSamplingV1(self.sampling_rate, target_sr=target_sr)
+        return cast(T_Processing, cast(Any, self)._apply_operation_instance(operation, operation_name="resampling"))
 
     def _hpss(
         self: T_Processing,

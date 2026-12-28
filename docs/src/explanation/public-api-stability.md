@@ -127,3 +127,9 @@ API詳細は生成された[API Reference](../api/index.md)とPython docstring�
   (`SpectrogramFrame.signal_length`) and save as WDF 0.7, which also carries
   their origin and any sparse state. Cepstrograms and spectrograms without a
   known length keep WDF 0.4/0.5/0.6. Older readers reject 0.7 explicitly.
+- `resampling()` uses a longer anti-aliasing filter. New Recipes use operation
+  version 2; released version 1 replays the default filter of SciPy's
+  `resample_poly`. Readers without version 2 reject new Recipes at load time.
+  The Recipe document schema is unchanged. `loudness_zwtv` and `sharpness_din`
+  of recordings above 48 kHz resample with the new filter in every operation
+  version; their values move by less than 0.1 %.

@@ -36,6 +36,19 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
 
 ## Changed / 変更
 
+- `resampling()` lets almost nothing fold back. Of a tone at 1.05 of the new
+  Nyquist frequency, -106 dB remains instead of -12 dB, and frequencies up to 0.90
+  of it keep their level (they lost up to 0.66 dB). Between the two the level falls
+  faster: -28 dB instead of -4 dB at 0.98. All resampled values change a little;
+  length and timing stay. It takes about 0.1 s instead of 0.01 s for 20 s of one
+  channel. Recipes saved before replay with the old filter. Time-varying loudness
+  and sharpness of recordings above 48 kHz move by less than 0.1 %.
+  `resampling()`で折り返しがほとんど残らなくなりました。新しいナイキスト周波数の1.05倍の
+  音は、これまでの-12 dBに対して-106 dBになります。0.90倍までの音は大きさが変わりません
+  （これまでは最大0.66 dB下がっていました）。その間では急に下がり、0.98倍で-4 dBから
+  -28 dBになります。リサンプリングした値はすべて少し変わりますが、長さと時刻は同じです。
+  20秒・1チャンネルの計算は約0.01秒から0.1秒になります。保存済みのRecipeは元のフィルタで
+  再生されます。48 kHzを超える録音の時間変化ラウドネスとシャープネスの変化は0.1%未満です。
 - Wandas needs Python 3.11 or later. Python 3.10 reached its end of life in
   October 2026, and security updates of the dependencies no longer support it. On
   Python 3.10, `pip` keeps installing Wandas 0.16.0.
