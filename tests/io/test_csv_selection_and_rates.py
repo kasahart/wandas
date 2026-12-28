@@ -57,15 +57,16 @@ def test_csv_fractional_rate_partial_read_retains_source_time() -> None:
         pytest.param("time\ta\n0.0\t1\n0.1\t2\n", {}, ["delimiter='\\t'"], id="tab"),
         pytest.param("time;a\n0,0;1,5\n0,1;2,5\n", {}, ["delimiter=';'"], id="semicolon-with-decimal-comma"),
         pytest.param(
-            "time;a\n0,0;1,5\n0,1;2,5\n", {"delimiter": ";"}, ["'0,0' uses a decimal comma"], id="decimal-comma"
+            "time;a\n0,0;1,5\n0,1;2,5\n", {"delimiter": ";"}, ["'0,0' contains a decimal comma"], id="decimal-comma"
         ),
         pytest.param("time,a\n2026-01-01 00:00:00.0,1\n2026-01-01 00:00:00.1,2\n", {}, ["elapsed seconds"], id="date"),
         pytest.param("time,a\n12:00:01,1\n12:00:02,2\n", {}, ["elapsed seconds"], id="clock"),
         pytest.param("time,a\ns,Pa\n0.0,1\n0.1,2\n", {}, ["row of units", "header=1"], id="units-row"),
         pytest.param("time,a\ns,Pa\n0.0,1\n0.1,2\n", {"header": None}, ["header=1"], id="units-row-no-header"),
         pytest.param("a,b\n0.3,1\n0.1,2\n", {}, ["'a'", "[0.3, 0.1]", "time_column=", "from_numpy"], id="no-time"),
-        pytest.param("time,a\n0,1\n0,2\n", {}, ["do not increase at row 1"], id="repeated-time"),
-        pytest.param("time,a\n0.1,1\n,2\n0.3,1\n", {}, ["row 1 is empty"], id="empty-cell"),
+        pytest.param("time,a\n0,1\n0,2\n", {}, ["do not increase at data row 2"], id="repeated-time"),
+        pytest.param("time,a\n1,1\n0,2\n", {}, ["do not increase at data row 2"], id="decreasing-time"),
+        pytest.param("time,a\n0.1,1\n,2\n0.3,1\n", {}, ["data row 2 "], id="empty-cell"),
         pytest.param("label,a\nfoo,1\nbar,2\n", {}, ["'foo' is not a number", "time_column="], id="text"),
         pytest.param("time,a\n0,1\n", {}, ["1 data row(s)"], id="one-row"),
         pytest.param("time,a\n", {}, ["0 data row(s)"], id="no-rows"),

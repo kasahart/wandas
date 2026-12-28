@@ -391,8 +391,8 @@ def _csv_time_values(pd: Any, df: Any, time_index: int, delimiter: str, header: 
         numeric_from = next((row for row, value in enumerate(values) if _is_number(value)), None)
         if isinstance(first_bad, str) and "," in first_bad and _is_number(first_bad.replace(",", ".")):
             raise error(
-                f"{first_bad!r} uses a decimal comma",
-                "Write the numbers with a decimal point before reading.",
+                f"{first_bad!r} contains a decimal comma or a thousands separator",
+                "Write the numbers with a decimal point and without thousands separators before reading.",
             ) from None
         if numeric_from and all(_is_number(value) for value in values[numeric_from:]):
             # ``header`` counts rows from the top of the file, and header=None has no label row.
@@ -413,12 +413,12 @@ def _csv_time_values(pd: Any, df: Any, time_index: int, delimiter: str, header: 
 
     if not np.all(np.isfinite(times)):
         raise error(
-            f"row {int(np.argmin(np.isfinite(times)))} is empty or not finite",
+            f"data row {int(np.argmin(np.isfinite(times))) + 1} (the first is 1) is empty or not finite",
             "Remove the rows without a time, or select another column with time_column=.",
         )
     if not np.all(np.diff(times) > 0):
         raise error(
-            f"the values do not increase at row {int(np.argmin(np.diff(times) > 0)) + 1}",
+            f"the values do not increase at data row {int(np.argmin(np.diff(times) > 0)) + 2} (the first is 1)",
             "Select the column that holds the time in seconds with time_column=. If the file has no\n"
             "time column, read the table yourself and use wandas.from_numpy(data, sampling_rate).",
         )
