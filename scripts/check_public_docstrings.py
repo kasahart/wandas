@@ -100,13 +100,17 @@ def known_example_names() -> set[str]:
 
 
 def check_docstring_examples() -> list[str]:
-    """Return an error for each docstring example that calls a method no class has."""
+    """Return an error for each docstring example that calls a method no class has or does not parse."""
     known = known_example_names()
-    return [
-        f"{name}: the example calls {call}(), which does not exist"
-        for name, value in _documented_objects()
-        for call in unknown_example_calls(getattr(value, "__doc__", None) or "", known)
-    ]
+    errors = []
+    for name, value in _documented_objects():
+        try:
+            calls = unknown_example_calls(getattr(value, "__doc__", None) or "", known)
+        except (SyntaxError, ValueError) as error:
+            errors.append(f"{name}: the example does not parse: {error}")
+            continue
+        errors.extend(f"{name}: the example calls {call}(), which does not exist" for call in calls)
+    return errors
 
 
 def main() -> int:

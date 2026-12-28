@@ -1,5 +1,8 @@
 """Tests for the lightweight public documentation checks."""
 
+import pytest
+
+from scripts import check_public_docstrings
 from scripts.check_public_docstrings import (
     check_docstring_examples,
     check_public_exports,
@@ -29,3 +32,16 @@ def test_example_check_finds_a_method_that_was_removed() -> None:
     >>> wd.read("audio.wav").noct_spectrum(n=3).plot()
     """
     assert unknown_example_calls(docstring, known_example_names()) == ["ChannelFrame.from_wav", "signal.fft().noct"]
+
+
+def test_example_that_does_not_parse_is_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    def broken() -> None:
+        """
+        >>> for channel in frame:
+        >>>     print(channel)
+        """
+
+    monkeypatch.setattr(check_public_docstrings, "_documented_objects", lambda: iter([("wandas.broken", broken)]))
+    assert [error.split(": ")[:2] for error in check_docstring_examples()] == [
+        ["wandas.broken", "the example does not parse"]
+    ]

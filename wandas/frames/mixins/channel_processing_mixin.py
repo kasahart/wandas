@@ -882,7 +882,8 @@ class ChannelProcessingMixin:
 
         The padding lowers the values whose window reaches past either end. With
         the default lengths, the first value of a steady tone reads -3.0 dB and
-        the second -1.25 dB; the last values are lowered in the same way.
+        the second -1.25 dB. The last values are lowered too, by an amount that
+        depends on how far their windows reach past the end.
 
         Args:
             frame_length: Size of the sliding window in samples. Default is 2048.
