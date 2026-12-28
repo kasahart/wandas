@@ -388,8 +388,9 @@ def _csv_time_values(pd: Any, df: Any, time_index: int, delimiter: str, header: 
     except (TypeError, ValueError):
         values = series.tolist()
         first_bad = next((value for value in values if not _is_number(value)), values[0])
-        numeric_from = next((row for row, value in enumerate(values) if _is_number(value)), None)
-        if isinstance(first_bad, str) and "," in first_bad and _is_number(first_bad.replace(",", ".")):
+        # An empty cell converts to NaN, so it is no evidence that the numbers start there.
+        numeric_from = next((row for row, value in enumerate(values) if _is_number(value) and not pd.isna(value)), None)
+        if isinstance(first_bad, str) and any(_is_number(first_bad.replace(",", mark)) for mark in (".", "")):
             raise error(
                 f"{first_bad!r} contains a decimal comma or a thousands separator",
                 "Write the numbers with a decimal point and without thousands separators before reading.",

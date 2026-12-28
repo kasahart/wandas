@@ -64,6 +64,8 @@ def test_csv_fractional_rate_partial_read_retains_source_time() -> None:
         pytest.param("time,a\ns,Pa\n0.0,1\n0.1,2\n", {}, ["row of units", "header=1"], id="units-row"),
         pytest.param("time,a\ns,Pa\n0.0,1\n0.1,2\n", {"header": None}, ["header=1"], id="units-row-no-header"),
         pytest.param("a,b\n0.3,1\n0.1,2\n", {}, ["'a'", "[0.3, 0.1]", "time_column=", "from_numpy"], id="no-time"),
+        pytest.param("event,a\nstart,1\n,2\n,3\n", {}, ["'start' is not a number"], id="text-above-empty-cells"),
+        pytest.param('time,a\n"1,000.0",1\n"1,000.1",2\n', {}, ["thousands separator"], id="thousands-separator"),
         pytest.param("time,a\n0,1\n0,2\n", {}, ["do not increase at data row 2"], id="repeated-time"),
         pytest.param("time,a\n1,1\n0,2\n", {}, ["do not increase at data row 2"], id="decreasing-time"),
         pytest.param("time,a\n0.1,1\n,2\n0.3,1\n", {}, ["data row 2 "], id="empty-cell"),
