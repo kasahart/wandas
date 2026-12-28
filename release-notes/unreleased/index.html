@@ -18,7 +18,7 @@
         <link rel="prev" href="../../explanation/spectral-numerical-contracts/">
       
       
-        <link rel="next" href="../v0.15.0/">
+        <link rel="next" href="../v0.16.0/">
       
       
         
@@ -1374,24 +1374,6 @@
         
       
       
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Unreleased
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -1409,58 +1391,34 @@
 
       </a>
       
-        
+    </li>
+  
 
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+              
+            
+              
+                
   
   
   
+  
+    <li class="md-nav__item">
+      <a href="../v0.16.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
     
   
+    Wandas 0.16.0
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#added" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Added / 追加
-      
-    </span>
-  </a>
+
+    
+  </span>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Fixed / 修正
-      
-    </span>
-  </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#compatibility-and-migration" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Compatibility and migration / 互換性と移行
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
+
+      </a>
     </li>
   
 
@@ -2198,47 +2156,6 @@
     
   
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#added" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Added / 追加
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Fixed / 修正
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#compatibility-and-migration" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Compatibility and migration / 互換性と移行
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
 </nav>
                   </div>
                 </div>
@@ -2263,153 +2180,10 @@
 
 
 <h1 id="unreleased-changes">Unreleased changes<a class="headerlink" href="#unreleased-changes" title="Permanent link">&para;</a></h1>
-<p>Changes after <a href="../v0.15.0/">Wandas 0.15.0</a>.</p>
-<p>0.15.0以降の変更です。</p>
-<h2 id="added">Added / 追加<a class="headerlink" href="#added" title="Permanent link">&para;</a></h2>
-<ul>
-<li>Python 3.15 is supported and tested in CI on Ubuntu
-  (<a href="https://github.com/kasahart/wandas/issues/735">#735</a>). h5py, which the
-  <code>io</code> extra uses for <code>.wdf</code> files, publishes no Python 3.15 wheel yet, so on
-  3.15 <code>pip install "wandas[io]"</code> builds h5py from source and needs the HDF5
-  library (for example <code>libhdf5-dev</code> on Ubuntu). Likewise the <code>marimo</code> extra
-  builds loro (a Rust extension) from source on 3.15 and needs a Rust
-  toolchain. <code>effects</code> cannot install on Intel macOS with 3.15 because numba
-  has no wheel there. The core package and the other extras install from
-  wheels (<code>ml</code> installs PyTorch only, as on 3.14).
-  Python 3.15に対応し、CIのUbuntuで検証するようになりました
-  （<a href="https://github.com/kasahart/wandas/issues/735">#735</a>）。<code>io</code> extraが<code>.wdf</code>
-  ファイルに使うh5pyはまだPython 3.15のwheelを公開していないため、3.15で
-  <code>pip install "wandas[io]"</code>はh5pyをソースからビルドし、HDF5ライブラリ（Ubuntuなら
-  <code>libhdf5-dev</code>など）が必要です。同じく<code>marimo</code> extraは3.15でloro（Rust製の拡張）を
-  ソースからビルドするため、Rustツールチェーンが必要です。<code>effects</code>は、numbaにwheelが
-  ないためIntel macOSの3.15では入りません。本体とほかのextraはwheelで入ります
-  （<code>ml</code>は3.14と同じくPyTorchだけ）。</li>
-</ul>
-<h2 id="fixed">Fixed / 修正<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h2>
-<ul>
-<li><code>roughness_dw()</code> and <code>roughness_dw_spec()</code> analyse the windows of the requested
-  <code>overlap</code> (<a href="https://github.com/kasahart/wandas/issues/744">#744</a>). For every
-  <code>overlap</code> other than 0 and 0.5 the result had the wrong number of values, at the
-  wrong times: MoSQITo 1.2.1 uses the overlap length as the step between windows,
-  so 0.75 advanced by 150 ms instead of 50 ms. Values at 0 and 0.5 (the default)
-  are unchanged. The output sampling rate is now that of the step in whole samples;
-  at input rates that are not a multiple of 5 Hz it moves slightly at every overlap
-  (at 24414 Hz and 0.5, from 10 to 10.0016 Hz). <code>overlap=1.0</code>, which leaves no step between windows, now raises
-  <code>ValueError</code>.
-  <code>roughness_dw()</code>と<code>roughness_dw_spec()</code>が、指定した<code>overlap</code>どおりの窓を解析するように
-  なりました（<a href="https://github.com/kasahart/wandas/issues/744">#744</a>）。これまでは0と0.5以外の
-  <code>overlap</code>で、値の数と時刻が誤っていました。MoSQITo 1.2.1が重なりの長さを窓の移動量として
-  使うため、0.75では50 msではなく150 msずつ進んでいました。0と0.5（既定値）の値は
-  変わりません。出力のサンプリング周波数は、整数サンプルの移動量から求めるようになりました。
-  入力が5 Hzの倍数でないときは、どの<code>overlap</code>でもわずかに変わります（24414 Hz・0.5で
-  10 Hzから10.0016 Hz）。窓が進まなくなる<code>overlap=1.0</code>は<code>ValueError</code>になります。</li>
-<li><code>loudness_zwtv()</code> and <code>sharpness_din()</code> accept recordings sampled above 48 kHz
-  (<a href="https://github.com/kasahart/wandas/issues/748">#748</a>). They raised
-  <code>ValueError</code> when the values were computed. The signal is now resampled to
-  48 kHz first, with the same result as calling <code>resampling(48000)</code> before them.
-  Results at 48 kHz and below are unchanged.
-  <code>loudness_zwtv()</code>と<code>sharpness_din()</code>が、48 kHzを超える録音を扱えるようになりました
-  （<a href="https://github.com/kasahart/wandas/issues/748">#748</a>）。これまでは値を計算するときに
-  <code>ValueError</code>になっていました。先に48 kHzへ変換して計算し、結果は<code>resampling(48000)</code>を
-  先に呼んだときと同じです。48 kHz以下の結果は変わりません。</li>
-<li><code>sharpness_din_st()</code> returns 0 acum for a channel below 0.1 sone, such as
-  silence, as <code>sharpness_din()</code> already did
-  (<a href="https://github.com/kasahart/wandas/issues/749">#749</a>). Silence gave NaN, a
-  tone at the hearing threshold could give infinity, and other sounds below
-  0.1 sone gave a finite value. A channel that contains NaN still gives NaN.
-  Results from 0.1 sone up are unchanged.
-  <code>sharpness_din_st()</code>が、無音など0.1 soneに満たないチャンネルで0 acumを返すようになりました
-  （<a href="https://github.com/kasahart/wandas/issues/749">#749</a>）。<code>sharpness_din()</code>と同じ扱いです。
-  これまでは無音でNaN、聴こえる限界の純音で無限大になることがあり、0.1 sone未満の音では
-  有限の値を返していました。NaNを含むチャンネルは引き続きNaNです。0.1 sone以上の結果は
-  変わりません。</li>
-<li><code>loudness_zwtv()</code> and <code>sharpness_din()</code> declare as many time steps as they
-  compute (<a href="https://github.com/kasahart/wandas/issues/752">#752</a>). When the
-  recording did not end on a 2 ms step, <code>n_samples</code> and <code>time</code> were one short,
-  and <code>save()</code> and <code>to_dataframe()</code> raised an error. The values are unchanged;
-  the last, partly filled step now has its time.
-  <code>loudness_zwtv()</code>と<code>sharpness_din()</code>の示す時刻の数が、計算した値の数と一致するようになりました
-  （<a href="https://github.com/kasahart/wandas/issues/752">#752</a>）。録音の長さが2 msで割り切れないとき、
-  <code>n_samples</code>と<code>time</code>が1つ少なく、<code>save()</code>と<code>to_dataframe()</code>がエラーになっていました。値は
-  変わりません。2 msに満たない最後の区間にも時刻が付きます。</li>
-</ul>
-<h2 id="compatibility-and-migration">Compatibility and migration / 互換性と移行<a class="headerlink" href="#compatibility-and-migration" title="Permanent link">&para;</a></h2>
-<table>
-<thead>
-<tr>
-<th>Affected surface or artifact</th>
-<th>Classification</th>
-<th>Deprecation start</th>
-<th>Replacement or migration</th>
-<th>Removal/change version</th>
-<th>Exception reason and decision link</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>roughness_dw()</code> and <code>roughness_dw_spec()</code> with an <code>overlap</code> other than 0 and 0.5, and the <code>wandas.audio.roughness_dw</code> and <code>wandas.audio.roughness_dw_spec</code> Recipe nodes with such an <code>overlap</code>; for input rates that are not a multiple of 5 Hz, the output sampling rate at every <code>overlap</code></td>
-<td>Stable / Serialized, numeric fix without a version bump</td>
-<td>None</td>
-<td>Compute again to get the values of the requested windows; replace <code>overlap=1.0</code> with a value below 1.0</td>
-<td>Unreleased</td>
-<td>The earlier results disagreed with their own declared shape and sampling rate, so they are not replayed; maintainer decision <a href="https://github.com/kasahart/wandas/issues/744#issuecomment-8128746437">#744</a></td>
-</tr>
-<tr>
-<td><code>sharpness_din_st()</code> of a channel below 0.1 sone</td>
-<td>Stable, numeric fix</td>
-<td>None</td>
-<td>Test for <code>== 0</code> instead of <code>np.isnan()</code> to find channels too quiet to have a sharpness</td>
-<td>Unreleased</td>
-<td>The steady-state and time-varying results disagreed; maintainer decision <a href="https://github.com/kasahart/wandas/issues/749#issuecomment-8128677271">#749</a></td>
-</tr>
-<tr>
-<td><code>n_samples</code> and <code>time</code> of <code>loudness_zwtv()</code> and <code>sharpness_din()</code> for a recording that does not end on a 2 ms step</td>
-<td>Stable, metadata fix without a version bump</td>
-<td>None</td>
-<td>None; values are unchanged</td>
-<td>Unreleased</td>
-<td>The declared length was one less than the number of values <a href="https://github.com/kasahart/wandas/issues/752">#752</a></td>
-</tr>
-</tbody>
-</table>
-<table>
-<thead>
-<tr>
-<th>対象</th>
-<th>分類</th>
-<th>非推奨の開始</th>
-<th>置き換え・移行</th>
-<th>変更version</th>
-<th>例外の理由と判断</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>overlap</code>が0と0.5以外の<code>roughness_dw()</code>・<code>roughness_dw_spec()</code>と、そのような<code>overlap</code>のRecipeノード<code>wandas.audio.roughness_dw</code>・<code>wandas.audio.roughness_dw_spec</code>。入力が5 Hzの倍数でないときは、すべての<code>overlap</code>の出力サンプリング周波数</td>
-<td>Stable / Serialized、versionを上げない数値の修正</td>
-<td>なし</td>
-<td>指定した窓の値を得るには計算し直す。<code>overlap=1.0</code>は1.0より小さい値に変える</td>
-<td>未リリース</td>
-<td>以前の結果は、自身が示す形とサンプリング周波数に合っていないため再生しない。メンテナー判断 <a href="https://github.com/kasahart/wandas/issues/744#issuecomment-8128746437">#744</a></td>
-</tr>
-<tr>
-<td>0.1 soneに満たないチャンネルの<code>sharpness_din_st()</code></td>
-<td>Stable、数値の修正</td>
-<td>なし</td>
-<td>小さすぎてシャープネスを持たないチャンネルは、<code>np.isnan()</code>ではなく<code>== 0</code>で見つける</td>
-<td>未リリース</td>
-<td>定常と時間変化の結果が食い違っていたため。メンテナー判断 <a href="https://github.com/kasahart/wandas/issues/749#issuecomment-8128677271">#749</a></td>
-</tr>
-<tr>
-<td>長さが2 msで割り切れない録音の、<code>loudness_zwtv()</code>と<code>sharpness_din()</code>の<code>n_samples</code>と<code>time</code></td>
-<td>Stable、versionを上げないメタデータの修正</td>
-<td>なし</td>
-<td>対応不要。値は変わらない</td>
-<td>未リリース</td>
-<td>示す長さが値の数より1つ少なかったため <a href="https://github.com/kasahart/wandas/issues/752">#752</a></td>
-</tr>
-</tbody>
-</table>
+<p>Changes after <a href="../v0.16.0/">Wandas 0.16.0</a>.</p>
+<p>0.16.0以降の変更です。</p>
+<p>No changes are currently pending after 0.16.0.</p>
+<p>0.16.0以降の変更はまだありません。</p>
 
 
 
@@ -2430,7 +2204,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 20:21:44 UTC">December 27, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 28, 2026 09:22:58 UTC">December 28, 2026</span>
   </span>
 
     
