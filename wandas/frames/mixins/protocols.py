@@ -13,7 +13,7 @@ from wandas.processing.semantic import LineageNode
 from wandas.utils.types import NDArrayReal
 
 if TYPE_CHECKING:
-    from typing_extensions import Self
+    from typing import Self
 
 logger = logging.getLogger(__name__)
 

@@ -3,12 +3,12 @@ import re
 import subprocess
 import sys
 import textwrap
+import tomllib
 from pathlib import Path
 from types import ModuleType
 
 import numpy as np
 import pytest
-import tomli
 import yaml
 
 from wandas.utils.optional_imports import (
@@ -48,7 +48,7 @@ REGISTRY_RULE_DOC = "docs/design/2026-06-17-ci-extras-strategy.md"
 
 
 def _pyproject() -> dict:
-    return tomli.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    return tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
 
 def _dependency_names(requirements: list[str]) -> set[str]:
@@ -142,7 +142,7 @@ def test_declared_python_versions_are_the_ones_full_compatibility_tests() -> Non
         for classifier in _pyproject()["project"]["classifiers"]
         if classifier.startswith("Programming Language :: Python :: 3.")
     }
-    # safe_load, not BaseLoader: an unquoted 3.10 reads as the float 3.1, as GitHub Actions reads it.
+    # safe_load, not BaseLoader: an unquoted 3.20 would read as the float 3.2, as GitHub Actions reads it.
     workflow = yaml.safe_load((REPO_ROOT / ".github/workflows/full-compatibility.yml").read_text(encoding="utf-8"))
     tested = {str(item["python-version"]) for item in workflow["jobs"]["native-test"]["strategy"]["matrix"]["include"]}
 

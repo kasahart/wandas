@@ -11,7 +11,7 @@ maintainers = [
     {name = "kasahart", email="kasahart66@gmail.com"},
 ]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = { text = "MIT" }
 license-files = ["LICENSE", "LICENSE-THIRD-PARTY"]
 classifiers = [
@@ -21,7 +21,6 @@ classifiers = [
     'License :: OSI Approved :: MIT License',
     'Programming Language :: Python',
     'Programming Language :: Python :: 3',
-    'Programming Language :: Python :: 3.10',
     'Programming Language :: Python :: 3.11',
     'Programming Language :: Python :: 3.12',
     'Programming Language :: Python :: 3.13',
@@ -73,7 +72,6 @@ ml = [
 [dependency-groups]
 # CI最小限（テスト・リント・型チェック）
 test = [
-    "tomli>=2.0.0",
     "pytest>=8.3.5",
     "pytest-xdist>=3.6.1",
     "pytest-cov",

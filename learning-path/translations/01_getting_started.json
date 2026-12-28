@@ -18,7 +18,7 @@
         "- 基本的な操作の習得",
         "",
         "**前提条件:**",
-        "- Python 3.10+（3.10以上）",
+        "- Python 3.11+（3.11以上）",
         "- marimo環境"
       ],
       "en": [
@@ -33,7 +33,7 @@
         "- Learn the basic Wandas operations",
         "",
         "**Prerequisites:**",
-        "- Python 3.10 or later",
+        "- Python 3.11 or later",
         "- A working marimo environment"
       ]
     },
@@ -303,7 +303,7 @@
         "```",
         "",
         "#### 2. バージョン互換性の問題",
-        "- Python 3.10+（3.10以上）を使用してください",
+        "- Python 3.11+（3.11以上）を使用してください",
         "- 最新版のWandasを使用してください",
         "",
         "#### 3. メモリ不足",
@@ -327,7 +327,7 @@
         "```",
         "",
         "#### 2. Version compatibility problems",
-        "- Use Python 3.10 or later",
+        "- Use Python 3.11 or later",
         "- Use the latest Wandas release",
         "",
         "#### 3. Not enough memory",

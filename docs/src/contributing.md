@@ -80,9 +80,9 @@ Pull requests and pushes to `main` use a representative fast lane; uncertain
 changes select broader validation. PRと`main`へのpushでは代表的なfast laneを使い、
 不確かな変更では検証範囲を広げます。
 
-`Full Compatibility` runs Ubuntu and Windows on Python 3.10–3.14 and Ubuntu on
+`Full Compatibility` runs Ubuntu and Windows on Python 3.11–3.14 and Ubuntu on
 Python 3.15, plus lint, type checking, docs, core-only wheel smoke, and Pyodide.
-`Full Compatibility`はUbuntu/WindowsのPython 3.10–3.14とUbuntuのPython 3.15、
+`Full Compatibility`はUbuntu/WindowsのPython 3.11–3.14とUbuntuのPython 3.15、
 lint、type check、docs、core-only wheel smoke、Pyodideを実行します。
 
 h5py (the `io` extra) publishes no Python 3.15 wheel yet, so the Python 3.15
