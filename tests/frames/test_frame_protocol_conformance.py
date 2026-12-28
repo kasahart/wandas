@@ -33,7 +33,7 @@ def _as_transform(frame: wd.ChannelFrame) -> TransformFrameProtocol:
 
 
 def test_channel_frame_satisfies_mixin_protocols() -> None:
-    frame = wd.from_numpy(np.zeros((2, 256), dtype=np.float32), sampling_rate=1000)
+    frame = wd.from_numpy(np.zeros((2, 2048), dtype=np.float32), sampling_rate=1000)
 
     assert _as_base(frame) is frame
     assert _as_processing(frame) is frame

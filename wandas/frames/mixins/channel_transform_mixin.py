@@ -18,6 +18,7 @@ from wandas.processing.spectral import (
 )
 
 from ...core.base_frame import BaseFrame
+from ...core.metadata import _warn_from_caller
 from ..pairwise import CoherenceFrame, CrossSpectralFrame, PairwiseSpectralFrame, TransferFunctionFrame
 from .protocols import TransformFrameProtocol
 
@@ -671,6 +672,12 @@ class ChannelTransformMixin:
         Frame state raise an actionable ``TypeError`` or ``ValueError`` instead
         of being silently coerced.
 
+        The estimate is biased upwards when few segments are averaged. One segment
+        gives 1 at every frequency for any two signals, which gives a warning. Two
+        independent noises average 0.31 with 4,096 samples and 0.02 with 48,000
+        samples at the default settings. Use a smaller ``n_fft`` or a longer
+        signal to average more segments.
+
         Args:
             n_fft: Number of FFT points. Default is 2048.
             hop_length: Number of samples between frames.
@@ -690,7 +697,7 @@ class ChannelTransformMixin:
         """
         from ..pairwise import CoherenceFrame
 
-        return _cross_channel_spectral_transform(
+        result = _cross_channel_spectral_transform(
             self,
             "coherence",
             "Coherence of",
@@ -703,6 +710,15 @@ class ChannelTransformMixin:
             window=window,
             detrend=detrend,
         )
+        segment, hop = _validate_spectral_params(n_fft, win_length, hop_length, "Coherence")
+        n_samples = self._effective_data.shape[-1]
+        if n_samples < segment + hop:
+            _warn_from_caller(
+                f"coherence averages only one segment: the signal has {n_samples} samples, with n_fft={n_fft} and "
+                f"win_length={segment}. The result is 1 at every frequency for any two signals; use a smaller n_fft "
+                "or a longer signal"
+            )
+        return result
 
     @recipe_operation("wandas.audio.cross_correlation")
     def cross_correlation(

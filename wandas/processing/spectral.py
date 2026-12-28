@@ -954,6 +954,27 @@ class ISTFT(AudioOperation[NDArrayComplex, NDArrayReal]):
 _WELCH_RUN_ELEMENTS = 2**22
 
 
+def _require_welch_segment(n_samples: int, win_length: int, hop_length: int, n_fft: int, method_name: str) -> None:
+    """Raise if the signal is too short for one segment.
+
+    SciPy shortens the segment to a signal shorter than ``win_length``, but keeps the overlap, which
+    must stay below the segment length.
+    """
+    overlap = win_length - hop_length
+    if n_samples > overlap or overlap == 0:
+        return
+    # The default hop needs a window of four samples.
+    smaller = f"n_fft={n_samples} or smaller (win_length and hop_length follow it when left out), or "
+    if n_samples < 4:
+        smaller = ""
+    raise ValueError(
+        f"Signal too short for {method_name}\n"
+        f"  Got: {n_samples} samples with n_fft={n_fft}, win_length={win_length}, hop_length={hop_length}\n"
+        f"  Expected: more than {overlap} samples, the overlap of two segments; {win_length} fill one segment\n"
+        f"Use {smaller}a longer signal."
+    )
+
+
 class Welch(AudioOperation[NDArrayReal, NDArrayReal]):
     """Welch-averaged one-sided peak-amplitude spectrum.
 
@@ -1055,7 +1076,11 @@ class Welch(AudioOperation[NDArrayReal, NDArrayReal]):
 
         Returns:
             tuple: Output data shape (channels, freqs)
+
+        Raises:
+            ValueError: If the signal is too short for one segment
         """
+        _require_welch_segment(input_shape[-1], self.win_length, self.hop_length, self.n_fft, "Welch method")
         n_freqs = self.n_fft // 2 + 1
         return (*input_shape[:-1], n_freqs)
 
@@ -1486,6 +1511,7 @@ class _CrossSpectralBase(AudioOperation[NDArrayReal, NDArrayReal]):
         return self.win_length - self.hop_length
 
     def calculate_output_shape(self, input_shape: tuple[int, ...]) -> tuple[int, ...]:
+        _require_welch_segment(input_shape[-1], self.win_length, self.hop_length, self.n_fft, self._method_label)
         n_channels = input_shape[0]
         n_freqs = self.n_fft // 2 + 1
         return (n_channels * n_channels, n_freqs)
