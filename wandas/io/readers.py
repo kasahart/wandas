@@ -353,17 +353,13 @@ def _printed_rounding_allowance(time_values: NDArrayReal, intervals: NDArrayReal
 # full-width brackets into ASCII ones and the micro sign into the Greek letter mu.
 _CSV_UNIT_START = r"(?:^|[\s_\[(/,.\u3010-]|[\u3040-\u30ff\u4e00-\u9fff])"
 _CSV_UNIT_END = r"[\s\]).:\u3011]*$"
-_CSV_TIME_UNITS = (
-    (rf"(?:{_CSV_UNIT_START}(?:ms|msecs?|milliseconds?)|\u30df\u30ea\u79d2){_CSV_UNIT_END}", 1e3),
-    (
-        rf"(?:{_CSV_UNIT_START}(?:[u\u03bc]s|[u\u03bc]secs?|microseconds?)|\u30de\u30a4\u30af\u30ed\u79d2){_CSV_UNIT_END}",
-        1e6,
-    ),
-)
+_CSV_UNIT_NAMES = {
+    1e3: r"(?:ms|(?:m|milli)sec(?:ond)?s?|\u30df\u30ea\u79d2)",
+    1e6: r"(?:[u\u03bc]s|(?:[u\u03bc]|micro)sec(?:ond)?s?|\u30de\u30a4\u30af\u30ed\u79d2)",
+}
 # "s.ms" and "hh:mm:ss.ms" describe the digits of a time in seconds.
 _CSV_SECONDS_WITH_FRACTION = (
-    r"(?:(?:^|[^a-z])(?:ss?|secs?|seconds?)|\u79d2)[.,]"
-    rf"(?:ms|[u\u03bc]s|\u30df\u30ea\u79d2|\u30de\u30a4\u30af\u30ed\u79d2){_CSV_UNIT_END}"
+    rf"(?:(?:^|[^a-z])(?:ss?|sec(?:ond)?s?)|\u79d2)[.,]\s*(?:{'|'.join(_CSV_UNIT_NAMES.values())}){_CSV_UNIT_END}"
 )
 
 
@@ -372,7 +368,10 @@ def _csv_time_steps_per_second(label: object) -> float:
     text = unicodedata.normalize("NFKC", str(label)).strip().lower()
     if re.search(_CSV_SECONDS_WITH_FRACTION, text):
         return 1.0
-    return next((per_second for pattern, per_second in _CSV_TIME_UNITS if re.search(pattern, text)), 1.0)
+    for per_second, names in _CSV_UNIT_NAMES.items():
+        if re.search(_CSV_UNIT_START + names + _CSV_UNIT_END, text):
+            return per_second
+    return 1.0
 
 
 _CSV_DELIMITERS = (",", ";", "\t", "|")
