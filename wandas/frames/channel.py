@@ -1760,6 +1760,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
             end: End time in seconds.
             ch_labels: Labels for each channel.
             time_column: For CSV files, index or name of the time column.
+                Its values are seconds unless the name ends in the unit ms or µs,
+                as in ``time[ms]``.
                 Default is 0 (first column).
             delimiter: For CSV files, delimiter character. Default is ",".
             header: For CSV files, row number to use as header.
@@ -1980,6 +1982,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
         Args:
             filename: Path to the CSV file.
             time_column: Index or name of the time column.
+                Its values are seconds unless the name ends in the unit ms or µs,
+                as in ``time[ms]``.
             labels: Labels to set for each channel.
             delimiter: Delimiter character.
             header: Row number to use as header.

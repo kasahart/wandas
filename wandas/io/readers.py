@@ -1,6 +1,8 @@
 import io
 import logging
+import re
 import tempfile
+import unicodedata
 import weakref
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
@@ -346,6 +348,32 @@ def _printed_rounding_allowance(time_values: NDArrayReal, intervals: NDArrayReal
     return 0.0
 
 
+# A unit counts at the end of the label, on its own or after a separator or Japanese text:
+# "ms", "time[ms]", "Time ( us )", "t_ms". The label is NFKC-normalized first, which turns
+# full-width brackets into ASCII ones and the micro sign into the Greek letter mu.
+_CSV_UNIT_START = r"(?:^|[\s_\[(/,.\u3010-]|[\u3040-\u30ff\u4e00-\u9fff])"
+_CSV_UNIT_END = r"[\s\]).:\u3011]*$"
+_CSV_UNIT_NAMES = {
+    1e3: r"(?:ms|(?:m|milli)sec(?:ond)?s?|\u30df\u30ea\u79d2)",
+    1e6: r"(?:[u\u03bc]s|(?:[u\u03bc]|micro)sec(?:ond)?s?|\u30de\u30a4\u30af\u30ed\u79d2)",
+}
+# "s.ms" and "hh:mm:ss.ms" describe the digits of a time in seconds.
+_CSV_SECONDS_WITH_FRACTION = (
+    rf"(?:(?:^|[^a-z])(?:ss?|sec(?:ond)?s?)|\u79d2)[.,]\s*(?:{'|'.join(_CSV_UNIT_NAMES.values())}){_CSV_UNIT_END}"
+)
+
+
+def _csv_time_steps_per_second(label: object) -> float:
+    """Return how many units of the time column make a second, read from its label; 1 unless it names ms or µs."""
+    text = unicodedata.normalize("NFKC", str(label)).strip().lower()
+    if re.search(_CSV_SECONDS_WITH_FRACTION, text):
+        return 1.0
+    for per_second, names in _CSV_UNIT_NAMES.items():
+        if re.search(_CSV_UNIT_START + names + _CSV_UNIT_END, text):
+            return per_second
+    return 1.0
+
+
 _CSV_DELIMITERS = (",", ";", "\t", "|")
 
 
@@ -435,6 +463,8 @@ class CSVFileReader(FileReader):
     Metadata inspection eagerly parses the complete table to determine its exact
     shape and sampling rate. Sample values in the public Frame remain Dask-backed,
     and ``get_data()`` parses the table again when that graph is computed.
+    The times are in seconds unless the label of the time column ends in the unit
+    ms or µs, as in ``time[ms]``.
     Rates are estimated from the mean positive time interval without rounding
     fractional rates to integers. Only integer-near floating-point roundoff is
     corrected. A time column that gives no rate raises ``ValueError`` with its
@@ -526,7 +556,8 @@ class CSVFileReader(FileReader):
             grid = time_start + mean_interval * np.arange(len(time_values))
             grid_deviation = float(np.max(np.abs(time_values - grid)))
             allowed_deviation = _CSV_MAX_GRID_DEVIATION * mean_interval + float_tolerance
-        estimated_sr = float(1 / mean_interval)
+        per_second = _csv_time_steps_per_second(df.columns[time_index])
+        estimated_sr = float(per_second / mean_interval)
         # Correct only integer-near roundoff; fractional rates are valid.
         nearest_integer = round(estimated_sr)
         if nearest_integer > 0 and np.isclose(estimated_sr, nearest_integer, rtol=1e-12, atol=0):
@@ -555,7 +586,7 @@ class CSVFileReader(FileReader):
             "format": "CSV",
             "duration": duration,
             "ch_labels": channel_labels,
-            "time_start": time_start,
+            "time_start": time_start / per_second,
         }
 
     @classmethod

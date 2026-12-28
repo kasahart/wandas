@@ -135,7 +135,9 @@ def read(
         start: Optional start time in seconds.
         end: Optional end time in seconds.
         ch_labels: Optional replacement labels for the selected channels.
-        time_column: CSV time-column index or unique column name.
+        time_column: CSV time-column index or unique column name. Its values are
+            seconds unless the column name ends in the unit ms or µs, as in
+            ``time[ms]``, ``Time (us)`` or ``t_ms``.
         delimiter: CSV field delimiter.
         header: CSV header row, or ``None`` for a headerless file.
         file_type: Explicit registered extension of the source, for example
