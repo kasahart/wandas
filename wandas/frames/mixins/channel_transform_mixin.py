@@ -15,6 +15,7 @@ from wandas.processing.spectral import (
     require_usable_noct_fmax,
     validate_noct_recipe_params,
     validate_stft_recipe_params,
+    welch_length_advice,
 )
 
 from ...core.base_frame import BaseFrame
@@ -715,8 +716,8 @@ class ChannelTransformMixin:
         if n_samples < segment + hop:
             _warn_from_caller(
                 f"coherence averages only one segment: the signal has {n_samples} samples, with n_fft={n_fft} and "
-                f"win_length={segment}. The result is 1 at every frequency for any two signals; use a smaller n_fft "
-                "or a longer signal"
+                f"win_length={segment}. The result is 1 at every frequency for any two signals. "
+                f"{welch_length_advice(n_samples, 2)}"
             )
         return result
 

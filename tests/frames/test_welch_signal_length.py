@@ -1,5 +1,6 @@
 """Welch-type methods state when a signal holds one segment or none."""
 
+import re
 import warnings
 from typing import Any
 
@@ -22,11 +23,31 @@ def test_a_signal_without_a_segment_raises_at_the_call(method: str, n_samples: i
         getattr(_noises(n_samples), method)()
 
 
-@pytest.mark.parametrize("method", _METHODS)
-def test_the_advised_n_fft_is_computable(method: str) -> None:
-    result = getattr(_noises(1_000), method)(n_fft=1_000)
+def _advised_n_fft(message: str) -> int:
+    found = re.search(r"Use n_fft=(\d+) or smaller", message)
+    assert found, message
+    return int(found.group(1))
 
-    assert np.all(np.isfinite(result.data))
+
+@pytest.mark.parametrize("method", _METHODS)
+@pytest.mark.parametrize("n_samples", [5, 7, 999, 1_000])
+def test_the_advised_n_fft_is_computable_without_a_warning(method: str, n_samples: int) -> None:
+    with pytest.raises(ValueError, match="too short") as error:
+        getattr(_noises(n_samples), method)()
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        result = getattr(_noises(n_samples), method)(n_fft=_advised_n_fft(str(error.value)))
+        assert np.all(np.isfinite(result.data))
+
+
+def test_the_n_fft_advised_by_the_coherence_warning_stops_it() -> None:
+    with pytest.warns(UserWarning, match="only one segment") as caught:
+        _noises(2_048).coherence(n_fft=2_048, win_length=1_900)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        _noises(2_048).coherence(n_fft=_advised_n_fft(str(caught[0].message)))
 
 
 def test_no_n_fft_is_advised_for_a_signal_below_the_shortest_window() -> None:

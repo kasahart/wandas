@@ -1029,7 +1029,9 @@ class CrossSpectralFrame(PairwiseSpectralFrame):
         they were computed.  A median-averaged CSD does not give SciPy's
         coherence definition, and its values can exceed 1; deriving coherence
         from a CSD whose lineage records ``average="median"`` emits a
-        ``UserWarning``.  ``n_fft``,
+        ``UserWarning``.  A CSD of one segment gives 1 at every frequency for
+        any two signals, without the warning of :meth:`ChannelFrame.coherence`,
+        because the CSD does not hold the signal length.  ``n_fft``,
         ``window``, represented bins, source identity, and per-pair
         ``source_time_offset`` are preserved, rows use canonical
         output-major/input-minor order, and the result stays Dask-lazy.
