@@ -504,7 +504,7 @@ def _resample_with_filter_table(x: NDArrayReal, up: int, down: int) -> NDArrayRe
     n_output = _ceil_resampled_length(n_samples, Fraction(up, down))
     slowness = max(1.0, down / up)  # Input samples per sample of the slower rate.
     half = math.ceil(_RESAMPLING_HALF_LENGTH * slowness) + 1
-    offsets = np.arange(1 - half, half + 1)
+    offsets = np.arange(1 - half, half + 1, dtype=np.int64)  # The default is int32 on Windows with NumPy 1.
 
     # Rows for the fractional positions -1/phases, 0, ..., 1 + 1/phases: a cubic needs both neighbours.
     phases = math.ceil(_RESAMPLING_TABLE_PHASES / slowness)
