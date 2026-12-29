@@ -957,20 +957,26 @@ def test_select_pair_names_the_channels_for_a_repeated_or_unknown_label() -> Non
 
     with pytest.raises(KeyError, match=r"2 source channels have the label 'acc' for the output.*0: 'force', 1: 'acc'"):
         frame.select_pair("acc", "force")
-    with pytest.raises(KeyError, match=r"Unknown source channel 'mic' for the input.*0: 'force', 1: 'acc', 2: 'acc'"):
+    with pytest.raises(
+        KeyError, match=r"Unknown or unselected channel 'mic' for the input.*0: 'force', 1: 'acc', 2: 'acc'"
+    ):
         frame.select_pair(1, "mic")
 
 
-def test_an_id_that_labels_another_channel_is_refused() -> None:
+def test_an_id_that_labels_another_channel_warns_and_goes_first() -> None:
     # Generated IDs are c0, c1 and c2, so these labels name the next channel's ID.
     frame = _labelled_noise(["c1", "c2", "c3"]).coherence(n_fft=64)
 
-    with pytest.raises(KeyError, match=r"Source channel 2 has the ID and another one the label 'c2' for the output"):
-        frame.select_pair("c2", "c1")
-    assert frame.pair_row_index("c3", "c0") == 6
+    with pytest.warns(UserWarning, match=r"'c2' selects source channel 2 .*the label of channel 1") as caught:
+        selected = frame.select_pair("c2", "c0")
+
+    assert [item.filename for item in caught] == [__file__]
+    assert selected.pair_at(0) == frame.select_pair(2, 0).pair_at(0)
 
 
-def test_an_id_that_labels_its_own_channel_is_accepted() -> None:
+def test_an_id_that_labels_its_own_channel_does_not_warn() -> None:
     frame = _labelled_noise(["c0", "c1"]).coherence(n_fft=64)
 
-    assert frame.pair_row_index("c1", "c0") == 2
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        assert frame.pair_row_index("c1", "c0") == 2

@@ -26,12 +26,13 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
 
 - `select_pair()` of the pairwise results (`transfer_function()`, `coherence()`,
   `csd()`, `cross_correlation()`) takes channel labels, as in
-  `H.select_pair("acc", "force")`. A label that several channels have, or that is
-  also the ID of another channel, is refused, and the error lists the channels.
+  `H.select_pair("acc", "force")`. A label that several channels have is refused,
+  and the error lists the channels. A channel ID such as `c1` still goes first, with
+  a warning when another channel has that label.
   ペアの結果（`transfer_function()`・`coherence()`・`csd()`・`cross_correlation()`）の
   `select_pair()`が、`H.select_pair("acc", "force")`のようにチャンネルのラベルを受け付けます。
-  同じラベルのチャンネルが複数あるときや、ラベルが別のチャンネルのIDと同じときはエラーになり、
-  チャンネルの一覧を示します。
+  同じラベルのチャンネルが複数あるときはエラーになり、チャンネルの一覧を示します。`c1`のような
+  チャンネルのIDはこれまでどおり優先し、別のチャンネルがそのラベルを持つときは警告します。
 
 ## Changed / 変更
 
