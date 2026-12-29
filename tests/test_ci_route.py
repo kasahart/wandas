@@ -268,14 +268,15 @@ def _assert_numpy_floor_resolves_dependencies(native_job: dict[str, Any], workfl
     sync_step = next(step for step in native_job["steps"] if step.get("name") == "依存関係をインストール")
     numpy_step = next(step for step in native_job["steps"] if step.get("name") == "NumPy下限をインストール")
     extras = ",".join(re.findall(r"--extra (\S+)", sync_step["run"]))
-    command = f'uv pip install "numpy=={version}" -e ".[{extras}]" --group test'
-    assert command in numpy_step["run"] and "uv pip check" in numpy_step["run"], (
-        f"{workflow_name} does not install the NumPy floor together with the packages it tests, "
-        "so a locked package that needs a newer NumPy breaks the job.\n"
-        "Rule: the NumPy floor is tested with dependency versions that support it "
+    minimums = 'uv run --no-sync python scripts/minimum_requirements.py > "$RUNNER_TEMP/minimum.txt"'
+    command = f'uv pip install "numpy=={version}" -r "$RUNNER_TEMP/minimum.txt" -e ".[{extras}]" --group test'
+    assert all(text in numpy_step["run"] for text in (minimums, command, "uv pip check")), (
+        f"{workflow_name} does not install the NumPy floor together with the other declared minimums, "
+        "so a minimum that does not work reaches users unnoticed.\n"
+        "Rule: the NumPy floor is tested with the oldest versions that pyproject.toml allows "
         f"(see {CI_LANES_DOC}).\n"
         f"Fix: in the 'NumPy下限をインストール' step of .github/workflows/{workflow_name}, run\n"
-        f"  {command}\n  uv pip check"
+        f"  {minimums}\n  {command}\n  uv pip check"
     )
 
 
@@ -432,6 +433,12 @@ def test_full_lane_preserves_the_compatibility_matrix() -> None:
     assert "target in requirement.specifier" in numpy_step["run"]
     assert "checked-out revision does not declare support" in numpy_step["run"]
     _assert_numpy_floor_resolves_dependencies(native_job, "full-compatibility.yml", "$NUMPY_VERSION")
+    assert "if [ -f scripts/minimum_requirements.py ]" in numpy_step["run"], (
+        "full-compatibility.yml runs scripts/minimum_requirements.py without checking that it exists, "
+        "so the run fails for a ref from before the script was added.\n"
+        f"Rule: Full Compatibility can test an older ref (see {CI_LANES_DOC}).\n"
+        "Fix: in the 'NumPy下限をインストール' step, run the script only if [ -f scripts/minimum_requirements.py ]."
+    )
     assert workflow["on"]["schedule"]
     assert "workflow_dispatch" in workflow["on"]
     assert "workflow_call" in workflow["on"]

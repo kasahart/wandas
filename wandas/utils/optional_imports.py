@@ -172,10 +172,10 @@ def require_matplotlib_artist_type(feature: str) -> Any:
 
 
 def require_h5netcdf(feature: str) -> ModuleType:
-    module = require_dependency("h5netcdf", feature=feature)
-    # h5netcdf imports without its h5py backend and only fails when a file is opened.
+    # Without its h5py backend, h5netcdf fails either on import with an error that
+    # does not name the extra (before 1.8.3), or only when a file is opened.
     require_dependency("h5py", feature=feature)
-    return module
+    return require_dependency("h5netcdf", feature=feature)
 
 
 def require_librosa_effects(feature: str) -> ModuleType:

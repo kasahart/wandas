@@ -157,10 +157,13 @@ Python 3.15のwheelがなく、GitHubのUbuntu runnerイメージに入ってい
 ビルドされます。h5pyとloroが`cp315` wheelを出したらHDF5のstepを外し、
 Windows / Python 3.15を追加します。
 
-The jobs that test NumPy 1.26.4 resolve the dependencies again together with
-that version instead of the locked ones, because locked packages may need a
-newer NumPy. NumPy 1.26.4を確認するjobは、lockした依存パッケージが新しいNumPyを
-求めることがあるため、そのversionと合わせて依存関係を解き直します。
+The jobs that test NumPy 1.26.4 install the oldest version that `pyproject.toml`
+allows of every core dependency and of the `io` extra
+(`scripts/minimum_requirements.py`), instead of the locked ones. When one of them
+fails there, raise that minimum or support it, and say so in the release notes.
+NumPy 1.26.4を確認するjobは、lockした版ではなく、必須の依存と`io` extraについて
+`pyproject.toml`が許すいちばん古い版を入れます（`scripts/minimum_requirements.py`）。
+そこで失敗したら、下限を上げるかその版に対応し、リリースノートに書きます。
 
 Full Compatibility also gates releases, so it checks at least what the PR lane
 checks: its docs job runs every step of the `ci.yml` docs job, both lanes'

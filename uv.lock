@@ -4202,7 +4202,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "dask", specifier = ">=2024.8.0" },
+    { name = "dask", specifier = ">=2025.4.1" },
     { name = "h5netcdf", extras = ["h5py"], marker = "extra == 'io'", specifier = ">=1.6.4" },
     { name = "ipython", marker = "extra == 'marimo'" },
     { name = "librosa", marker = "extra == 'effects'" },
@@ -4213,7 +4213,7 @@ requires-dist = [
     { name = "numpy", marker = "python_full_version >= '3.13'", specifier = ">=2.0" },
     { name = "pandas" },
     { name = "scikit-learn", marker = "extra == 'sklearn'" },
-    { name = "scipy", specifier = ">=1.13.0" },
+    { name = "scipy", specifier = ">=1.15.0" },
     { name = "soundfile", specifier = ">=0.12.1" },
     { name = "tensorflow", marker = "python_full_version < '3.14' and extra == 'ml'", specifier = ">=2.13.0" },
     { name = "torch", marker = "extra == 'ml'", specifier = ">=2.0.0" },
