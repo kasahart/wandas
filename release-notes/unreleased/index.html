@@ -2328,6 +2328,24 @@
 </ul>
 <h2 id="changed">Changed / 変更<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h2>
 <ul>
+<li><code>resampling()</code> lets almost nothing fold back. Of a tone at 1.05 of the new
+  Nyquist frequency, -106 dB remains instead of -12 dB, and frequencies up to 0.90
+  of it keep their level (they lost up to 0.66 dB). Between the two the level falls
+  faster: -28 dB instead of -4 dB at 0.98. All resampled values change a little;
+  length and timing stay. It takes about 0.1 s instead of 0.01 s for 20 s of one
+  channel. Time-varying loudness and sharpness of recordings above 48 kHz move by
+  0.2 % or less; only the short peak at the start of a sound that consists of
+  tones above about 16 kHz moves more (0.34 to 0.49 sone for 22 kHz at 70 dB).
+  Recipes saved before replay all of these with the old filter.
+  <code>resampling()</code>で折り返しがほとんど残らなくなりました。新しいナイキスト周波数の1.05倍の
+  音は、これまでの-12 dBに対して-106 dBになります。0.90倍までの音は大きさが変わりません
+  （これまでは最大0.66 dB下がっていました）。その間では急に下がり、0.98倍で-4 dBから
+  -28 dBになります。リサンプリングした値はすべて少し変わりますが、長さと時刻は同じです。
+  20秒・1チャンネルの計算は約0.01秒から0.1秒になります。48 kHzを超える録音の時間変化
+  ラウドネスとシャープネスの変化は0.2%以下です。
+  約16 kHzより高い音だけの録音では、鳴り始めの短い山だけがもっと動きます
+  （70 dBの22 kHzで0.34から0.49 sone）。
+  保存済みのRecipeは、どれも元のフィルタで再生されます。</li>
 <li>Wandas needs Python 3.11 or later. Python 3.10 reached its end of life in
   October 2026, and security updates of the dependencies no longer support it. On
   Python 3.10, <code>pip</code> keeps installing Wandas 0.16.0.
@@ -2430,7 +2448,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 03:51:54 UTC">December 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 07:12:03 UTC">December 29, 2026</span>
   </span>
 
     
