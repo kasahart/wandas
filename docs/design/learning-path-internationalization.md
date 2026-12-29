@@ -105,7 +105,7 @@ learning-path/translations/06_reusable_pipeline_recipes.json
 共通文言の未使用・勝手な追加を放置しない。
 
 YAMLは読みやすいが実行時依存が増え、暗黙型の事故もある。Python辞書は翻訳者がPythonを
-編集する。TOMLはPython 3.10の標準ライブラリに `tomllib` がなく、POは標準ライブラリ
+編集する。TOMLは、この判断をした時点の下限だったPython 3.10の標準ライブラリに `tomllib` がなく、POは標準ライブラリ
 だけでは直接読めず、Markdown断片はkey/localeの集合検査を別規約にする必要がある。
 そのため今回は採用しない。gettextへの移行は、翻訳量とレビュー運用がJSONを上回った
 場合に再評価する。

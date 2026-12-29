@@ -42,8 +42,9 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   faster: -28 dB instead of -4 dB at 0.98. All resampled values change a little;
   length and timing stay. It takes about 0.1 s instead of 0.01 s for 20 s of one
   channel. Time-varying loudness and sharpness of recordings above 48 kHz move by
-  0.2 % or less; only the short peak at the start of a sound that consists of
-  tones above about 16 kHz moves more (0.34 to 0.49 sone for 22 kHz at 70 dB).
+  0.2 % or less; only the short peak at the start of a recording that begins
+  in the middle of a sound with nothing below about 13 kHz moves more (0.34 to
+  0.49 sone for 22 kHz at 70 dB). A fade of 2 ms removes that peak with either filter.
   Recipes saved before replay all of these with the old filter.
   `resampling()`で折り返しがほとんど残らなくなりました。新しいナイキスト周波数の1.05倍の
   音は、これまでの-12 dBに対して-106 dBになります。0.90倍までの音は大きさが変わりません
@@ -51,8 +52,9 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   -28 dBになります。リサンプリングした値はすべて少し変わりますが、長さと時刻は同じです。
   20秒・1チャンネルの計算は約0.01秒から0.1秒になります。48 kHzを超える録音の時間変化
   ラウドネスとシャープネスの変化は0.2%以下です。
-  約16 kHzより高い音だけの録音では、鳴り始めの短い山だけがもっと動きます
-  （70 dBの22 kHzで0.34から0.49 sone）。
+  約13 kHzより高い音だけがすでに鳴っているところから始まる録音では、先頭の短い山だけが
+  もっと動きます（70 dBの22 kHzで0.34から0.49 sone）。2 msのフェードをかけると、
+  どちらのフィルタでもこの山はなくなります。
   保存済みのRecipeは、どれも元のフィルタで再生されます。
 - Wandas needs Python 3.11 or later. Python 3.10 reached its end of life in
   October 2026, and security updates of the dependencies no longer support it. On

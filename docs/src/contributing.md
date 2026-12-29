@@ -147,23 +147,21 @@ Python 3.15, plus lint, type checking, docs, core-only wheel smoke, and Pyodide.
 lint、type check、docs、core-only wheel smoke、Pyodideを実行します。
 
 h5py (the `io` extra) publishes no Python 3.15 wheel yet, so the Python 3.15
-jobs in both lanes install `libhdf5-dev` and build h5py from source. loro (the
-`marimo` extra) has no Python 3.15 wheel either; it builds with the Rust
-toolchain that GitHub's Ubuntu runner image already has. Remove the HDF5 step
-and add Windows / Python 3.15 once h5py and loro ship `cp315` wheels.
+jobs in both lanes install `libhdf5-dev` and build h5py from source. Remove the
+HDF5 step and add Windows / Python 3.15 once h5py ships `cp315` wheels.
 h5py (`io` extra) にはまだPython 3.15のwheelがないため、両laneのPython 3.15 jobは
-`libhdf5-dev`を入れてh5pyをソースからビルドします。loro (`marimo` extra) にも
-Python 3.15のwheelがなく、GitHubのUbuntu runnerイメージに入っているRustで
-ビルドされます。h5pyとloroが`cp315` wheelを出したらHDF5のstepを外し、
-Windows / Python 3.15を追加します。
+`libhdf5-dev`を入れてh5pyをソースからビルドします。h5pyが`cp315` wheelを出したら
+HDF5のstepを外し、Windows / Python 3.15を追加します。
 
 The jobs that test NumPy 1.26.4 install the oldest version that `pyproject.toml`
-allows of every core dependency and of the `io` extra
+allows of every core dependency and of the `io` extra that has a minimum
 (`scripts/minimum_requirements.py`), instead of the locked ones. When one of them
 fails there, raise that minimum or support it, and say so in the release notes.
-NumPy 1.26.4を確認するjobは、lockした版ではなく、必須の依存と`io` extraについて
+For a ref from before that script, Full Compatibility tests the NumPy minimum only.
+NumPy 1.26.4を確認するjobは、lockした版ではなく、下限のある必須の依存と`io` extraについて
 `pyproject.toml`が許すいちばん古い版を入れます（`scripts/minimum_requirements.py`）。
 そこで失敗したら、下限を上げるかその版に対応し、リリースノートに書きます。
+このスクリプトがない古いrefでは、Full CompatibilityはNumPyの下限だけを確認します。
 
 Full Compatibility also gates releases, so it checks at least what the PR lane
 checks: its docs job runs every step of the `ci.yml` docs job, both lanes'

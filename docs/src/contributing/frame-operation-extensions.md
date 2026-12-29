@@ -394,10 +394,16 @@ check operation-specific runtime shape, sampling rate, class, and metadata at
 apply time; the common executor checks named inputs, graph kinds, and the
 authoritative semantic lineage. Keep omitted arguments omitted in serialized
 params so input-dependent defaults are resolved by the handler during replay.
+For example, `fft()` takes its `n_fft` from the length of the new input.
+The `fmax` of `noct_spectrum()` is an exception: the resolved value is recorded, so
+a Recipe gives the same bands at every sampling rate, or an error that names the
+highest usable value.
 parameter validatorはpureで完全なplan検証時に実行します。handlerはapply時にruntimeのshape、
 sampling rate、class、metadataを検証し、common executorはnamed input、graph kind、semantic
 lineageを検証します。省略引数はserialized paramsでも省略状態を保ち、input依存defaultはreplay時に
-handlerで解決します。
+handlerで解決します。たとえば`fft()`の`n_fft`は、新しい入力の長さで決まります。
+`noct_spectrum()`の`fmax`は例外で、決まった値を記録します。そのためRecipeは、どの
+サンプリング周波数でも同じ帯域を返すか、使える最大値を示すerrorになります。
 
 Add a focused test for the full probe. Cover at least the operation's metadata,
 source-time offsets, input order, mutation isolation, lazy behavior, deterministic
