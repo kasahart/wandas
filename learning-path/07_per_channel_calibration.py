@@ -416,7 +416,8 @@ def _(mo, pd, replayed, t):
 
 @app.cell
 def _(configured_signal, np, pathlib, tempfile, wd):
-    with tempfile.TemporaryDirectory() as temporary_directory:
+    # Windows cannot delete a .wdf file while a Frame loaded from it still has it open.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporary_directory:
         wdf_path = pathlib.Path(temporary_directory) / "calibrated.wdf"
         configured_signal.save(wdf_path)
         loaded_signal = wd.load(wdf_path)
