@@ -139,7 +139,10 @@ def test_csv_rate_that_the_printed_times_contradict_is_not_taken() -> None:
 def test_csv_rate_is_not_rounded_beyond_the_digits(rate: float, decimals: int, samples: int, start: float) -> None:
     times = np.array([float(f"{start + i / rate:.{decimals}f}") for i in range(samples)])
     frame = wd.read(_printed_times(rate, decimals, samples, start), file_type="csv")
-    assert frame.sampling_rate == pytest.approx((samples - 1) / (times[-1] - times[0]), rel=1e-8)
+    duration = times[-1] - times[0]
+    # pandas parses some times one float64 spacing off, depending on its version.
+    parsing = 2 * np.spacing(times[-1]) / duration
+    assert frame.sampling_rate == pytest.approx((samples - 1) / duration, rel=1e-8 + parsing)
     assert frame.sampling_rate != round(rate)
 
 
