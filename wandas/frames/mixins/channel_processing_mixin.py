@@ -12,6 +12,7 @@ from wandas.core.metadata import (
     ChannelMetadata,
     _format_level_unit,
     _require_amplitude_channels,
+    _warn_from_caller,
 )
 from wandas.frames._frame_time import TimeReference, TimeValue, _local_time_range, _nearest_sample
 from wandas.frames.roughness import RoughnessFrame
@@ -84,8 +85,22 @@ def _psychoacoustic_channel_metadata(
     return channel_metadata
 
 
+def _warn_unless_pascal(frame: Any, metric: str) -> None:
+    """Warn once when a sound-quality metric takes samples in another unit as sound pressure."""
+    others = [f"{ch.label!r} [{ch.unit or 'no unit'}]" for ch in frame._channel_metadata if ch.unit != "Pa"]
+    if not others:
+        return
+    named = ", ".join(others[:3]) + (f" and {len(others) - 3} more" if len(others) > 3 else "")
+    _warn_from_caller(
+        f"{metric} takes the samples as sound pressure in Pa, but the unit is another one for {named}; "
+        "the result is only valid for a calibrated sound pressure, so set the "
+        'unit first, for example with_calibration([ChannelCalibration(factor, unit="Pa")])'
+    )
+
+
 def _apply_psychoacoustic(frame: Any, operation_name: str, **params: Any) -> Any:
     """Apply a time-varying psychoacoustic operation with its result unit."""
+    _warn_unless_pascal(frame, operation_name)
     operation = create_operation(operation_name, frame.sampling_rate, **params)
     return frame._apply_operation_instance(
         operation,
@@ -1232,7 +1247,8 @@ class ChannelProcessingMixin:
         Examples:
             Calculate loudness for a signal:
             >>> import wandas as wd
-            >>> signal = wd.read("audio.wav")
+            >>> calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale
+            >>> signal = wd.read("audio.wav").with_calibration([calibration])
             >>> loudness = signal.loudness_zwtv(field_type="free")
             >>> loudness.plot(title="Time-varying Loudness")
 
@@ -1241,6 +1257,9 @@ class ChannelProcessingMixin:
             >>> loudness_diffuse = signal.loudness_zwtv(field_type="diffuse")
 
         Notes:
+            - The samples are taken as sound pressure in Pa. A channel in another
+              unit, such as ``FS`` of an audio file, gives a warning; apply
+              ``with_calibration()`` with the unit ``Pa`` first.
             - A channel that contains NaN does not give NaN here: MoSQITo
               returns finite values for it, and from the first NaN onwards
               the loudness decays towards 0 sone, so the result looks valid.
@@ -1277,6 +1296,7 @@ class ChannelProcessingMixin:
     @recipe_operation("wandas.audio.loudness_zwtv", version=1, extras=("psychoacoustic",))
     def _loudness_zwtv_recipe_v1(self: T_Processing, field_type: Literal["free", "diffuse"] = "free") -> T_Processing:
         """Replay released Recipe v1, whose result kept the input channel unit."""
+        _warn_unless_pascal(self, "loudness_zwtv")
         return cast(T_Processing, self._apply_named_operation("loudness_zwtv", field_type=field_type))
 
     def loudness_zwst(self: ProcessingFrameProtocol, field_type: Literal["free", "diffuse"] = "free") -> "NDArrayReal":
@@ -1306,7 +1326,8 @@ class ChannelProcessingMixin:
         Examples:
             Calculate steady-state loudness for a fan noise:
             >>> import wandas as wd
-            >>> signal = wd.read("fan_noise.wav")
+            >>> calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale
+            >>> signal = wd.read("fan_noise.wav").with_calibration([calibration])
             >>> loudness = signal.loudness_zwst(field_type="free")
             >>> print(f"Channel 0 loudness: {loudness[0]:.2f} sones")
             >>> print(f"Mean loudness: {loudness.mean():.2f} sones")
@@ -1318,6 +1339,9 @@ class ChannelProcessingMixin:
             >>> print(f"Diffuse field: {loudness_diffuse[0]:.2f} sones")
 
         Notes:
+            - The samples are taken as sound pressure in Pa. A channel in another
+              unit, such as ``FS`` of an audio file, gives a warning; apply
+              ``with_calibration()`` with the unit ``Pa`` first.
             - A channel that contains NaN does not give NaN here: MoSQITo
               returns finite values for it (for example 0 sone), so the result
               looks valid. Check the input first, for example with
@@ -1336,6 +1360,7 @@ class ChannelProcessingMixin:
         """
         from wandas.processing.psychoacoustic import LoudnessZwst
 
+        _warn_unless_pascal(self, "loudness_zwst")
         operation = LoudnessZwst(self.sampling_rate, field_type=field_type)
         return self._compute_scalar_metric(operation)
 
@@ -1367,7 +1392,8 @@ class ChannelProcessingMixin:
         Examples:
             Calculate roughness for a motor noise:
             >>> import wandas as wd
-            >>> signal = wd.read("motor_noise.wav")
+            >>> calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale
+            >>> signal = wd.read("motor_noise.wav").with_calibration([calibration])
             >>> roughness = signal.roughness_dw(overlap=0.5)
             >>> roughness.plot(ylabel="Roughness [asper]")
 
@@ -1378,12 +1404,15 @@ class ChannelProcessingMixin:
             >>> print(f"Max: {max_roughness:.2f} asper")
 
             Compare before and after modification:
-            >>> before = wd.read("motor_before.wav").roughness_dw()
-            >>> after = wd.read("motor_after.wav").roughness_dw()
+            >>> before = wd.read("motor_before.wav").with_calibration([calibration]).roughness_dw()
+            >>> after = wd.read("motor_after.wav").with_calibration([calibration]).roughness_dw()
             >>> improvement = before.data.mean() - after.data.mean()
             >>> print(f"Roughness reduction: {improvement:.2f} asper")
 
         Notes:
+            - The samples are taken as sound pressure in Pa. A channel in another
+              unit, such as ``FS`` of an audio file, gives a warning; apply
+              ``with_calibration()`` with the unit ``Pa`` first.
             - A channel that contains NaN does not give NaN here: MoSQITo
               returns finite values for it (for example 0 asper), so the result
               looks valid. Check the input first, for example with
@@ -1420,6 +1449,7 @@ class ChannelProcessingMixin:
     @recipe_operation("wandas.audio.roughness_dw", version=1, extras=("psychoacoustic",))
     def _roughness_dw_recipe_v1(self: T_Processing, overlap: float = 0.5) -> T_Processing:
         """Replay released Recipe v1, whose result kept the input channel unit."""
+        _warn_unless_pascal(self, "roughness_dw")
         return cast(T_Processing, self._apply_named_operation("roughness_dw", overlap=overlap))
 
     @recipe_operation("wandas.audio.roughness_dw_spec", version=2, extras=("psychoacoustic",))
@@ -1457,7 +1487,8 @@ class ChannelProcessingMixin:
             Analyze frequency-specific roughness:
             >>> import wandas as wd
             >>> import numpy as np
-            >>> signal = wd.read("motor.wav")
+            >>> calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale
+            >>> signal = wd.read("motor.wav").with_calibration([calibration])
             >>> roughness_spec = signal.roughness_dw_spec(overlap=0.5)
             >>>
             >>> # Plot Bark-Time heatmap
@@ -1477,6 +1508,9 @@ class ChannelProcessingMixin:
             >>> # This should match signal.roughness_dw(overlap=0.5).data
 
         Notes:
+            - The samples are taken as sound pressure in Pa. A channel in another
+              unit, such as ``FS`` of an audio file, gives a warning; apply
+              ``with_calibration()`` with the unit ``Pa`` first.
             - A channel that contains NaN does not give NaN here: MoSQITo
               returns finite values for it (for example 0 asper), so the result
               looks valid. Check the input first, for example with
@@ -1496,11 +1530,13 @@ class ChannelProcessingMixin:
             Daniel, P., & Weber, R. (1997). "Psychoacoustical roughness:
             Implementation of an optimized model." Acustica, 83, 113-123.
         """
+        _warn_unless_pascal(self, "roughness_dw_spec")
         return cast(Any, self)._roughness_spec_frame(overlap, unit_from_metric=True)
 
     @recipe_operation("wandas.audio.roughness_dw_spec", version=1, extras=("psychoacoustic",))
     def _roughness_dw_spec_recipe_v1(self: ProcessingFrameProtocol, overlap: float = 0.5) -> "RoughnessFrame":
         """Replay released Recipe v1, whose result kept the input channel unit."""
+        _warn_unless_pascal(self, "roughness_dw_spec")
         return cast(Any, self)._roughness_spec_frame(overlap, unit_from_metric=False)
 
     def _roughness_spec_frame(
@@ -1627,11 +1663,15 @@ class ChannelProcessingMixin:
 
         Examples:
             >>> import wandas as wd
-            >>> signal = wd.read("sharp_sound.wav")
+            >>> calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale
+            >>> signal = wd.read("sharp_sound.wav").with_calibration([calibration])
             >>> sharpness = signal.sharpness_din(weighting="din", field_type="free")
             >>> print(f"Mean sharpness: {sharpness.data.mean():.2f} acum")
 
         Notes:
+            - The samples are taken as sound pressure in Pa. A channel in another
+              unit, such as ``FS`` of an audio file, gives a warning; apply
+              ``with_calibration()`` with the unit ``Pa`` first.
             - A channel that contains NaN does not give NaN here: MoSQITo
               returns finite values for it (from the first NaN onwards the
               sharpness decays towards 0 acum), so the result looks valid.
@@ -1667,6 +1707,7 @@ class ChannelProcessingMixin:
         field_type: Literal["free", "diffuse"] = "free",
     ) -> T_Processing:
         """Replay released Recipe v1, whose result kept the input channel unit."""
+        _warn_unless_pascal(self, "sharpness_din")
         result = self._apply_named_operation("sharpness_din", weighting=weighting, field_type=field_type)
         return cast(T_Processing, result)
 
@@ -1699,11 +1740,15 @@ class ChannelProcessingMixin:
 
         Examples:
             >>> import wandas as wd
-            >>> signal = wd.read("constant_tone.wav")
+            >>> calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale
+            >>> signal = wd.read("constant_tone.wav").with_calibration([calibration])
             >>> sharpness = signal.sharpness_din_st(weighting="din", field_type="free")
             >>> print(f"Steady-state sharpness: {sharpness[0]:.2f} acum")
 
         Notes:
+            - The samples are taken as sound pressure in Pa. A channel in another
+              unit, such as ``FS`` of an audio file, gives a warning; apply
+              ``with_calibration()`` with the unit ``Pa`` first.
             - Sharpness is measured in acum (acum = 1 when the sound has the
           same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)
             - A sound below 0.1 sone, such as silence, is too quiet to have a
@@ -1718,5 +1763,6 @@ class ChannelProcessingMixin:
         """
         from wandas.processing.psychoacoustic import SharpnessDinSt
 
+        _warn_unless_pascal(self, "sharpness_din_st")
         operation = SharpnessDinSt(self.sampling_rate, weighting=weighting, field_type=field_type)
         return self._compute_scalar_metric(operation)

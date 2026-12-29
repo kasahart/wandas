@@ -45,6 +45,13 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   より狭いときに警告し、必要な`n_fft`と使える最も低い帯域を示します。このような帯域の
   レベルは何dBもずれることがあります。値は変わりません。
 
+- The sound-quality metrics (`loudness_*`, `roughness_*`, `sharpness_*`) warn when
+  a channel is not in Pa, for example an audio file read without calibration.
+  They take the samples as sound pressure in Pa. The values are the same.
+  音質指標（`loudness_*`・`roughness_*`・`sharpness_*`）が、単位がPaでないチャンネル
+  （校正していない音声ファイルなど）で警告するようになりました。これらはサンプルを
+  Paの音圧として計算します。値は変わりません。
+
 ## Fixed / 修正
 
 - `noct_spectrum()` without `fmax` works below about 45 kHz. It used 20 kHz at
