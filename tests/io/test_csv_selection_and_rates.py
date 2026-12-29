@@ -94,6 +94,51 @@ def test_csv_time_unit_in_the_label_sets_rate_and_offset(label: str, per_second:
     np.testing.assert_array_equal(frame.data, np.arange(50))
 
 
+def _printed_times(rate: float, decimals: int, samples: int, start: float = 0.0) -> bytes:
+    rows = "\n".join(f"{start + i / rate:.{decimals}f},{i}" for i in range(samples))
+    return f"time,value\n{rows}\n".encode()
+
+
+@pytest.mark.parametrize("start", [0.0, 1.2345])
+@pytest.mark.parametrize(
+    ("rate", "decimals", "samples"),
+    [
+        (48_000.0, 5, 4_800),
+        (44_100.0, 6, 4_410),
+        (8_000.0, 4, 800),  # Every fourth time lies halfway between two printed ones.
+        (96_000.0, 5, 96_000),
+        (44_100.5, 9, 44_100),
+    ],
+)
+def test_csv_rate_has_the_fewest_decimals_that_give_the_printed_times(
+    rate: float, decimals: int, samples: int, start: float
+) -> None:
+    csv = _printed_times(rate, decimals, samples, start)
+    assert wd.read(csv, file_type="csv").sampling_rate == rate
+
+
+def test_csv_with_rounded_times_joins_a_frame_of_the_nominal_rate() -> None:
+    frame = wd.read(_printed_times(48_000, 5, 4_800), file_type="csv")
+    np.testing.assert_array_equal((frame + wd.from_numpy(np.ones(4_800), 48_000)).data, np.arange(4_800) + 1)
+
+
+def test_csv_rate_that_the_printed_times_contradict_is_not_taken() -> None:
+    # 44100.5 Hz drifts 11 us from 44100 Hz in a second, more than 6 decimals can hide.
+    assert wd.read(_printed_times(44_100.5, 6, 44_100), file_type="csv").sampling_rate == 44_100.5
+
+
+def test_csv_equal_intervals_keep_their_own_rate() -> None:
+    # 2 Hz would also print as 0.0, 0.4 with one decimal, but nothing shows that the times are rounded.
+    assert wd.read(b"time,a\n0,1\n0.4,2\n", file_type="csv").sampling_rate == pytest.approx(2.5)
+
+
+def test_csv_times_that_jitter_beyond_their_digits_keep_the_mean_rate() -> None:
+    times = np.arange(1_000) / 1_000 + 1e-5 * np.random.default_rng(0).normal(size=1_000)
+    rows = "\n".join(f"{time:.9f},0" for time in times)
+    frame = wd.read(f"time,a\n{rows}\n".encode(), file_type="csv")
+    assert frame.sampling_rate == pytest.approx(1 / np.mean(np.diff(np.round(times, 9))), rel=1e-12)
+
+
 def test_csv_fractional_rate_partial_read_retains_source_time() -> None:
     csv = b"time,value\n10,1\n10.4,2\n10.8,3\n11.2,4\n11.6,5\n12,6\n"
     frame = wd.read(csv, file_type="csv", start=0.8, end=1.6)

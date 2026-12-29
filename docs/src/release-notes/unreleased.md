@@ -20,6 +20,13 @@ Changes after [Wandas 0.17.0](v0.17.0.md).
   小さい値です。48000.12 Hzから48000 Hzのようにほとんど同じ周波数では、メモリは2.6 GBから
   140 MBに減りますが、時間は12秒から約20秒に延びます。65,536 Hzまでの整数の周波数どうしと、
   96や192 kHzから44.1 kHzのように簡単な比になる周波数どうしの結果は、まったく同じです。
+- The sampling rate of a CSV file is the one with the fewest decimals, whole hertz
+  first, that gives the times to their printed digits. 48 kHz times printed with
+  5 decimals now read as 48000 Hz instead of 47999.996 Hz, so the recording can be
+  added to one of 48 kHz.
+  CSVファイルのサンプリング周波数が、時刻の書かれた桁まで合う範囲で小数の桁が最も少ない値
+  （整数のHzを優先）になりました。小数5桁で書かれた48 kHzの時刻は、47999.996 Hzではなく
+  48000 Hzとして読まれるため、48 kHzの録音と足し合わせられます。
 
 ## Compatibility and migration / 互換性と移行
 
@@ -27,8 +34,10 @@ Changes after [Wandas 0.17.0](v0.17.0.md).
 | --- | --- | --- | --- | --- | --- |
 | `resampling()` between rates without a simple ratio and results computed from it, the `wandas.audio.resampling` Recipe node | Stable / Serialized, numeric change with a new operation version (3) | None | Compute both sides of a comparison with the same Wandas version; a Recipe saved before replays the longer ratio | Next release | Digits beyond the precision of a clock cost gigabytes [#805](https://github.com/kasahart/wandas/issues/805) |
 | `loudness_zwtv()` and `sharpness_din()` of recordings above 48 kHz with such a rate, and their Recipe nodes | Stable / Serialized, numeric change with a new operation version (4) | None | None; Recipes saved before replay the longer ratio | Next release | They resample to 48 kHz first [#805](https://github.com/kasahart/wandas/issues/805) |
+| `sampling_rate` of CSV files with rounded times, and results computed from it | Stable, numeric change | None | Read the file again; compute both sides of a comparison with the same Wandas version | Next release | The digits beyond the printed times had no meaning [#817](https://github.com/kasahart/wandas/issues/817) |
 
 | 対象 | 分類 | 非推奨の開始 | 置き換え・移行 | 変更version | 例外の理由と判断 |
 | --- | --- | --- | --- | --- | --- |
 | 簡単な比にならない周波数どうしの`resampling()`とその後の計算結果、Recipeノード`wandas.audio.resampling` | Stable / Serialized、操作のversionを3に上げた数値の変更 | なし | 比べる結果は同じ版のWandasで計算する。保存済みのRecipeは元の比で再生される | 次のリリース | 時計の精度より細かい桁のために数GBのメモリを使っていたため [#805](https://github.com/kasahart/wandas/issues/805) |
 | 48 kHzを超えるそのような周波数の録音の`loudness_zwtv()`と`sharpness_din()`、およびそのRecipeノード | Stable / Serialized、操作のversionを4に上げた数値の変更 | なし | 対応不要。保存済みのRecipeは元の比で再生される | 次のリリース | 先に48 kHzへリサンプリングするため [#805](https://github.com/kasahart/wandas/issues/805) |
+| 時刻が丸められたCSVファイルの`sampling_rate`とその後の計算結果 | Stable、数値の変更 | なし | ファイルを読み直す。比べる結果は同じ版のWandasで計算する | 次のリリース | 書かれた時刻より細かい桁には意味がなかったため [#817](https://github.com/kasahart/wandas/issues/817) |
