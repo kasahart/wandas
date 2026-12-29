@@ -155,7 +155,7 @@ def test_resampling_channel_wise_execution_preserves_frame_contract() -> None:
     assert result.operation_history == [
         {
             "operation": "wandas.audio.resampling",
-            "version": 2,
+            "version": 3,
             "params": {"target_sr": 16_000},
         }
     ]

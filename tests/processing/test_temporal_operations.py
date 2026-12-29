@@ -1,5 +1,6 @@
 import math
 import tracemalloc
+from fractions import Fraction
 from unittest import mock
 
 import numpy as np
@@ -727,30 +728,51 @@ class TestReSampling:
         assert r.sampling_rate == 16000
         assert r.target_sr == 22050
 
-    def test_resampling_ratio_is_bounded_for_small_rate_differences(self) -> None:
-        """Tiny sampling-rate corrections must not create huge polyphase factors."""
-        up, down = _resampling_ratio(48000.0, 48000.0001)
+    @pytest.mark.parametrize(
+        ("source", "target", "ratio"),
+        [
+            # Rates up to 65,536 Hz in whole hertz, and other simple ratios, are exact.
+            (44100, 48000, (160, 147)),
+            (48000, 44101, (44101, 48000)),
+            (65536, 11025, (11025, 65536)),
+            (192000, 44100, (147, 640)),
+            (51200, 0.5, (1, 102400)),
+            # Others are the simplest fraction within 1e-8.
+            (44100.5, 48000, (13811, 12689)),
+            (44100.12345, 48000, (2437, 2239)),
+            (48000.0, 48000.0001, (1, 1)),
+            (48000.12, 48000, (398407, 398408)),
+        ],
+    )
+    def test_resampling_ratio_takes_eight_significant_digits(
+        self, source: float, target: float, ratio: tuple[int, int]
+    ) -> None:
+        assert _resampling_ratio(source, target) == ratio
 
-        assert max(up, down) <= 1_000_000
+    def test_resampling_ratio_stays_within_its_tolerance(self) -> None:
+        """36 microseconds in an hour, whatever the rates (#805)."""
+        for source, target in np.random.default_rng(805).uniform(1000, 200_000, size=(200, 2)):
+            up, down = _resampling_ratio(source, target)
+            assert abs(Fraction(up, down) / (Fraction(str(target)) / Fraction(str(source))) - 1) <= Fraction(1, 10**8)
 
-    def test_resampling_near_identical_rate_uses_exact_output_length(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Bounded polyphase fallback still returns the advertised duration."""
-        data = np.arange(1000, dtype=float).reshape(1, -1)
-        resampler = ReSampling(sampling_rate=1000.0, target_sr=1000.0001)
-
-        def fail_polyphase(*args: object, **kwargs: object) -> None:
-            raise AssertionError("near-identical rates should use exact-length fallback")
-
-        def fake_resample(x: NDArrayReal, num: int, axis: int) -> NDArrayReal:
-            assert num == resampler.calculate_output_shape(data.shape)[-1]
-            return np.zeros((*x.shape[:-1], num), dtype=float)
-
-        monkeypatch.setattr("scipy.signal.resample_poly", fail_polyphase)
-        monkeypatch.setattr("scipy.signal.resample", fake_resample)
+    @pytest.mark.parametrize(
+        ("source", "target", "n_samples"),
+        [
+            pytest.param(44100.12345, 48000, 53589, id="the-rounded-ratio-gives-one-sample-more"),
+            pytest.param(8000.123, 8192, 5587, id="the-rounded-ratio-gives-one-sample-less"),
+            pytest.param(1000.0, 1000.0001, 1001, id="almost-equal-rates"),
+        ],
+    )
+    def test_resampling_keeps_the_length_of_the_exact_ratio(self, source: float, target: float, n_samples: int) -> None:
+        data = np.cos(2 * np.pi * 100.0 * np.arange(n_samples) / source).reshape(1, -1)
+        resampler = ReSampling(source, target)
 
         result = resampler._process(data)
 
         assert result.shape == resampler.calculate_output_shape(data.shape)
+        expected = np.cos(2 * np.pi * 100.0 * np.arange(result.shape[-1]) / target)
+        # Away from the ends of the recording. 1.2e-3 is 0.01 dB, the ripple of the filter.
+        np.testing.assert_allclose(result[0, 200:-200], expected[200:-200], rtol=0, atol=1.2e-3)
 
     @pytest.mark.parametrize("dtype", [np.float64, np.float32, np.int16])
     @pytest.mark.parametrize(
@@ -778,10 +800,11 @@ class TestReSampling:
         # 1e-12 of the largest input: rounding of the 150 or more products in each output sample.
         np.testing.assert_allclose(result, expected, rtol=0, atol=1e-12 * np.abs(data).max(initial=0))
 
-    def test_resampling_between_measured_rates_needs_little_memory(self) -> None:
-        """A rate such as 44100.12345 Hz took 3.9 GB for 10 s of one channel (#805)."""
-        resampler = ReSampling(44100.12345, 48000)
-        time = np.arange(44100, dtype=np.float64) / 44100.12345
+    @pytest.mark.parametrize("source", [44100.12345, 48000.12])
+    def test_resampling_between_measured_rates_needs_little_memory(self, source: float) -> None:
+        """Such rates took 3.9 and 2.6 GB (#805)."""
+        resampler = ReSampling(source, 48000)
+        time = np.arange(44100, dtype=np.float64) / source
         data = np.sin(2 * np.pi * 1000.0 * time).reshape(1, -1)
 
         tracemalloc.start()
@@ -802,8 +825,8 @@ class TestReSampling:
     @pytest.mark.parametrize(
         ("source", "target", "expected"),
         [
-            (44100.12345, 48000, True),
-            (48000.37, 100, True),
+            (48000.12, 48000, True),
+            (44100.12345, 48000, False),
             (44100, 48000, False),
             # The table would be larger than the whole filter.
             (51200, 0.5, False),

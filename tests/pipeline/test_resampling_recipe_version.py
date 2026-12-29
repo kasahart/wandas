@@ -1,4 +1,4 @@
-"""Resampling: the response of the anti-aliasing filter and the replay of Recipe v1 (#775)."""
+"""Resampling: the response of the anti-aliasing filter and the replay of released Recipes (#775, #805)."""
 
 from typing import Any
 
@@ -40,10 +40,10 @@ def test_the_result_keeps_its_length_and_place_in_time(rate: int, target: int) -
     np.testing.assert_allclose(result.data, np.exp(-(((result.time - 0.5) / 0.002) ** 2)), atol=1e-4)
 
 
-def _recipe(version: int) -> dict[str, Any]:
+def _recipe(version: int, target: float = 16_000) -> dict[str, Any]:
     return {
         "schema": "wandas.recipe",
-        "version": 2,
+        "version": 3,
         "inputs": [{"id": "input-0", "name": "signal", "kind": "frame"}],
         "nodes": [
             {
@@ -51,7 +51,7 @@ def _recipe(version: int) -> dict[str, Any]:
                 "operation": "wandas.audio.resampling",
                 "version": version,
                 "inputs": ["input-0"],
-                "params": {"$type": "map", "entries": [["target_sr", 16_000]]},
+                "params": {"$type": "map", "entries": [["target_sr", target]]},
             }
         ],
         "output": "node-0",
@@ -70,9 +70,28 @@ def test_released_v1_replays_the_default_filter_of_scipy(dtype: type[Any]) -> No
     assert replayed.operation_history[-1]["version"] == 1
 
 
-def test_current_calls_record_v2() -> None:
+def test_released_v2_replays_the_longer_ratio_and_the_fft() -> None:
+    values = np.random.default_rng(0).normal(size=(1, 2_000))
+    taps = signal.firwin(2 * 74 * 80_001 + 1, 0.9565 / 80_001, window=("kaiser", 10.0))
+
+    # 8000 to 8000.1 Hz: version 3 takes a simpler ratio.
+    source = wd.from_numpy(values, 8_000)
+    replayed = RecipePlan.from_dict(_recipe(2, 8_000.1)).apply({"signal": source})
+    released = signal.resample_poly(values, 80_001, 80_000, axis=-1, window=taps)
+    np.testing.assert_array_equal(np.atleast_2d(replayed.data), released)
+    assert replayed.operation_history[-1]["version"] == 2
+    assert not np.array_equal(replayed.data, source.resampling(8_000.1).data)
+
+    # A ratio beyond a factor of 1,000,000 went through the FFT.
+    replayed = RecipePlan.from_dict(_recipe(2, 8_000.0001)).apply({"signal": source})
+    np.testing.assert_array_equal(np.atleast_2d(replayed.data), signal.resample(values, 2_001, axis=-1))
+
+
+def test_current_calls_record_v3() -> None:
     source = wd.from_numpy(np.random.default_rng(0).normal(size=(2, 4_800)), 48_000)
     result = source.resampling(16_000)
 
-    assert result.operation_history[-1]["version"] == 2
+    assert result.operation_history[-1]["version"] == 3
+    np.testing.assert_array_equal(RecipePlan.from_dict(_recipe(3)).apply({"signal": source}).data, result.data)
+    # Between common rates, both versions give the same values.
     np.testing.assert_array_equal(RecipePlan.from_dict(_recipe(2)).apply({"signal": source}).data, result.data)

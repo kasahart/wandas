@@ -314,7 +314,7 @@ def _requires_scaled_square(
     return bool(np.any(((x > 0) & (x < lower)) | ((x < 0) & (x > -lower))))
 
 
-MAX_RESAMPLING_FACTOR = 1_000_000
+MAX_RESAMPLING_FACTOR = 1_000_000  # Only for the replay of Recipes saved before version 3.
 
 
 def _centered_frame_count(n_samples: int, frame_length: int, hop_length: int) -> int:
@@ -439,8 +439,24 @@ def _ceil_resampled_length(n_samples: int, ratio: Fraction) -> int:
     return (n_samples * ratio.numerator + ratio.denominator - 1) // ratio.denominator
 
 
+def _simplest_fraction_between(low: Fraction, high: Fraction) -> Fraction:
+    """Return the fraction with the smallest denominator in the interval of positive numbers."""
+    whole = math.ceil(low)
+    if whole <= high:
+        return Fraction(whole)
+    whole -= 1
+    return whole + 1 / _simplest_fraction_between(1 / (high - whole), 1 / (low - whole))
+
+
 def _resampling_ratio(source_sr: float, target_sr: float) -> tuple[int, int]:
-    ratio = _resampling_fraction(source_sr, target_sr).limit_denominator(MAX_RESAMPLING_FACTOR)
+    """Return the ratio of the rates, taken to 8 significant digits when it is not a simple one.
+
+    More digits than that say nothing about a real clock, and following them makes the filter
+    needlessly long (#805).
+    """
+    ratio = _resampling_fraction(source_sr, target_sr)
+    if max(ratio.numerator, ratio.denominator) > _MAX_WHOLE_FILTER_FACTOR:
+        ratio = _simplest_fraction_between(ratio * (1 - _RATIO_TOLERANCE), ratio * (1 + _RATIO_TOLERANCE))
     return ratio.numerator, ratio.denominator
 
 
@@ -450,9 +466,13 @@ def _resampling_ratio(source_sr: float, target_sr: float) -> tuple[int, int]:
 _RESAMPLING_HALF_LENGTH = 74
 _RESAMPLING_CUTOFF = 0.9565
 _RESAMPLING_KAISER_BETA = 10.0
-# resample_poly needs the whole filter at the raised rate, which grows with the larger factor: about
-# 330 MB while it is computed at this one. Above it, the weights are read from a table (#805).
-_MAX_WHOLE_FILTER_FACTOR = 50_000
+# Ratios up to this factor, which covers all whole-hertz rates up to it, are exact. resample_poly
+# needs the whole filter at the raised rate, about 450 MB while it is computed at this factor.
+_MAX_WHOLE_FILTER_FACTOR = 65_536
+# Relative change of a longer ratio: 36 microseconds in an hour, 1/20 of what a recorder with a
+# precise clock (0.2 ppm) is off. Rates that are almost equal have no simple ratio within it; their
+# weights are read from a table of the filter (#805).
+_RATIO_TOLERANCE = Fraction(1, 10**8)
 # Table rows per sample of the slower rate. Cubic interpolation between them is exact to rounding.
 _RESAMPLING_TABLE_PHASES = 4096
 _RESAMPLING_BLOCK_WEIGHTS = 80_000
@@ -613,11 +633,12 @@ class ReSampling(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
         logger.debug(f"Applying resampling to array with shape: {x.shape}")
         up, down = _resampling_ratio(self.sampling_rate, self.target_sr)
         target_len = self.calculate_output_shape(x.shape)[-1]
-        poly_len = _ceil_resampled_length(x.shape[-1], Fraction(up, down))
-        if poly_len == target_len:
-            result: NDArrayReal = self._resample_poly(x, up, down)
-        else:
-            result = scipy.signal.resample(x, target_len, axis=-1)
+        # The length follows the exact ratio. Where the rounded one gives a shorter result, silence
+        # after the end, which the filter assumes anyway, makes up for it.
+        needed = (target_len - 1) * down // up + 1
+        if needed > x.shape[-1] > 0:
+            x = np.pad(x, [(0, 0)] * (x.ndim - 1) + [(0, needed - x.shape[-1])])
+        result = self._resample_poly(x, up, down)[..., :target_len]
         logger.debug(f"Resampling applied, returning result with shape: {result.shape}")
         return result
 
@@ -633,7 +654,23 @@ class ReSampling(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
         return self._output_dtype(input_dtype)
 
 
-class _RecipeReSamplingV1(ReSampling):
+class _RecipeReSamplingV2(ReSampling):
+    """Replay Recipe v2, which followed the ratio of the rates to a factor of 1,000,000."""
+
+    def _process(self, x: NDArrayReal) -> NDArrayReal:
+        ratio = _resampling_fraction(self.sampling_rate, self.target_sr).limit_denominator(MAX_RESAMPLING_FACTOR)
+        target_len = self.calculate_output_shape(x.shape)[-1]
+        if _ceil_resampled_length(x.shape[-1], ratio) == target_len:
+            return self._resample_poly(x, ratio.numerator, ratio.denominator)
+        result: NDArrayReal = scipy.signal.resample(x, target_len, axis=-1)
+        return result
+
+    def _resample_poly(self, x: NDArrayReal, up: int, down: int) -> NDArrayReal:
+        window = _anti_alias_filter(up, down, self._output_dtype(x.dtype))
+        return scipy.signal.resample_poly(x, up, down, axis=-1, window=window)
+
+
+class _RecipeReSamplingV1(_RecipeReSamplingV2):
     """Replay Recipe v1, which used the default filter of ``resample_poly``."""
 
     def _resample_poly(self, x: NDArrayReal, up: int, down: int) -> NDArrayReal:

@@ -13,7 +13,7 @@ import numpy as np
 
 from wandas.processing import _mosqito_metrics
 from wandas.processing.base import AudioOperation, precision_real_dtype
-from wandas.processing.temporal import ReSampling, _RecipeReSamplingV1
+from wandas.processing.temporal import ReSampling, _RecipeReSamplingV1, _RecipeReSamplingV2
 from wandas.utils.types import NDArrayReal
 
 logger = logging.getLogger(__name__)
@@ -225,6 +225,12 @@ class LoudnessZwtv(_ZwickerTimeVaryingBase):
             ).result
 
         return _process_per_channel(x, _compute)
+
+
+class _RecipeLoudnessZwtvV3(LoudnessZwtv):
+    """Replay Recipe v3, which lowered the rate to 48 kHz with resampling v2."""
+
+    _resampling = _RecipeReSamplingV2
 
 
 class _RecipeLoudnessZwtvV2(LoudnessZwtv):
@@ -669,6 +675,12 @@ class SharpnessDin(_ZwickerTimeVaryingBase):
             ).result
 
         return _process_per_channel(x, _compute)
+
+
+class _RecipeSharpnessDinV3(SharpnessDin):
+    """Replay Recipe v3, which lowered the rate to 48 kHz with resampling v2."""
+
+    _resampling = _RecipeReSamplingV2
 
 
 class _RecipeSharpnessDinV2(SharpnessDin):
