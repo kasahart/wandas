@@ -2315,8 +2315,7 @@
 </ul>
 <h2 id="changed">Changed / 変更<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h2>
 <ul>
-<li>
-<p><code>trim()</code> and time slices that directly follow <code>read()</code> decode only the
+<li><code>trim()</code> and time slices that directly follow <code>read()</code> decode only the
   selected range, so <code>read(path).trim(600, 610)</code> costs the same as
   <code>read(path, start=600, end=610)</code>. For 10 s of a 20-minute, 4-channel WAV, the
   memory falls from about 3.3 GB to 32 MB. The values are the same. This covers
@@ -2326,24 +2325,27 @@
   <code>read(path).trim(600, 610)</code>が<code>read(path, start=600, end=610)</code>と同じ軽さになりました。
   20分・4チャンネルのWAVから10秒を切り出すとき、メモリは約3.3 GBから32 MBに減ります。
   値は変わりません。対象は非圧縮のファイルとFLACで、チャンネルの選択・校正・ラベルの
-  変更の後や、datasetでも効きます。MP3・Ogg・CSVはこれまでどおり全体を読みます。</p>
-</li>
-<li>
-<p><code>noct_synthesis()</code> warns when the lowest bands are narrower than the frequency
+  変更の後や、datasetでも効きます。MP3・Ogg・CSVはこれまでどおり全体を読みます。</li>
+<li><code>noct_synthesis()</code> warns when the lowest bands are narrower than the frequency
   resolution (<code>sampling_rate / win_length</code>), where the levels can be wrong by many
   dB, and names the <code>n_fft</code> and the lowest band to use. The values are the same.
   <code>noct_synthesis()</code>が、最も低い帯域の幅が周波数の分解能（<code>sampling_rate / win_length</code>）
   より狭いときに警告し、必要な<code>n_fft</code>と使える最も低い帯域を示します。このような帯域の
-  レベルは何dBもずれることがあります。値は変わりません。</p>
-</li>
-<li>
-<p>The sound-quality metrics (<code>loudness_*</code>, <code>roughness_*</code>, <code>sharpness_*</code>) warn when
+  レベルは何dBもずれることがあります。値は変わりません。</li>
+<li>The sound-quality metrics (<code>loudness_*</code>, <code>roughness_*</code>, <code>sharpness_*</code>) warn when
   a channel is not in Pa, for example an audio file read without calibration.
   They take the samples as sound pressure in Pa. The values are the same.
   音質指標（<code>loudness_*</code>・<code>roughness_*</code>・<code>sharpness_*</code>）が、単位がPaでないチャンネル
   （校正していない音声ファイルなど）で警告するようになりました。これらはサンプルを
-  Paの音圧として計算します。値は変わりません。</p>
-</li>
+  Paの音圧として計算します。値は変わりません。</li>
+<li><code>coherence()</code> warns when the signal holds only one segment, where the result is
+  1 at every frequency for any two signals. <code>welch()</code>, <code>csd()</code>, <code>coherence()</code> and
+  <code>transfer_function()</code> raise at the call for a signal that is too short, and the
+  message names <code>n_fft</code> and the length of the signal instead of SciPy's <code>noverlap</code>.
+  <code>coherence()</code>が、信号に区間が1つしか入らないときに警告します。このときはどんな2つの
+  信号でも全周波数で1になります。信号が短すぎるとき、<code>welch()</code>・<code>csd()</code>・<code>coherence()</code>・
+  <code>transfer_function()</code>は呼び出した時点でエラーになり、SciPyの<code>noverlap</code>ではなく
+  <code>n_fft</code>と信号の長さを示します。</li>
 </ul>
 <h2 id="fixed">Fixed / 修正<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2401,7 +2403,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 01:55:45 UTC">December 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 02:21:42 UTC">December 29, 2026</span>
   </span>
 
     
