@@ -44175,22 +44175,7 @@ transformation operations.</p>
 
               <details class="mkdocstrings-source">
                 <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 126</span>
-<span class="normal"> 127</span>
-<span class="normal"> 128</span>
-<span class="normal"> 129</span>
-<span class="normal"> 130</span>
-<span class="normal"> 131</span>
-<span class="normal"> 132</span>
-<span class="normal"> 133</span>
-<span class="normal"> 134</span>
-<span class="normal"> 135</span>
-<span class="normal"> 136</span>
-<span class="normal"> 137</span>
-<span class="normal"> 138</span>
-<span class="normal"> 139</span>
-<span class="normal"> 140</span>
-<span class="normal"> 141</span>
+                <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 141</span>
 <span class="normal"> 142</span>
 <span class="normal"> 143</span>
 <span class="normal"> 144</span>
@@ -45771,7 +45756,53 @@ transformation operations.</p>
 <span class="normal">1719</span>
 <span class="normal">1720</span>
 <span class="normal">1721</span>
-<span class="normal">1722</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ChannelProcessingMixin</span><span class="p">:</span>
+<span class="normal">1722</span>
+<span class="normal">1723</span>
+<span class="normal">1724</span>
+<span class="normal">1725</span>
+<span class="normal">1726</span>
+<span class="normal">1727</span>
+<span class="normal">1728</span>
+<span class="normal">1729</span>
+<span class="normal">1730</span>
+<span class="normal">1731</span>
+<span class="normal">1732</span>
+<span class="normal">1733</span>
+<span class="normal">1734</span>
+<span class="normal">1735</span>
+<span class="normal">1736</span>
+<span class="normal">1737</span>
+<span class="normal">1738</span>
+<span class="normal">1739</span>
+<span class="normal">1740</span>
+<span class="normal">1741</span>
+<span class="normal">1742</span>
+<span class="normal">1743</span>
+<span class="normal">1744</span>
+<span class="normal">1745</span>
+<span class="normal">1746</span>
+<span class="normal">1747</span>
+<span class="normal">1748</span>
+<span class="normal">1749</span>
+<span class="normal">1750</span>
+<span class="normal">1751</span>
+<span class="normal">1752</span>
+<span class="normal">1753</span>
+<span class="normal">1754</span>
+<span class="normal">1755</span>
+<span class="normal">1756</span>
+<span class="normal">1757</span>
+<span class="normal">1758</span>
+<span class="normal">1759</span>
+<span class="normal">1760</span>
+<span class="normal">1761</span>
+<span class="normal">1762</span>
+<span class="normal">1763</span>
+<span class="normal">1764</span>
+<span class="normal">1765</span>
+<span class="normal">1766</span>
+<span class="normal">1767</span>
+<span class="normal">1768</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">class</span><span class="w"> </span><span class="nc">ChannelProcessingMixin</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Mixin that provides methods related to signal processing.</span>
 
 <span class="sd">    This mixin provides processing methods applied to audio signals and</span>
@@ -46880,7 +46911,8 @@ transformation operations.</p>
 <span class="sd">        Examples:</span>
 <span class="sd">            Calculate loudness for a signal:</span>
 <span class="sd">            &gt;&gt;&gt; import wandas as wd</span>
-<span class="sd">            &gt;&gt;&gt; signal = wd.read("audio.wav")</span>
+<span class="sd">            &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">            &gt;&gt;&gt; signal = wd.read("audio.wav").with_calibration([calibration])</span>
 <span class="sd">            &gt;&gt;&gt; loudness = signal.loudness_zwtv(field_type="free")</span>
 <span class="sd">            &gt;&gt;&gt; loudness.plot(title="Time-varying Loudness")</span>
 
@@ -46889,6 +46921,9 @@ transformation operations.</p>
 <span class="sd">            &gt;&gt;&gt; loudness_diffuse = signal.loudness_zwtv(field_type="diffuse")</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">              unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">              ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">            - A channel that contains NaN does not give NaN here: MoSQITo</span>
 <span class="sd">              returns finite values for it, and from the first NaN onwards</span>
 <span class="sd">              the loudness decays towards 0 sone, so the result looks valid.</span>
@@ -46925,6 +46960,7 @@ transformation operations.</p>
     <span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.loudness_zwtv"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_loudness_zwtv_recipe_v1</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"free"</span><span class="p">,</span> <span class="s2">"diffuse"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"free"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Replay released Recipe v1, whose result kept the input channel unit."""</span>
+        <span class="n">_warn_unless_pascal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"loudness_zwtv"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">T_Processing</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_apply_named_operation</span><span class="p">(</span><span class="s2">"loudness_zwtv"</span><span class="p">,</span> <span class="n">field_type</span><span class="o">=</span><span class="n">field_type</span><span class="p">))</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">loudness_zwst</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span> <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"free"</span><span class="p">,</span> <span class="s2">"diffuse"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"free"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"NDArrayReal"</span><span class="p">:</span>
@@ -46954,7 +46990,8 @@ transformation operations.</p>
 <span class="sd">        Examples:</span>
 <span class="sd">            Calculate steady-state loudness for a fan noise:</span>
 <span class="sd">            &gt;&gt;&gt; import wandas as wd</span>
-<span class="sd">            &gt;&gt;&gt; signal = wd.read("fan_noise.wav")</span>
+<span class="sd">            &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">            &gt;&gt;&gt; signal = wd.read("fan_noise.wav").with_calibration([calibration])</span>
 <span class="sd">            &gt;&gt;&gt; loudness = signal.loudness_zwst(field_type="free")</span>
 <span class="sd">            &gt;&gt;&gt; print(f"Channel 0 loudness: {loudness[0]:.2f} sones")</span>
 <span class="sd">            &gt;&gt;&gt; print(f"Mean loudness: {loudness.mean():.2f} sones")</span>
@@ -46966,6 +47003,9 @@ transformation operations.</p>
 <span class="sd">            &gt;&gt;&gt; print(f"Diffuse field: {loudness_diffuse[0]:.2f} sones")</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">              unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">              ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">            - A channel that contains NaN does not give NaN here: MoSQITo</span>
 <span class="sd">              returns finite values for it (for example 0 sone), so the result</span>
 <span class="sd">              looks valid. Check the input first, for example with</span>
@@ -46984,6 +47024,7 @@ transformation operations.</p>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">wandas.processing.psychoacoustic</span><span class="w"> </span><span class="kn">import</span> <span class="n">LoudnessZwst</span>
 
+        <span class="n">_warn_unless_pascal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"loudness_zwst"</span><span class="p">)</span>
         <span class="n">operation</span> <span class="o">=</span> <span class="n">LoudnessZwst</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">,</span> <span class="n">field_type</span><span class="o">=</span><span class="n">field_type</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_scalar_metric</span><span class="p">(</span><span class="n">operation</span><span class="p">)</span>
 
@@ -47015,7 +47056,8 @@ transformation operations.</p>
 <span class="sd">        Examples:</span>
 <span class="sd">            Calculate roughness for a motor noise:</span>
 <span class="sd">            &gt;&gt;&gt; import wandas as wd</span>
-<span class="sd">            &gt;&gt;&gt; signal = wd.read("motor_noise.wav")</span>
+<span class="sd">            &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">            &gt;&gt;&gt; signal = wd.read("motor_noise.wav").with_calibration([calibration])</span>
 <span class="sd">            &gt;&gt;&gt; roughness = signal.roughness_dw(overlap=0.5)</span>
 <span class="sd">            &gt;&gt;&gt; roughness.plot(ylabel="Roughness [asper]")</span>
 
@@ -47026,12 +47068,15 @@ transformation operations.</p>
 <span class="sd">            &gt;&gt;&gt; print(f"Max: {max_roughness:.2f} asper")</span>
 
 <span class="sd">            Compare before and after modification:</span>
-<span class="sd">            &gt;&gt;&gt; before = wd.read("motor_before.wav").roughness_dw()</span>
-<span class="sd">            &gt;&gt;&gt; after = wd.read("motor_after.wav").roughness_dw()</span>
+<span class="sd">            &gt;&gt;&gt; before = wd.read("motor_before.wav").with_calibration([calibration]).roughness_dw()</span>
+<span class="sd">            &gt;&gt;&gt; after = wd.read("motor_after.wav").with_calibration([calibration]).roughness_dw()</span>
 <span class="sd">            &gt;&gt;&gt; improvement = before.data.mean() - after.data.mean()</span>
 <span class="sd">            &gt;&gt;&gt; print(f"Roughness reduction: {improvement:.2f} asper")</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">              unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">              ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">            - A channel that contains NaN does not give NaN here: MoSQITo</span>
 <span class="sd">              returns finite values for it (for example 0 asper), so the result</span>
 <span class="sd">              looks valid. Check the input first, for example with</span>
@@ -47068,6 +47113,7 @@ transformation operations.</p>
     <span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.roughness_dw"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_roughness_dw_recipe_v1</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Replay released Recipe v1, whose result kept the input channel unit."""</span>
+        <span class="n">_warn_unless_pascal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"roughness_dw"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">T_Processing</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">_apply_named_operation</span><span class="p">(</span><span class="s2">"roughness_dw"</span><span class="p">,</span> <span class="n">overlap</span><span class="o">=</span><span class="n">overlap</span><span class="p">))</span>
 
     <span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.roughness_dw_spec"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
@@ -47105,7 +47151,8 @@ transformation operations.</p>
 <span class="sd">            Analyze frequency-specific roughness:</span>
 <span class="sd">            &gt;&gt;&gt; import wandas as wd</span>
 <span class="sd">            &gt;&gt;&gt; import numpy as np</span>
-<span class="sd">            &gt;&gt;&gt; signal = wd.read("motor.wav")</span>
+<span class="sd">            &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">            &gt;&gt;&gt; signal = wd.read("motor.wav").with_calibration([calibration])</span>
 <span class="sd">            &gt;&gt;&gt; roughness_spec = signal.roughness_dw_spec(overlap=0.5)</span>
 <span class="sd">            &gt;&gt;&gt;</span>
 <span class="sd">            &gt;&gt;&gt; # Plot Bark-Time heatmap</span>
@@ -47125,6 +47172,9 @@ transformation operations.</p>
 <span class="sd">            &gt;&gt;&gt; # This should match signal.roughness_dw(overlap=0.5).data</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">              unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">              ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">            - A channel that contains NaN does not give NaN here: MoSQITo</span>
 <span class="sd">              returns finite values for it (for example 0 asper), so the result</span>
 <span class="sd">              looks valid. Check the input first, for example with</span>
@@ -47144,11 +47194,13 @@ transformation operations.</p>
 <span class="sd">            Daniel, P., &amp; Weber, R. (1997). "Psychoacoustical roughness:</span>
 <span class="sd">            Implementation of an optimized model." Acustica, 83, 113-123.</span>
 <span class="sd">        """</span>
+        <span class="n">_warn_unless_pascal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"roughness_dw_spec"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">Any</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">_roughness_spec_frame</span><span class="p">(</span><span class="n">overlap</span><span class="p">,</span> <span class="n">unit_from_metric</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 
     <span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.roughness_dw_spec"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">_roughness_dw_spec_recipe_v1</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"RoughnessFrame"</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Replay released Recipe v1, whose result kept the input channel unit."""</span>
+        <span class="n">_warn_unless_pascal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"roughness_dw_spec"</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">Any</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">_roughness_spec_frame</span><span class="p">(</span><span class="n">overlap</span><span class="p">,</span> <span class="n">unit_from_metric</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 
     <span class="k">def</span><span class="w"> </span><span class="nf">_roughness_spec_frame</span><span class="p">(</span>
@@ -47275,11 +47327,15 @@ transformation operations.</p>
 
 <span class="sd">        Examples:</span>
 <span class="sd">            &gt;&gt;&gt; import wandas as wd</span>
-<span class="sd">            &gt;&gt;&gt; signal = wd.read("sharp_sound.wav")</span>
+<span class="sd">            &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">            &gt;&gt;&gt; signal = wd.read("sharp_sound.wav").with_calibration([calibration])</span>
 <span class="sd">            &gt;&gt;&gt; sharpness = signal.sharpness_din(weighting="din", field_type="free")</span>
 <span class="sd">            &gt;&gt;&gt; print(f"Mean sharpness: {sharpness.data.mean():.2f} acum")</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">              unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">              ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">            - A channel that contains NaN does not give NaN here: MoSQITo</span>
 <span class="sd">              returns finite values for it (from the first NaN onwards the</span>
 <span class="sd">              sharpness decays towards 0 acum), so the result looks valid.</span>
@@ -47315,6 +47371,7 @@ transformation operations.</p>
         <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"free"</span><span class="p">,</span> <span class="s2">"diffuse"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"free"</span><span class="p">,</span>
     <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">        </span><span class="sd">"""Replay released Recipe v1, whose result kept the input channel unit."""</span>
+        <span class="n">_warn_unless_pascal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"sharpness_din"</span><span class="p">)</span>
         <span class="n">result</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_apply_named_operation</span><span class="p">(</span><span class="s2">"sharpness_din"</span><span class="p">,</span> <span class="n">weighting</span><span class="o">=</span><span class="n">weighting</span><span class="p">,</span> <span class="n">field_type</span><span class="o">=</span><span class="n">field_type</span><span class="p">)</span>
         <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">T_Processing</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
 
@@ -47347,11 +47404,15 @@ transformation operations.</p>
 
 <span class="sd">        Examples:</span>
 <span class="sd">            &gt;&gt;&gt; import wandas as wd</span>
-<span class="sd">            &gt;&gt;&gt; signal = wd.read("constant_tone.wav")</span>
+<span class="sd">            &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">            &gt;&gt;&gt; signal = wd.read("constant_tone.wav").with_calibration([calibration])</span>
 <span class="sd">            &gt;&gt;&gt; sharpness = signal.sharpness_din_st(weighting="din", field_type="free")</span>
 <span class="sd">            &gt;&gt;&gt; print(f"Steady-state sharpness: {sharpness[0]:.2f} acum")</span>
 
 <span class="sd">        Notes:</span>
+<span class="sd">            - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">              unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">              ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">            - Sharpness is measured in acum (acum = 1 when the sound has the</span>
 <span class="sd">          same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)</span>
 <span class="sd">            - A sound below 0.1 sone, such as silence, is too quiet to have a</span>
@@ -47366,6 +47427,7 @@ transformation operations.</p>
 <span class="sd">        """</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">wandas.processing.psychoacoustic</span><span class="w"> </span><span class="kn">import</span> <span class="n">SharpnessDinSt</span>
 
+        <span class="n">_warn_unless_pascal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"sharpness_din_st"</span><span class="p">)</span>
         <span class="n">operation</span> <span class="o">=</span> <span class="n">SharpnessDinSt</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">,</span> <span class="n">weighting</span><span class="o">=</span><span class="n">weighting</span><span class="p">,</span> <span class="n">field_type</span><span class="o">=</span><span class="n">field_type</span><span class="p">)</span>
         <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_scalar_metric</span><span class="p">(</span><span class="n">operation</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -47597,22 +47659,7 @@ name, for example <code>fs=frame.sampling_rate</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">242</span>
-<span class="normal">243</span>
-<span class="normal">244</span>
-<span class="normal">245</span>
-<span class="normal">246</span>
-<span class="normal">247</span>
-<span class="normal">248</span>
-<span class="normal">249</span>
-<span class="normal">250</span>
-<span class="normal">251</span>
-<span class="normal">252</span>
-<span class="normal">253</span>
-<span class="normal">254</span>
-<span class="normal">255</span>
-<span class="normal">256</span>
-<span class="normal">257</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">257</span>
 <span class="normal">258</span>
 <span class="normal">259</span>
 <span class="normal">260</span>
@@ -47694,7 +47741,22 @@ name, for example <code>fs=frame.sampling_rate</code>.</p>
 <span class="normal">336</span>
 <span class="normal">337</span>
 <span class="normal">338</span>
-<span class="normal">339</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@_runtime_apply_semantic</span>
+<span class="normal">339</span>
+<span class="normal">340</span>
+<span class="normal">341</span>
+<span class="normal">342</span>
+<span class="normal">343</span>
+<span class="normal">344</span>
+<span class="normal">345</span>
+<span class="normal">346</span>
+<span class="normal">347</span>
+<span class="normal">348</span>
+<span class="normal">349</span>
+<span class="normal">350</span>
+<span class="normal">351</span>
+<span class="normal">352</span>
+<span class="normal">353</span>
+<span class="normal">354</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@_runtime_apply_semantic</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">apply</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">func</span><span class="p">:</span> <span class="n">Callable</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">Any</span><span class="p">],</span>
@@ -47911,28 +47973,28 @@ channel is no longer than its padding.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">341</span>
-<span class="normal">342</span>
-<span class="normal">343</span>
-<span class="normal">344</span>
-<span class="normal">345</span>
-<span class="normal">346</span>
-<span class="normal">347</span>
-<span class="normal">348</span>
-<span class="normal">349</span>
-<span class="normal">350</span>
-<span class="normal">351</span>
-<span class="normal">352</span>
-<span class="normal">353</span>
-<span class="normal">354</span>
-<span class="normal">355</span>
-<span class="normal">356</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">356</span>
 <span class="normal">357</span>
 <span class="normal">358</span>
 <span class="normal">359</span>
 <span class="normal">360</span>
 <span class="normal">361</span>
-<span class="normal">362</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.highpass_filter"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="normal">362</span>
+<span class="normal">363</span>
+<span class="normal">364</span>
+<span class="normal">365</span>
+<span class="normal">366</span>
+<span class="normal">367</span>
+<span class="normal">368</span>
+<span class="normal">369</span>
+<span class="normal">370</span>
+<span class="normal">371</span>
+<span class="normal">372</span>
+<span class="normal">373</span>
+<span class="normal">374</span>
+<span class="normal">375</span>
+<span class="normal">376</span>
+<span class="normal">377</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.highpass_filter"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">high_pass_filter</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Apply a high-pass filter to the signal.</span>
 
@@ -48073,28 +48135,28 @@ channel is no longer than its padding.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">364</span>
-<span class="normal">365</span>
-<span class="normal">366</span>
-<span class="normal">367</span>
-<span class="normal">368</span>
-<span class="normal">369</span>
-<span class="normal">370</span>
-<span class="normal">371</span>
-<span class="normal">372</span>
-<span class="normal">373</span>
-<span class="normal">374</span>
-<span class="normal">375</span>
-<span class="normal">376</span>
-<span class="normal">377</span>
-<span class="normal">378</span>
-<span class="normal">379</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">379</span>
 <span class="normal">380</span>
 <span class="normal">381</span>
 <span class="normal">382</span>
 <span class="normal">383</span>
 <span class="normal">384</span>
-<span class="normal">385</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.lowpass_filter"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="normal">385</span>
+<span class="normal">386</span>
+<span class="normal">387</span>
+<span class="normal">388</span>
+<span class="normal">389</span>
+<span class="normal">390</span>
+<span class="normal">391</span>
+<span class="normal">392</span>
+<span class="normal">393</span>
+<span class="normal">394</span>
+<span class="normal">395</span>
+<span class="normal">396</span>
+<span class="normal">397</span>
+<span class="normal">398</span>
+<span class="normal">399</span>
+<span class="normal">400</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.lowpass_filter"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">low_pass_filter</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Apply a low-pass filter to the signal.</span>
 
@@ -48253,22 +48315,7 @@ channel is no longer than its padding.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">387</span>
-<span class="normal">388</span>
-<span class="normal">389</span>
-<span class="normal">390</span>
-<span class="normal">391</span>
-<span class="normal">392</span>
-<span class="normal">393</span>
-<span class="normal">394</span>
-<span class="normal">395</span>
-<span class="normal">396</span>
-<span class="normal">397</span>
-<span class="normal">398</span>
-<span class="normal">399</span>
-<span class="normal">400</span>
-<span class="normal">401</span>
-<span class="normal">402</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">402</span>
 <span class="normal">403</span>
 <span class="normal">404</span>
 <span class="normal">405</span>
@@ -48284,7 +48331,22 @@ channel is no longer than its padding.</p>
 <span class="normal">415</span>
 <span class="normal">416</span>
 <span class="normal">417</span>
-<span class="normal">418</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.bandpass_filter"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="normal">418</span>
+<span class="normal">419</span>
+<span class="normal">420</span>
+<span class="normal">421</span>
+<span class="normal">422</span>
+<span class="normal">423</span>
+<span class="normal">424</span>
+<span class="normal">425</span>
+<span class="normal">426</span>
+<span class="normal">427</span>
+<span class="normal">428</span>
+<span class="normal">429</span>
+<span class="normal">430</span>
+<span class="normal">431</span>
+<span class="normal">432</span>
+<span class="normal">433</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.bandpass_filter"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">band_pass_filter</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">low_cutoff</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">high_cutoff</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">4</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Apply a band-pass filter to the signal.</span>
 
@@ -48464,22 +48526,7 @@ If None, the zero vector remains zero.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">451</span>
-<span class="normal">452</span>
-<span class="normal">453</span>
-<span class="normal">454</span>
-<span class="normal">455</span>
-<span class="normal">456</span>
-<span class="normal">457</span>
-<span class="normal">458</span>
-<span class="normal">459</span>
-<span class="normal">460</span>
-<span class="normal">461</span>
-<span class="normal">462</span>
-<span class="normal">463</span>
-<span class="normal">464</span>
-<span class="normal">465</span>
-<span class="normal">466</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">466</span>
 <span class="normal">467</span>
 <span class="normal">468</span>
 <span class="normal">469</span>
@@ -48508,7 +48555,22 @@ If None, the zero vector remains zero.</p>
 <span class="normal">492</span>
 <span class="normal">493</span>
 <span class="normal">494</span>
-<span class="normal">495</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.normalize"</span><span class="p">)</span>
+<span class="normal">495</span>
+<span class="normal">496</span>
+<span class="normal">497</span>
+<span class="normal">498</span>
+<span class="normal">499</span>
+<span class="normal">500</span>
+<span class="normal">501</span>
+<span class="normal">502</span>
+<span class="normal">503</span>
+<span class="normal">504</span>
+<span class="normal">505</span>
+<span class="normal">506</span>
+<span class="normal">507</span>
+<span class="normal">508</span>
+<span class="normal">509</span>
+<span class="normal">510</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.normalize"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">normalize</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">norm</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="s2">"inf"</span><span class="p">),</span>
@@ -48623,22 +48685,7 @@ signal around zero.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">497</span>
-<span class="normal">498</span>
-<span class="normal">499</span>
-<span class="normal">500</span>
-<span class="normal">501</span>
-<span class="normal">502</span>
-<span class="normal">503</span>
-<span class="normal">504</span>
-<span class="normal">505</span>
-<span class="normal">506</span>
-<span class="normal">507</span>
-<span class="normal">508</span>
-<span class="normal">509</span>
-<span class="normal">510</span>
-<span class="normal">511</span>
-<span class="normal">512</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">512</span>
 <span class="normal">513</span>
 <span class="normal">514</span>
 <span class="normal">515</span>
@@ -48652,7 +48699,22 @@ signal around zero.</p>
 <span class="normal">523</span>
 <span class="normal">524</span>
 <span class="normal">525</span>
-<span class="normal">526</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.remove_dc"</span><span class="p">)</span>
+<span class="normal">526</span>
+<span class="normal">527</span>
+<span class="normal">528</span>
+<span class="normal">529</span>
+<span class="normal">530</span>
+<span class="normal">531</span>
+<span class="normal">532</span>
+<span class="normal">533</span>
+<span class="normal">534</span>
+<span class="normal">535</span>
+<span class="normal">536</span>
+<span class="normal">537</span>
+<span class="normal">538</span>
+<span class="normal">539</span>
+<span class="normal">540</span>
+<span class="normal">541</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.remove_dc"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">remove_dc</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Remove DC component (DC offset) from the signal.</span>
 
@@ -48744,22 +48806,7 @@ spectrum to see modulation (fault) frequencies.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">528</span>
-<span class="normal">529</span>
-<span class="normal">530</span>
-<span class="normal">531</span>
-<span class="normal">532</span>
-<span class="normal">533</span>
-<span class="normal">534</span>
-<span class="normal">535</span>
-<span class="normal">536</span>
-<span class="normal">537</span>
-<span class="normal">538</span>
-<span class="normal">539</span>
-<span class="normal">540</span>
-<span class="normal">541</span>
-<span class="normal">542</span>
-<span class="normal">543</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">543</span>
 <span class="normal">544</span>
 <span class="normal">545</span>
 <span class="normal">546</span>
@@ -48767,7 +48814,22 @@ spectrum to see modulation (fault) frequencies.</p>
 <span class="normal">548</span>
 <span class="normal">549</span>
 <span class="normal">550</span>
-<span class="normal">551</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.envelope"</span><span class="p">)</span>
+<span class="normal">551</span>
+<span class="normal">552</span>
+<span class="normal">553</span>
+<span class="normal">554</span>
+<span class="normal">555</span>
+<span class="normal">556</span>
+<span class="normal">557</span>
+<span class="normal">558</span>
+<span class="normal">559</span>
+<span class="normal">560</span>
+<span class="normal">561</span>
+<span class="normal">562</span>
+<span class="normal">563</span>
+<span class="normal">564</span>
+<span class="normal">565</span>
+<span class="normal">566</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.envelope"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">envelope</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the amplitude envelope (magnitude of the analytic signal).</span>
 
@@ -48924,22 +48986,7 @@ result unit cannot be inferred.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">553</span>
-<span class="normal">554</span>
-<span class="normal">555</span>
-<span class="normal">556</span>
-<span class="normal">557</span>
-<span class="normal">558</span>
-<span class="normal">559</span>
-<span class="normal">560</span>
-<span class="normal">561</span>
-<span class="normal">562</span>
-<span class="normal">563</span>
-<span class="normal">564</span>
-<span class="normal">565</span>
-<span class="normal">566</span>
-<span class="normal">567</span>
-<span class="normal">568</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">568</span>
 <span class="normal">569</span>
 <span class="normal">570</span>
 <span class="normal">571</span>
@@ -48973,7 +49020,22 @@ result unit cannot be inferred.</p>
 <span class="normal">599</span>
 <span class="normal">600</span>
 <span class="normal">601</span>
-<span class="normal">602</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.integrate"</span><span class="p">)</span>
+<span class="normal">602</span>
+<span class="normal">603</span>
+<span class="normal">604</span>
+<span class="normal">605</span>
+<span class="normal">606</span>
+<span class="normal">607</span>
+<span class="normal">608</span>
+<span class="normal">609</span>
+<span class="normal">610</span>
+<span class="normal">611</span>
+<span class="normal">612</span>
+<span class="normal">613</span>
+<span class="normal">614</span>
+<span class="normal">615</span>
+<span class="normal">616</span>
+<span class="normal">617</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.integrate"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">integrate</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">order</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span> <span class="n">unit</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Integrate each channel in time with the trapezoidal rule.</span>
 
@@ -49072,20 +49134,20 @@ RMS or convert to dB. No sound-level-meter conformance is implied.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">604</span>
-<span class="normal">605</span>
-<span class="normal">606</span>
-<span class="normal">607</span>
-<span class="normal">608</span>
-<span class="normal">609</span>
-<span class="normal">610</span>
-<span class="normal">611</span>
-<span class="normal">612</span>
-<span class="normal">613</span>
-<span class="normal">614</span>
-<span class="normal">615</span>
-<span class="normal">616</span>
-<span class="normal">617</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.a_weighting"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">619</span>
+<span class="normal">620</span>
+<span class="normal">621</span>
+<span class="normal">622</span>
+<span class="normal">623</span>
+<span class="normal">624</span>
+<span class="normal">625</span>
+<span class="normal">626</span>
+<span class="normal">627</span>
+<span class="normal">628</span>
+<span class="normal">629</span>
+<span class="normal">630</span>
+<span class="normal">631</span>
+<span class="normal">632</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.a_weighting"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">a_weighting</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Apply A-weighting filter to the signal.</span>
 
@@ -49144,15 +49206,15 @@ RMS or convert to dB. No sound-level-meter conformance is implied.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">628</span>
-<span class="normal">629</span>
-<span class="normal">630</span>
-<span class="normal">631</span>
-<span class="normal">632</span>
-<span class="normal">633</span>
-<span class="normal">634</span>
-<span class="normal">635</span>
-<span class="normal">636</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.abs"</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">643</span>
+<span class="normal">644</span>
+<span class="normal">645</span>
+<span class="normal">646</span>
+<span class="normal">647</span>
+<span class="normal">648</span>
+<span class="normal">649</span>
+<span class="normal">650</span>
+<span class="normal">651</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.abs"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">abs</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Compute the absolute value of the signal.</span>
 
@@ -49241,22 +49303,7 @@ squared amplitude quantity is a power quantity, whose dB level uses
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">638</span>
-<span class="normal">639</span>
-<span class="normal">640</span>
-<span class="normal">641</span>
-<span class="normal">642</span>
-<span class="normal">643</span>
-<span class="normal">644</span>
-<span class="normal">645</span>
-<span class="normal">646</span>
-<span class="normal">647</span>
-<span class="normal">648</span>
-<span class="normal">649</span>
-<span class="normal">650</span>
-<span class="normal">651</span>
-<span class="normal">652</span>
-<span class="normal">653</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">653</span>
 <span class="normal">654</span>
 <span class="normal">655</span>
 <span class="normal">656</span>
@@ -49270,7 +49317,22 @@ squared amplitude quantity is a power quantity, whose dB level uses
 <span class="normal">664</span>
 <span class="normal">665</span>
 <span class="normal">666</span>
-<span class="normal">667</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.power"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="normal">667</span>
+<span class="normal">668</span>
+<span class="normal">669</span>
+<span class="normal">670</span>
+<span class="normal">671</span>
+<span class="normal">672</span>
+<span class="normal">673</span>
+<span class="normal">674</span>
+<span class="normal">675</span>
+<span class="normal">676</span>
+<span class="normal">677</span>
+<span class="normal">678</span>
+<span class="normal">679</span>
+<span class="normal">680</span>
+<span class="normal">681</span>
+<span class="normal">682</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.power"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">power</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">exponent</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">2.0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Compute the power of the signal.</span>
 
@@ -49347,17 +49409,17 @@ the first channel's source-time offset.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">723</span>
-<span class="normal">724</span>
-<span class="normal">725</span>
-<span class="normal">726</span>
-<span class="normal">727</span>
-<span class="normal">728</span>
-<span class="normal">729</span>
-<span class="normal">730</span>
-<span class="normal">731</span>
-<span class="normal">732</span>
-<span class="normal">733</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.sum"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">738</span>
+<span class="normal">739</span>
+<span class="normal">740</span>
+<span class="normal">741</span>
+<span class="normal">742</span>
+<span class="normal">743</span>
+<span class="normal">744</span>
+<span class="normal">745</span>
+<span class="normal">746</span>
+<span class="normal">747</span>
+<span class="normal">748</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.sum"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">sum</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Sum all channels.</span>
 
@@ -49415,17 +49477,17 @@ the first channel's source-time offset.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">735</span>
-<span class="normal">736</span>
-<span class="normal">737</span>
-<span class="normal">738</span>
-<span class="normal">739</span>
-<span class="normal">740</span>
-<span class="normal">741</span>
-<span class="normal">742</span>
-<span class="normal">743</span>
-<span class="normal">744</span>
-<span class="normal">745</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.mean"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">750</span>
+<span class="normal">751</span>
+<span class="normal">752</span>
+<span class="normal">753</span>
+<span class="normal">754</span>
+<span class="normal">755</span>
+<span class="normal">756</span>
+<span class="normal">757</span>
+<span class="normal">758</span>
+<span class="normal">759</span>
+<span class="normal">760</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.mean"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">mean</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Average all channels.</span>
 
@@ -49596,22 +49658,7 @@ offsets.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">783</span>
-<span class="normal">784</span>
-<span class="normal">785</span>
-<span class="normal">786</span>
-<span class="normal">787</span>
-<span class="normal">788</span>
-<span class="normal">789</span>
-<span class="normal">790</span>
-<span class="normal">791</span>
-<span class="normal">792</span>
-<span class="normal">793</span>
-<span class="normal">794</span>
-<span class="normal">795</span>
-<span class="normal">796</span>
-<span class="normal">797</span>
-<span class="normal">798</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">798</span>
 <span class="normal">799</span>
 <span class="normal">800</span>
 <span class="normal">801</span>
@@ -49642,7 +49689,22 @@ offsets.</p>
 <span class="normal">826</span>
 <span class="normal">827</span>
 <span class="normal">828</span>
-<span class="normal">829</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.frame.time_slice"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="normal">829</span>
+<span class="normal">830</span>
+<span class="normal">831</span>
+<span class="normal">832</span>
+<span class="normal">833</span>
+<span class="normal">834</span>
+<span class="normal">835</span>
+<span class="normal">836</span>
+<span class="normal">837</span>
+<span class="normal">838</span>
+<span class="normal">839</span>
+<span class="normal">840</span>
+<span class="normal">841</span>
+<span class="normal">842</span>
+<span class="normal">843</span>
+<span class="normal">844</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.frame.time_slice"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">trim</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">start</span><span class="p">:</span> <span class="n">TimeValue</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -49781,24 +49843,24 @@ offsets.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">847</span>
-<span class="normal">848</span>
-<span class="normal">849</span>
-<span class="normal">850</span>
-<span class="normal">851</span>
-<span class="normal">852</span>
-<span class="normal">853</span>
-<span class="normal">854</span>
-<span class="normal">855</span>
-<span class="normal">856</span>
-<span class="normal">857</span>
-<span class="normal">858</span>
-<span class="normal">859</span>
-<span class="normal">860</span>
-<span class="normal">861</span>
-<span class="normal">862</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">862</span>
 <span class="normal">863</span>
-<span class="normal">864</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.fix_length"</span><span class="p">)</span>
+<span class="normal">864</span>
+<span class="normal">865</span>
+<span class="normal">866</span>
+<span class="normal">867</span>
+<span class="normal">868</span>
+<span class="normal">869</span>
+<span class="normal">870</span>
+<span class="normal">871</span>
+<span class="normal">872</span>
+<span class="normal">873</span>
+<span class="normal">874</span>
+<span class="normal">875</span>
+<span class="normal">876</span>
+<span class="normal">877</span>
+<span class="normal">878</span>
+<span class="normal">879</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.fix_length"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">fix_length</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">length</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -49981,22 +50043,7 @@ invalid for the input Frame.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">866</span>
-<span class="normal">867</span>
-<span class="normal">868</span>
-<span class="normal">869</span>
-<span class="normal">870</span>
-<span class="normal">871</span>
-<span class="normal">872</span>
-<span class="normal">873</span>
-<span class="normal">874</span>
-<span class="normal">875</span>
-<span class="normal">876</span>
-<span class="normal">877</span>
-<span class="normal">878</span>
-<span class="normal">879</span>
-<span class="normal">880</span>
-<span class="normal">881</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">881</span>
 <span class="normal">882</span>
 <span class="normal">883</span>
 <span class="normal">884</span>
@@ -50039,7 +50086,22 @@ invalid for the input Frame.</p>
 <span class="normal">921</span>
 <span class="normal">922</span>
 <span class="normal">923</span>
-<span class="normal">924</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.rms_trend"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="normal">924</span>
+<span class="normal">925</span>
+<span class="normal">926</span>
+<span class="normal">927</span>
+<span class="normal">928</span>
+<span class="normal">929</span>
+<span class="normal">930</span>
+<span class="normal">931</span>
+<span class="normal">932</span>
+<span class="normal">933</span>
+<span class="normal">934</span>
+<span class="normal">935</span>
+<span class="normal">936</span>
+<span class="normal">937</span>
+<span class="normal">938</span>
+<span class="normal">939</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.rms_trend"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">rms_trend</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">frame_length</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">2048</span><span class="p">,</span>
@@ -50248,22 +50310,7 @@ are invalid for the input Frame.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 961</span>
-<span class="normal"> 962</span>
-<span class="normal"> 963</span>
-<span class="normal"> 964</span>
-<span class="normal"> 965</span>
-<span class="normal"> 966</span>
-<span class="normal"> 967</span>
-<span class="normal"> 968</span>
-<span class="normal"> 969</span>
-<span class="normal"> 970</span>
-<span class="normal"> 971</span>
-<span class="normal"> 972</span>
-<span class="normal"> 973</span>
-<span class="normal"> 974</span>
-<span class="normal"> 975</span>
-<span class="normal"> 976</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"> 976</span>
 <span class="normal"> 977</span>
 <span class="normal"> 978</span>
 <span class="normal"> 979</span>
@@ -50303,7 +50350,22 @@ are invalid for the input Frame.</p>
 <span class="normal">1013</span>
 <span class="normal">1014</span>
 <span class="normal">1015</span>
-<span class="normal">1016</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.sound_level"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="normal">1016</span>
+<span class="normal">1017</span>
+<span class="normal">1018</span>
+<span class="normal">1019</span>
+<span class="normal">1020</span>
+<span class="normal">1021</span>
+<span class="normal">1022</span>
+<span class="normal">1023</span>
+<span class="normal">1024</span>
+<span class="normal">1025</span>
+<span class="normal">1026</span>
+<span class="normal">1027</span>
+<span class="normal">1028</span>
+<span class="normal">1029</span>
+<span class="normal">1030</span>
+<span class="normal">1031</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.sound_level"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">sound_level</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">freq_weighting</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"A"</span><span class="p">,</span> <span class="s2">"C"</span><span class="p">,</span> <span class="s2">"Z"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="s2">"Z"</span><span class="p">,</span>
@@ -50440,28 +50502,28 @@ source-time offsets preserved.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1039</span>
-<span class="normal">1040</span>
-<span class="normal">1041</span>
-<span class="normal">1042</span>
-<span class="normal">1043</span>
-<span class="normal">1044</span>
-<span class="normal">1045</span>
-<span class="normal">1046</span>
-<span class="normal">1047</span>
-<span class="normal">1048</span>
-<span class="normal">1049</span>
-<span class="normal">1050</span>
-<span class="normal">1051</span>
-<span class="normal">1052</span>
-<span class="normal">1053</span>
-<span class="normal">1054</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1054</span>
 <span class="normal">1055</span>
 <span class="normal">1056</span>
 <span class="normal">1057</span>
 <span class="normal">1058</span>
 <span class="normal">1059</span>
-<span class="normal">1060</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.channel_difference"</span><span class="p">)</span>
+<span class="normal">1060</span>
+<span class="normal">1061</span>
+<span class="normal">1062</span>
+<span class="normal">1063</span>
+<span class="normal">1064</span>
+<span class="normal">1065</span>
+<span class="normal">1066</span>
+<span class="normal">1067</span>
+<span class="normal">1068</span>
+<span class="normal">1069</span>
+<span class="normal">1070</span>
+<span class="normal">1071</span>
+<span class="normal">1072</span>
+<span class="normal">1073</span>
+<span class="normal">1074</span>
+<span class="normal">1075</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.channel_difference"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">channel_difference</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">other_channel</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">=</span> <span class="mi">0</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Compute index-wise differences between channels.</span>
 
@@ -50575,29 +50637,29 @@ source-time offsets preserved.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1062</span>
-<span class="normal">1063</span>
-<span class="normal">1064</span>
-<span class="normal">1065</span>
-<span class="normal">1066</span>
-<span class="normal">1067</span>
-<span class="normal">1068</span>
-<span class="normal">1069</span>
-<span class="normal">1070</span>
-<span class="normal">1071</span>
-<span class="normal">1072</span>
-<span class="normal">1073</span>
-<span class="normal">1074</span>
-<span class="normal">1075</span>
-<span class="normal">1076</span>
-<span class="normal">1077</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1077</span>
 <span class="normal">1078</span>
 <span class="normal">1079</span>
 <span class="normal">1080</span>
 <span class="normal">1081</span>
 <span class="normal">1082</span>
 <span class="normal">1083</span>
-<span class="normal">1084</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.resampling"</span><span class="p">)</span>
+<span class="normal">1084</span>
+<span class="normal">1085</span>
+<span class="normal">1086</span>
+<span class="normal">1087</span>
+<span class="normal">1088</span>
+<span class="normal">1089</span>
+<span class="normal">1090</span>
+<span class="normal">1091</span>
+<span class="normal">1092</span>
+<span class="normal">1093</span>
+<span class="normal">1094</span>
+<span class="normal">1095</span>
+<span class="normal">1096</span>
+<span class="normal">1097</span>
+<span class="normal">1098</span>
+<span class="normal">1099</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.resampling"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">resampling</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">target_sr</span><span class="p">:</span> <span class="nb">float</span><span class="p">,</span>
@@ -50826,22 +50888,7 @@ source-time offsets preserved.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1114</span>
-<span class="normal">1115</span>
-<span class="normal">1116</span>
-<span class="normal">1117</span>
-<span class="normal">1118</span>
-<span class="normal">1119</span>
-<span class="normal">1120</span>
-<span class="normal">1121</span>
-<span class="normal">1122</span>
-<span class="normal">1123</span>
-<span class="normal">1124</span>
-<span class="normal">1125</span>
-<span class="normal">1126</span>
-<span class="normal">1127</span>
-<span class="normal">1128</span>
-<span class="normal">1129</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1129</span>
 <span class="normal">1130</span>
 <span class="normal">1131</span>
 <span class="normal">1132</span>
@@ -50873,7 +50920,22 @@ source-time offsets preserved.</p>
 <span class="normal">1158</span>
 <span class="normal">1159</span>
 <span class="normal">1160</span>
-<span class="normal">1161</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.hpss_harmonic"</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"effects"</span><span class="p">,))</span>
+<span class="normal">1161</span>
+<span class="normal">1162</span>
+<span class="normal">1163</span>
+<span class="normal">1164</span>
+<span class="normal">1165</span>
+<span class="normal">1166</span>
+<span class="normal">1167</span>
+<span class="normal">1168</span>
+<span class="normal">1169</span>
+<span class="normal">1170</span>
+<span class="normal">1171</span>
+<span class="normal">1172</span>
+<span class="normal">1173</span>
+<span class="normal">1174</span>
+<span class="normal">1175</span>
+<span class="normal">1176</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.hpss_harmonic"</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"effects"</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">hpss_harmonic</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">kernel_size</span><span class="p">:</span> <span class="n">HpssKernelSize</span> <span class="o">=</span> <span class="mi">31</span><span class="p">,</span>
@@ -51031,22 +51093,7 @@ source-time offsets preserved.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1163</span>
-<span class="normal">1164</span>
-<span class="normal">1165</span>
-<span class="normal">1166</span>
-<span class="normal">1167</span>
-<span class="normal">1168</span>
-<span class="normal">1169</span>
-<span class="normal">1170</span>
-<span class="normal">1171</span>
-<span class="normal">1172</span>
-<span class="normal">1173</span>
-<span class="normal">1174</span>
-<span class="normal">1175</span>
-<span class="normal">1176</span>
-<span class="normal">1177</span>
-<span class="normal">1178</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1178</span>
 <span class="normal">1179</span>
 <span class="normal">1180</span>
 <span class="normal">1181</span>
@@ -51072,7 +51119,22 @@ source-time offsets preserved.</p>
 <span class="normal">1201</span>
 <span class="normal">1202</span>
 <span class="normal">1203</span>
-<span class="normal">1204</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.hpss_percussive"</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"effects"</span><span class="p">,))</span>
+<span class="normal">1204</span>
+<span class="normal">1205</span>
+<span class="normal">1206</span>
+<span class="normal">1207</span>
+<span class="normal">1208</span>
+<span class="normal">1209</span>
+<span class="normal">1210</span>
+<span class="normal">1211</span>
+<span class="normal">1212</span>
+<span class="normal">1213</span>
+<span class="normal">1214</span>
+<span class="normal">1215</span>
+<span class="normal">1216</span>
+<span class="normal">1217</span>
+<span class="normal">1218</span>
+<span class="normal">1219</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.hpss_percussive"</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"effects"</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">hpss_percussive</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">kernel_size</span><span class="p">:</span> <span class="n">HpssKernelSize</span> <span class="o">=</span> <span class="mi">31</span><span class="p">,</span>
@@ -51225,7 +51287,8 @@ calculation time resolution (typically ~500 Hz for 2ms steps).</p>
 <p><span class="doc-section-title">Examples:</span></p>
     <p>Calculate loudness for a signal:</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"audio.wav"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">calibration</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">ChannelCalibration</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>  <span class="c1"># Pa at full scale</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"audio.wav"</span><span class="p">)</span><span class="o">.</span><span class="n">with_calibration</span><span class="p">([</span><span class="n">calibration</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">loudness</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">loudness_zwtv</span><span class="p">(</span><span class="n">field_type</span><span class="o">=</span><span class="s2">"free"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">loudness</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">title</span><span class="o">=</span><span class="s2">"Time-varying Loudness"</span><span class="p">)</span>
 </code></pre></div>
@@ -51238,6 +51301,9 @@ calculation time resolution (typically ~500 Hz for 2ms steps).</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>The samples are taken as sound pressure in Pa. A channel in another
+  unit, such as <code>FS</code> of an audio file, gives a warning; apply
+  <code>with_calibration()</code> with the unit <code>Pa</code> first.</li>
 <li>A channel that contains NaN does not give NaN here: MoSQITo
   returns finite values for it, and from the first NaN onwards
   the loudness decays towards 0 sone, so the result looks valid.
@@ -51273,22 +51339,7 @@ Part 1: Zwicker method"</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1206</span>
-<span class="normal">1207</span>
-<span class="normal">1208</span>
-<span class="normal">1209</span>
-<span class="normal">1210</span>
-<span class="normal">1211</span>
-<span class="normal">1212</span>
-<span class="normal">1213</span>
-<span class="normal">1214</span>
-<span class="normal">1215</span>
-<span class="normal">1216</span>
-<span class="normal">1217</span>
-<span class="normal">1218</span>
-<span class="normal">1219</span>
-<span class="normal">1220</span>
-<span class="normal">1221</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1221</span>
 <span class="normal">1222</span>
 <span class="normal">1223</span>
 <span class="normal">1224</span>
@@ -51342,7 +51393,26 @@ Part 1: Zwicker method"</p>
 <span class="normal">1272</span>
 <span class="normal">1273</span>
 <span class="normal">1274</span>
-<span class="normal">1275</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.loudness_zwtv"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
+<span class="normal">1275</span>
+<span class="normal">1276</span>
+<span class="normal">1277</span>
+<span class="normal">1278</span>
+<span class="normal">1279</span>
+<span class="normal">1280</span>
+<span class="normal">1281</span>
+<span class="normal">1282</span>
+<span class="normal">1283</span>
+<span class="normal">1284</span>
+<span class="normal">1285</span>
+<span class="normal">1286</span>
+<span class="normal">1287</span>
+<span class="normal">1288</span>
+<span class="normal">1289</span>
+<span class="normal">1290</span>
+<span class="normal">1291</span>
+<span class="normal">1292</span>
+<span class="normal">1293</span>
+<span class="normal">1294</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.loudness_zwtv"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">loudness_zwtv</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"free"</span><span class="p">,</span> <span class="s2">"diffuse"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"free"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Calculate time-varying loudness using Zwicker method (ISO 532-1:2017).</span>
@@ -51371,7 +51441,8 @@ Part 1: Zwicker method"</p>
 <span class="sd">    Examples:</span>
 <span class="sd">        Calculate loudness for a signal:</span>
 <span class="sd">        &gt;&gt;&gt; import wandas as wd</span>
-<span class="sd">        &gt;&gt;&gt; signal = wd.read("audio.wav")</span>
+<span class="sd">        &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">        &gt;&gt;&gt; signal = wd.read("audio.wav").with_calibration([calibration])</span>
 <span class="sd">        &gt;&gt;&gt; loudness = signal.loudness_zwtv(field_type="free")</span>
 <span class="sd">        &gt;&gt;&gt; loudness.plot(title="Time-varying Loudness")</span>
 
@@ -51380,6 +51451,9 @@ Part 1: Zwicker method"</p>
 <span class="sd">        &gt;&gt;&gt; loudness_diffuse = signal.loudness_zwtv(field_type="diffuse")</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">          unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">          ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">        - A channel that contains NaN does not give NaN here: MoSQITo</span>
 <span class="sd">          returns finite values for it, and from the first NaN onwards</span>
 <span class="sd">          the loudness decays towards 0 sone, so the result looks valid.</span>
@@ -51525,7 +51599,8 @@ Default is 'free'.</p>
 <p><span class="doc-section-title">Examples:</span></p>
     <p>Calculate steady-state loudness for a fan noise:</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"fan_noise.wav"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">calibration</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">ChannelCalibration</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>  <span class="c1"># Pa at full scale</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"fan_noise.wav"</span><span class="p">)</span><span class="o">.</span><span class="n">with_calibration</span><span class="p">([</span><span class="n">calibration</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">loudness</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">loudness_zwst</span><span class="p">(</span><span class="n">field_type</span><span class="o">=</span><span class="s2">"free"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Channel 0 loudness: </span><span class="si">{</span><span class="n">loudness</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> sones"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Mean loudness: </span><span class="si">{</span><span class="n">loudness</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> sones"</span><span class="p">)</span>
@@ -51541,6 +51616,9 @@ Default is 'free'.</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>The samples are taken as sound pressure in Pa. A channel in another
+  unit, such as <code>FS</code> of an audio file, gives a warning; apply
+  <code>with_calibration()</code> with the unit <code>Pa</code> first.</li>
 <li>A channel that contains NaN does not give NaN here: MoSQITo
   returns finite values for it (for example 0 sone), so the result
   looks valid. Check the input first, for example with
@@ -51563,27 +51641,7 @@ Part 1: Zwicker method"</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1282</span>
-<span class="normal">1283</span>
-<span class="normal">1284</span>
-<span class="normal">1285</span>
-<span class="normal">1286</span>
-<span class="normal">1287</span>
-<span class="normal">1288</span>
-<span class="normal">1289</span>
-<span class="normal">1290</span>
-<span class="normal">1291</span>
-<span class="normal">1292</span>
-<span class="normal">1293</span>
-<span class="normal">1294</span>
-<span class="normal">1295</span>
-<span class="normal">1296</span>
-<span class="normal">1297</span>
-<span class="normal">1298</span>
-<span class="normal">1299</span>
-<span class="normal">1300</span>
-<span class="normal">1301</span>
-<span class="normal">1302</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1302</span>
 <span class="normal">1303</span>
 <span class="normal">1304</span>
 <span class="normal">1305</span>
@@ -51621,7 +51679,32 @@ Part 1: Zwicker method"</p>
 <span class="normal">1337</span>
 <span class="normal">1338</span>
 <span class="normal">1339</span>
-<span class="normal">1340</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">loudness_zwst</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span> <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"free"</span><span class="p">,</span> <span class="s2">"diffuse"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"free"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"NDArrayReal"</span><span class="p">:</span>
+<span class="normal">1340</span>
+<span class="normal">1341</span>
+<span class="normal">1342</span>
+<span class="normal">1343</span>
+<span class="normal">1344</span>
+<span class="normal">1345</span>
+<span class="normal">1346</span>
+<span class="normal">1347</span>
+<span class="normal">1348</span>
+<span class="normal">1349</span>
+<span class="normal">1350</span>
+<span class="normal">1351</span>
+<span class="normal">1352</span>
+<span class="normal">1353</span>
+<span class="normal">1354</span>
+<span class="normal">1355</span>
+<span class="normal">1356</span>
+<span class="normal">1357</span>
+<span class="normal">1358</span>
+<span class="normal">1359</span>
+<span class="normal">1360</span>
+<span class="normal">1361</span>
+<span class="normal">1362</span>
+<span class="normal">1363</span>
+<span class="normal">1364</span>
+<span class="normal">1365</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">loudness_zwst</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span> <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"free"</span><span class="p">,</span> <span class="s2">"diffuse"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"free"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"NDArrayReal"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Calculate steady-state loudness using Zwicker method (ISO 532-1:2017).</span>
 
@@ -51648,7 +51731,8 @@ Part 1: Zwicker method"</p>
 <span class="sd">    Examples:</span>
 <span class="sd">        Calculate steady-state loudness for a fan noise:</span>
 <span class="sd">        &gt;&gt;&gt; import wandas as wd</span>
-<span class="sd">        &gt;&gt;&gt; signal = wd.read("fan_noise.wav")</span>
+<span class="sd">        &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">        &gt;&gt;&gt; signal = wd.read("fan_noise.wav").with_calibration([calibration])</span>
 <span class="sd">        &gt;&gt;&gt; loudness = signal.loudness_zwst(field_type="free")</span>
 <span class="sd">        &gt;&gt;&gt; print(f"Channel 0 loudness: {loudness[0]:.2f} sones")</span>
 <span class="sd">        &gt;&gt;&gt; print(f"Mean loudness: {loudness.mean():.2f} sones")</span>
@@ -51660,6 +51744,9 @@ Part 1: Zwicker method"</p>
 <span class="sd">        &gt;&gt;&gt; print(f"Diffuse field: {loudness_diffuse[0]:.2f} sones")</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">          unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">          ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">        - A channel that contains NaN does not give NaN here: MoSQITo</span>
 <span class="sd">          returns finite values for it (for example 0 sone), so the result</span>
 <span class="sd">          looks valid. Check the input first, for example with</span>
@@ -51678,6 +51765,7 @@ Part 1: Zwicker method"</p>
 <span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">wandas.processing.psychoacoustic</span><span class="w"> </span><span class="kn">import</span> <span class="n">LoudnessZwst</span>
 
+    <span class="n">_warn_unless_pascal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"loudness_zwst"</span><span class="p">)</span>
     <span class="n">operation</span> <span class="o">=</span> <span class="n">LoudnessZwst</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">,</span> <span class="n">field_type</span><span class="o">=</span><span class="n">field_type</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_scalar_metric</span><span class="p">(</span><span class="n">operation</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
@@ -51790,7 +51878,8 @@ sampling rate depends on the overlap parameter.</p>
 <p><span class="doc-section-title">Examples:</span></p>
     <p>Calculate roughness for a motor noise:</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"motor_noise.wav"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">calibration</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">ChannelCalibration</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>  <span class="c1"># Pa at full scale</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"motor_noise.wav"</span><span class="p">)</span><span class="o">.</span><span class="n">with_calibration</span><span class="p">([</span><span class="n">calibration</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">roughness</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">roughness_dw</span><span class="p">(</span><span class="n">overlap</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">roughness</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">ylabel</span><span class="o">=</span><span class="s2">"Roughness [asper]"</span><span class="p">)</span>
 </code></pre></div>
@@ -51801,8 +51890,8 @@ sampling rate depends on the overlap parameter.</p>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Max: </span><span class="si">{</span><span class="n">max_roughness</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> asper"</span><span class="p">)</span>
 </code></pre></div>
     <p>Compare before and after modification:</p>
-    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">before</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"motor_before.wav"</span><span class="p">)</span><span class="o">.</span><span class="n">roughness_dw</span><span class="p">()</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">after</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"motor_after.wav"</span><span class="p">)</span><span class="o">.</span><span class="n">roughness_dw</span><span class="p">()</span>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">before</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"motor_before.wav"</span><span class="p">)</span><span class="o">.</span><span class="n">with_calibration</span><span class="p">([</span><span class="n">calibration</span><span class="p">])</span><span class="o">.</span><span class="n">roughness_dw</span><span class="p">()</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">after</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"motor_after.wav"</span><span class="p">)</span><span class="o">.</span><span class="n">with_calibration</span><span class="p">([</span><span class="n">calibration</span><span class="p">])</span><span class="o">.</span><span class="n">roughness_dw</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">improvement</span> <span class="o">=</span> <span class="n">before</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span> <span class="o">-</span> <span class="n">after</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Roughness reduction: </span><span class="si">{</span><span class="n">improvement</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> asper"</span><span class="p">)</span>
 </code></pre></div>
@@ -51811,6 +51900,9 @@ sampling rate depends on the overlap parameter.</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>The samples are taken as sound pressure in Pa. A channel in another
+  unit, such as <code>FS</code> of an audio file, gives a warning; apply
+  <code>with_calibration()</code> with the unit <code>Pa</code> first.</li>
 <li>A channel that contains NaN does not give NaN here: MoSQITo
   returns finite values for it (for example 0 asper), so the result
   looks valid. Check the input first, for example with
@@ -51845,32 +51937,7 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1342</span>
-<span class="normal">1343</span>
-<span class="normal">1344</span>
-<span class="normal">1345</span>
-<span class="normal">1346</span>
-<span class="normal">1347</span>
-<span class="normal">1348</span>
-<span class="normal">1349</span>
-<span class="normal">1350</span>
-<span class="normal">1351</span>
-<span class="normal">1352</span>
-<span class="normal">1353</span>
-<span class="normal">1354</span>
-<span class="normal">1355</span>
-<span class="normal">1356</span>
-<span class="normal">1357</span>
-<span class="normal">1358</span>
-<span class="normal">1359</span>
-<span class="normal">1360</span>
-<span class="normal">1361</span>
-<span class="normal">1362</span>
-<span class="normal">1363</span>
-<span class="normal">1364</span>
-<span class="normal">1365</span>
-<span class="normal">1366</span>
-<span class="normal">1367</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1367</span>
 <span class="normal">1368</span>
 <span class="normal">1369</span>
 <span class="normal">1370</span>
@@ -51921,7 +51988,36 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="normal">1415</span>
 <span class="normal">1416</span>
 <span class="normal">1417</span>
-<span class="normal">1418</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.roughness_dw"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
+<span class="normal">1418</span>
+<span class="normal">1419</span>
+<span class="normal">1420</span>
+<span class="normal">1421</span>
+<span class="normal">1422</span>
+<span class="normal">1423</span>
+<span class="normal">1424</span>
+<span class="normal">1425</span>
+<span class="normal">1426</span>
+<span class="normal">1427</span>
+<span class="normal">1428</span>
+<span class="normal">1429</span>
+<span class="normal">1430</span>
+<span class="normal">1431</span>
+<span class="normal">1432</span>
+<span class="normal">1433</span>
+<span class="normal">1434</span>
+<span class="normal">1435</span>
+<span class="normal">1436</span>
+<span class="normal">1437</span>
+<span class="normal">1438</span>
+<span class="normal">1439</span>
+<span class="normal">1440</span>
+<span class="normal">1441</span>
+<span class="normal">1442</span>
+<span class="normal">1443</span>
+<span class="normal">1444</span>
+<span class="normal">1445</span>
+<span class="normal">1446</span>
+<span class="normal">1447</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.roughness_dw"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">roughness_dw</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Calculate time-varying roughness using Daniel and Weber method.</span>
 
@@ -51949,7 +52045,8 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">    Examples:</span>
 <span class="sd">        Calculate roughness for a motor noise:</span>
 <span class="sd">        &gt;&gt;&gt; import wandas as wd</span>
-<span class="sd">        &gt;&gt;&gt; signal = wd.read("motor_noise.wav")</span>
+<span class="sd">        &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">        &gt;&gt;&gt; signal = wd.read("motor_noise.wav").with_calibration([calibration])</span>
 <span class="sd">        &gt;&gt;&gt; roughness = signal.roughness_dw(overlap=0.5)</span>
 <span class="sd">        &gt;&gt;&gt; roughness.plot(ylabel="Roughness [asper]")</span>
 
@@ -51960,12 +52057,15 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">        &gt;&gt;&gt; print(f"Max: {max_roughness:.2f} asper")</span>
 
 <span class="sd">        Compare before and after modification:</span>
-<span class="sd">        &gt;&gt;&gt; before = wd.read("motor_before.wav").roughness_dw()</span>
-<span class="sd">        &gt;&gt;&gt; after = wd.read("motor_after.wav").roughness_dw()</span>
+<span class="sd">        &gt;&gt;&gt; before = wd.read("motor_before.wav").with_calibration([calibration]).roughness_dw()</span>
+<span class="sd">        &gt;&gt;&gt; after = wd.read("motor_after.wav").with_calibration([calibration]).roughness_dw()</span>
 <span class="sd">        &gt;&gt;&gt; improvement = before.data.mean() - after.data.mean()</span>
 <span class="sd">        &gt;&gt;&gt; print(f"Roughness reduction: {improvement:.2f} asper")</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">          unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">          ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">        - A channel that contains NaN does not give NaN here: MoSQITo</span>
 <span class="sd">          returns finite values for it (for example 0 asper), so the result</span>
 <span class="sd">          looks valid. Check the input first, for example with</span>
@@ -52115,7 +52215,8 @@ ids and extra metadata are kept from the input.</p>
     <p>Analyze frequency-specific roughness:</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"motor.wav"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">calibration</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">ChannelCalibration</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>  <span class="c1"># Pa at full scale</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"motor.wav"</span><span class="p">)</span><span class="o">.</span><span class="n">with_calibration</span><span class="p">([</span><span class="n">calibration</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">roughness_spec</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">roughness_dw_spec</span><span class="p">(</span><span class="n">overlap</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt;</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Plot Bark-Time heatmap</span>
@@ -52139,6 +52240,9 @@ ids and extra metadata are kept from the input.</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>The samples are taken as sound pressure in Pa. A channel in another
+  unit, such as <code>FS</code> of an audio file, gives a warning; apply
+  <code>with_calibration()</code> with the unit <code>Pa</code> first.</li>
 <li>A channel that contains NaN does not give NaN here: MoSQITo
   returns finite values for it (for example 0 asper), so the result
   looks valid. Check the input first, for example with
@@ -52163,37 +52267,7 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1425</span>
-<span class="normal">1426</span>
-<span class="normal">1427</span>
-<span class="normal">1428</span>
-<span class="normal">1429</span>
-<span class="normal">1430</span>
-<span class="normal">1431</span>
-<span class="normal">1432</span>
-<span class="normal">1433</span>
-<span class="normal">1434</span>
-<span class="normal">1435</span>
-<span class="normal">1436</span>
-<span class="normal">1437</span>
-<span class="normal">1438</span>
-<span class="normal">1439</span>
-<span class="normal">1440</span>
-<span class="normal">1441</span>
-<span class="normal">1442</span>
-<span class="normal">1443</span>
-<span class="normal">1444</span>
-<span class="normal">1445</span>
-<span class="normal">1446</span>
-<span class="normal">1447</span>
-<span class="normal">1448</span>
-<span class="normal">1449</span>
-<span class="normal">1450</span>
-<span class="normal">1451</span>
-<span class="normal">1452</span>
-<span class="normal">1453</span>
-<span class="normal">1454</span>
-<span class="normal">1455</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1455</span>
 <span class="normal">1456</span>
 <span class="normal">1457</span>
 <span class="normal">1458</span>
@@ -52237,7 +52311,42 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="normal">1496</span>
 <span class="normal">1497</span>
 <span class="normal">1498</span>
-<span class="normal">1499</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.roughness_dw_spec"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
+<span class="normal">1499</span>
+<span class="normal">1500</span>
+<span class="normal">1501</span>
+<span class="normal">1502</span>
+<span class="normal">1503</span>
+<span class="normal">1504</span>
+<span class="normal">1505</span>
+<span class="normal">1506</span>
+<span class="normal">1507</span>
+<span class="normal">1508</span>
+<span class="normal">1509</span>
+<span class="normal">1510</span>
+<span class="normal">1511</span>
+<span class="normal">1512</span>
+<span class="normal">1513</span>
+<span class="normal">1514</span>
+<span class="normal">1515</span>
+<span class="normal">1516</span>
+<span class="normal">1517</span>
+<span class="normal">1518</span>
+<span class="normal">1519</span>
+<span class="normal">1520</span>
+<span class="normal">1521</span>
+<span class="normal">1522</span>
+<span class="normal">1523</span>
+<span class="normal">1524</span>
+<span class="normal">1525</span>
+<span class="normal">1526</span>
+<span class="normal">1527</span>
+<span class="normal">1528</span>
+<span class="normal">1529</span>
+<span class="normal">1530</span>
+<span class="normal">1531</span>
+<span class="normal">1532</span>
+<span class="normal">1533</span>
+<span class="normal">1534</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.roughness_dw_spec"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">roughness_dw_spec</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span> <span class="n">overlap</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"RoughnessFrame"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Calculate specific roughness with Bark-band frequency information.</span>
 
@@ -52272,7 +52381,8 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">        Analyze frequency-specific roughness:</span>
 <span class="sd">        &gt;&gt;&gt; import wandas as wd</span>
 <span class="sd">        &gt;&gt;&gt; import numpy as np</span>
-<span class="sd">        &gt;&gt;&gt; signal = wd.read("motor.wav")</span>
+<span class="sd">        &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">        &gt;&gt;&gt; signal = wd.read("motor.wav").with_calibration([calibration])</span>
 <span class="sd">        &gt;&gt;&gt; roughness_spec = signal.roughness_dw_spec(overlap=0.5)</span>
 <span class="sd">        &gt;&gt;&gt;</span>
 <span class="sd">        &gt;&gt;&gt; # Plot Bark-Time heatmap</span>
@@ -52292,6 +52402,9 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">        &gt;&gt;&gt; # This should match signal.roughness_dw(overlap=0.5).data</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">          unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">          ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">        - A channel that contains NaN does not give NaN here: MoSQITo</span>
 <span class="sd">          returns finite values for it (for example 0 asper), so the result</span>
 <span class="sd">          looks valid. Check the input first, for example with</span>
@@ -52311,6 +52424,7 @@ Implementation of an optimized model." Acustica, 83, 113-123.</p>
 <span class="sd">        Daniel, P., &amp; Weber, R. (1997). "Psychoacoustical roughness:</span>
 <span class="sd">        Implementation of an optimized model." Acustica, 83, 113-123.</span>
 <span class="sd">    """</span>
+    <span class="n">_warn_unless_pascal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"roughness_dw_spec"</span><span class="p">)</span>
     <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">Any</span><span class="p">,</span> <span class="bp">self</span><span class="p">)</span><span class="o">.</span><span class="n">_roughness_spec_frame</span><span class="p">(</span><span class="n">overlap</span><span class="p">,</span> <span class="n">unit_from_metric</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>
@@ -52439,45 +52553,45 @@ Must be positive and less than half the signal duration.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1558</span>
-<span class="normal">1559</span>
-<span class="normal">1560</span>
-<span class="normal">1561</span>
-<span class="normal">1562</span>
-<span class="normal">1563</span>
-<span class="normal">1564</span>
-<span class="normal">1565</span>
-<span class="normal">1566</span>
-<span class="normal">1567</span>
-<span class="normal">1568</span>
-<span class="normal">1569</span>
-<span class="normal">1570</span>
-<span class="normal">1571</span>
-<span class="normal">1572</span>
-<span class="normal">1573</span>
-<span class="normal">1574</span>
-<span class="normal">1575</span>
-<span class="normal">1576</span>
-<span class="normal">1577</span>
-<span class="normal">1578</span>
-<span class="normal">1579</span>
-<span class="normal">1580</span>
-<span class="normal">1581</span>
-<span class="normal">1582</span>
-<span class="normal">1583</span>
-<span class="normal">1584</span>
-<span class="normal">1585</span>
-<span class="normal">1586</span>
-<span class="normal">1587</span>
-<span class="normal">1588</span>
-<span class="normal">1589</span>
-<span class="normal">1590</span>
-<span class="normal">1591</span>
-<span class="normal">1592</span>
-<span class="normal">1593</span>
-<span class="normal">1594</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1594</span>
 <span class="normal">1595</span>
-<span class="normal">1596</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.fade"</span><span class="p">)</span>
+<span class="normal">1596</span>
+<span class="normal">1597</span>
+<span class="normal">1598</span>
+<span class="normal">1599</span>
+<span class="normal">1600</span>
+<span class="normal">1601</span>
+<span class="normal">1602</span>
+<span class="normal">1603</span>
+<span class="normal">1604</span>
+<span class="normal">1605</span>
+<span class="normal">1606</span>
+<span class="normal">1607</span>
+<span class="normal">1608</span>
+<span class="normal">1609</span>
+<span class="normal">1610</span>
+<span class="normal">1611</span>
+<span class="normal">1612</span>
+<span class="normal">1613</span>
+<span class="normal">1614</span>
+<span class="normal">1615</span>
+<span class="normal">1616</span>
+<span class="normal">1617</span>
+<span class="normal">1618</span>
+<span class="normal">1619</span>
+<span class="normal">1620</span>
+<span class="normal">1621</span>
+<span class="normal">1622</span>
+<span class="normal">1623</span>
+<span class="normal">1624</span>
+<span class="normal">1625</span>
+<span class="normal">1626</span>
+<span class="normal">1627</span>
+<span class="normal">1628</span>
+<span class="normal">1629</span>
+<span class="normal">1630</span>
+<span class="normal">1631</span>
+<span class="normal">1632</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.fade"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">fade</span><span class="p">(</span><span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span> <span class="n">fade_ms</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mi">50</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">T_Processing</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Apply symmetric fade-in and fade-out to the signal using Tukey window.</span>
 
@@ -52642,7 +52756,8 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"sharp_sound.wav"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">calibration</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">ChannelCalibration</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>  <span class="c1"># Pa at full scale</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"sharp_sound.wav"</span><span class="p">)</span><span class="o">.</span><span class="n">with_calibration</span><span class="p">([</span><span class="n">calibration</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">sharpness</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">sharpness_din</span><span class="p">(</span><span class="n">weighting</span><span class="o">=</span><span class="s2">"din"</span><span class="p">,</span> <span class="n">field_type</span><span class="o">=</span><span class="s2">"free"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Mean sharpness: </span><span class="si">{</span><span class="n">sharpness</span><span class="o">.</span><span class="n">data</span><span class="o">.</span><span class="n">mean</span><span class="p">()</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> acum"</span><span class="p">)</span>
 </code></pre></div>
@@ -52651,6 +52766,9 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>The samples are taken as sound pressure in Pa. A channel in another
+  unit, such as <code>FS</code> of an audio file, gives a warning; apply
+  <code>with_calibration()</code> with the unit <code>Pa</code> first.</li>
 <li>A channel that contains NaN does not give NaN here: MoSQITo
   returns finite values for it (from the first NaN onwards the
   sharpness decays towards 0 acum), so the result looks valid.
@@ -52677,43 +52795,7 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1598</span>
-<span class="normal">1599</span>
-<span class="normal">1600</span>
-<span class="normal">1601</span>
-<span class="normal">1602</span>
-<span class="normal">1603</span>
-<span class="normal">1604</span>
-<span class="normal">1605</span>
-<span class="normal">1606</span>
-<span class="normal">1607</span>
-<span class="normal">1608</span>
-<span class="normal">1609</span>
-<span class="normal">1610</span>
-<span class="normal">1611</span>
-<span class="normal">1612</span>
-<span class="normal">1613</span>
-<span class="normal">1614</span>
-<span class="normal">1615</span>
-<span class="normal">1616</span>
-<span class="normal">1617</span>
-<span class="normal">1618</span>
-<span class="normal">1619</span>
-<span class="normal">1620</span>
-<span class="normal">1621</span>
-<span class="normal">1622</span>
-<span class="normal">1623</span>
-<span class="normal">1624</span>
-<span class="normal">1625</span>
-<span class="normal">1626</span>
-<span class="normal">1627</span>
-<span class="normal">1628</span>
-<span class="normal">1629</span>
-<span class="normal">1630</span>
-<span class="normal">1631</span>
-<span class="normal">1632</span>
-<span class="normal">1633</span>
-<span class="normal">1634</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1634</span>
 <span class="normal">1635</span>
 <span class="normal">1636</span>
 <span class="normal">1637</span>
@@ -52740,7 +52822,47 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 <span class="normal">1658</span>
 <span class="normal">1659</span>
 <span class="normal">1660</span>
-<span class="normal">1661</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.sharpness_din"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
+<span class="normal">1661</span>
+<span class="normal">1662</span>
+<span class="normal">1663</span>
+<span class="normal">1664</span>
+<span class="normal">1665</span>
+<span class="normal">1666</span>
+<span class="normal">1667</span>
+<span class="normal">1668</span>
+<span class="normal">1669</span>
+<span class="normal">1670</span>
+<span class="normal">1671</span>
+<span class="normal">1672</span>
+<span class="normal">1673</span>
+<span class="normal">1674</span>
+<span class="normal">1675</span>
+<span class="normal">1676</span>
+<span class="normal">1677</span>
+<span class="normal">1678</span>
+<span class="normal">1679</span>
+<span class="normal">1680</span>
+<span class="normal">1681</span>
+<span class="normal">1682</span>
+<span class="normal">1683</span>
+<span class="normal">1684</span>
+<span class="normal">1685</span>
+<span class="normal">1686</span>
+<span class="normal">1687</span>
+<span class="normal">1688</span>
+<span class="normal">1689</span>
+<span class="normal">1690</span>
+<span class="normal">1691</span>
+<span class="normal">1692</span>
+<span class="normal">1693</span>
+<span class="normal">1694</span>
+<span class="normal">1695</span>
+<span class="normal">1696</span>
+<span class="normal">1697</span>
+<span class="normal">1698</span>
+<span class="normal">1699</span>
+<span class="normal">1700</span>
+<span class="normal">1701</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="nd">@recipe_operation</span><span class="p">(</span><span class="s2">"wandas.audio.sharpness_din"</span><span class="p">,</span> <span class="n">version</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">extras</span><span class="o">=</span><span class="p">(</span><span class="s2">"psychoacoustic"</span><span class="p">,))</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">sharpness_din</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">T_Processing</span><span class="p">,</span>
     <span class="n">weighting</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"din"</span><span class="p">,</span> <span class="s2">"aures"</span><span class="p">,</span> <span class="s2">"bismarck"</span><span class="p">,</span> <span class="s2">"fastl"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"din"</span><span class="p">,</span>
@@ -52772,11 +52894,15 @@ sampling rate is approximately 500 Hz (2ms time steps).</p>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        &gt;&gt;&gt; import wandas as wd</span>
-<span class="sd">        &gt;&gt;&gt; signal = wd.read("sharp_sound.wav")</span>
+<span class="sd">        &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">        &gt;&gt;&gt; signal = wd.read("sharp_sound.wav").with_calibration([calibration])</span>
 <span class="sd">        &gt;&gt;&gt; sharpness = signal.sharpness_din(weighting="din", field_type="free")</span>
 <span class="sd">        &gt;&gt;&gt; print(f"Mean sharpness: {sharpness.data.mean():.2f} acum")</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">          unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">          ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">        - A channel that contains NaN does not give NaN here: MoSQITo</span>
 <span class="sd">          returns finite values for it (from the first NaN onwards the</span>
 <span class="sd">          sharpness decays towards 0 acum), so the result looks valid.</span>
@@ -52932,7 +53058,8 @@ sharpness of stationary sounds.</p>
 
 <p><span class="doc-section-title">Examples:</span></p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"constant_tone.wav"</span><span class="p">)</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">calibration</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">ChannelCalibration</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="s2">"Pa"</span><span class="p">)</span>  <span class="c1"># Pa at full scale</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="n">signal</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"constant_tone.wav"</span><span class="p">)</span><span class="o">.</span><span class="n">with_calibration</span><span class="p">([</span><span class="n">calibration</span><span class="p">])</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">sharpness</span> <span class="o">=</span> <span class="n">signal</span><span class="o">.</span><span class="n">sharpness_din_st</span><span class="p">(</span><span class="n">weighting</span><span class="o">=</span><span class="s2">"din"</span><span class="p">,</span> <span class="n">field_type</span><span class="o">=</span><span class="s2">"free"</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Steady-state sharpness: </span><span class="si">{</span><span class="n">sharpness</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> acum"</span><span class="p">)</span>
 </code></pre></div>
@@ -52941,6 +53068,9 @@ sharpness of stationary sounds.</p>
 <details class="notes" open>
   <summary>Notes</summary>
   <ul>
+<li>The samples are taken as sound pressure in Pa. A channel in another
+  unit, such as <code>FS</code> of an audio file, gives a warning; apply
+  <code>with_calibration()</code> with the unit <code>Pa</code> first.</li>
 <li>Sharpness is measured in acum (acum = 1 when the sound has the</li>
 </ul>
 </details>        <p>same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)
@@ -52959,48 +53089,7 @@ sharpness of stationary sounds.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/frames/mixins/channel_processing_mixin.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1673</span>
-<span class="normal">1674</span>
-<span class="normal">1675</span>
-<span class="normal">1676</span>
-<span class="normal">1677</span>
-<span class="normal">1678</span>
-<span class="normal">1679</span>
-<span class="normal">1680</span>
-<span class="normal">1681</span>
-<span class="normal">1682</span>
-<span class="normal">1683</span>
-<span class="normal">1684</span>
-<span class="normal">1685</span>
-<span class="normal">1686</span>
-<span class="normal">1687</span>
-<span class="normal">1688</span>
-<span class="normal">1689</span>
-<span class="normal">1690</span>
-<span class="normal">1691</span>
-<span class="normal">1692</span>
-<span class="normal">1693</span>
-<span class="normal">1694</span>
-<span class="normal">1695</span>
-<span class="normal">1696</span>
-<span class="normal">1697</span>
-<span class="normal">1698</span>
-<span class="normal">1699</span>
-<span class="normal">1700</span>
-<span class="normal">1701</span>
-<span class="normal">1702</span>
-<span class="normal">1703</span>
-<span class="normal">1704</span>
-<span class="normal">1705</span>
-<span class="normal">1706</span>
-<span class="normal">1707</span>
-<span class="normal">1708</span>
-<span class="normal">1709</span>
-<span class="normal">1710</span>
-<span class="normal">1711</span>
-<span class="normal">1712</span>
-<span class="normal">1713</span>
-<span class="normal">1714</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1714</span>
 <span class="normal">1715</span>
 <span class="normal">1716</span>
 <span class="normal">1717</span>
@@ -53008,7 +53097,53 @@ sharpness of stationary sounds.</p>
 <span class="normal">1719</span>
 <span class="normal">1720</span>
 <span class="normal">1721</span>
-<span class="normal">1722</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sharpness_din_st</span><span class="p">(</span>
+<span class="normal">1722</span>
+<span class="normal">1723</span>
+<span class="normal">1724</span>
+<span class="normal">1725</span>
+<span class="normal">1726</span>
+<span class="normal">1727</span>
+<span class="normal">1728</span>
+<span class="normal">1729</span>
+<span class="normal">1730</span>
+<span class="normal">1731</span>
+<span class="normal">1732</span>
+<span class="normal">1733</span>
+<span class="normal">1734</span>
+<span class="normal">1735</span>
+<span class="normal">1736</span>
+<span class="normal">1737</span>
+<span class="normal">1738</span>
+<span class="normal">1739</span>
+<span class="normal">1740</span>
+<span class="normal">1741</span>
+<span class="normal">1742</span>
+<span class="normal">1743</span>
+<span class="normal">1744</span>
+<span class="normal">1745</span>
+<span class="normal">1746</span>
+<span class="normal">1747</span>
+<span class="normal">1748</span>
+<span class="normal">1749</span>
+<span class="normal">1750</span>
+<span class="normal">1751</span>
+<span class="normal">1752</span>
+<span class="normal">1753</span>
+<span class="normal">1754</span>
+<span class="normal">1755</span>
+<span class="normal">1756</span>
+<span class="normal">1757</span>
+<span class="normal">1758</span>
+<span class="normal">1759</span>
+<span class="normal">1760</span>
+<span class="normal">1761</span>
+<span class="normal">1762</span>
+<span class="normal">1763</span>
+<span class="normal">1764</span>
+<span class="normal">1765</span>
+<span class="normal">1766</span>
+<span class="normal">1767</span>
+<span class="normal">1768</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">sharpness_din_st</span><span class="p">(</span>
     <span class="bp">self</span><span class="p">:</span> <span class="n">ProcessingFrameProtocol</span><span class="p">,</span>
     <span class="n">weighting</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"din"</span><span class="p">,</span> <span class="s2">"aures"</span><span class="p">,</span> <span class="s2">"bismarck"</span><span class="p">,</span> <span class="s2">"fastl"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"din"</span><span class="p">,</span>
     <span class="n">field_type</span><span class="p">:</span> <span class="n">Literal</span><span class="p">[</span><span class="s2">"free"</span><span class="p">,</span> <span class="s2">"diffuse"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"free"</span><span class="p">,</span>
@@ -53037,11 +53172,15 @@ sharpness of stationary sounds.</p>
 
 <span class="sd">    Examples:</span>
 <span class="sd">        &gt;&gt;&gt; import wandas as wd</span>
-<span class="sd">        &gt;&gt;&gt; signal = wd.read("constant_tone.wav")</span>
+<span class="sd">        &gt;&gt;&gt; calibration = wd.ChannelCalibration(20.0, "Pa")  # Pa at full scale</span>
+<span class="sd">        &gt;&gt;&gt; signal = wd.read("constant_tone.wav").with_calibration([calibration])</span>
 <span class="sd">        &gt;&gt;&gt; sharpness = signal.sharpness_din_st(weighting="din", field_type="free")</span>
 <span class="sd">        &gt;&gt;&gt; print(f"Steady-state sharpness: {sharpness[0]:.2f} acum")</span>
 
 <span class="sd">    Notes:</span>
+<span class="sd">        - The samples are taken as sound pressure in Pa. A channel in another</span>
+<span class="sd">          unit, such as ``FS`` of an audio file, gives a warning; apply</span>
+<span class="sd">          ``with_calibration()`` with the unit ``Pa`` first.</span>
 <span class="sd">        - Sharpness is measured in acum (acum = 1 when the sound has the</span>
 <span class="sd">      same sharpness as a 2 kHz narrow-band noise at 60 dB SPL)</span>
 <span class="sd">        - A sound below 0.1 sone, such as silence, is too quiet to have a</span>
@@ -53056,6 +53195,7 @@ sharpness of stationary sounds.</p>
 <span class="sd">    """</span>
     <span class="kn">from</span><span class="w"> </span><span class="nn">wandas.processing.psychoacoustic</span><span class="w"> </span><span class="kn">import</span> <span class="n">SharpnessDinSt</span>
 
+    <span class="n">_warn_unless_pascal</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="s2">"sharpness_din_st"</span><span class="p">)</span>
     <span class="n">operation</span> <span class="o">=</span> <span class="n">SharpnessDinSt</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sampling_rate</span><span class="p">,</span> <span class="n">weighting</span><span class="o">=</span><span class="n">weighting</span><span class="p">,</span> <span class="n">field_type</span><span class="o">=</span><span class="n">field_type</span><span class="p">)</span>
     <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">_compute_scalar_metric</span><span class="p">(</span><span class="n">operation</span><span class="p">)</span>
 </code></pre></div></td></tr></table></div>
