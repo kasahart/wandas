@@ -29,6 +29,12 @@ dependency group.
 import する package だけを載せます。それ以外は optional extra か dependency group に
 入れます。
 
+The `effects` extra also names `numba`, which librosa needs, only to give it a
+minimum. Without one, `uv` prefers the newest NumPy and goes back to numba 0.53.1,
+which does not build on Python 3.12 and later.
+`effects` extraに、librosaが使う`numba`も書いてあるのは、下限を付けるためだけです。下限がないと、
+`uv`は最新のNumPyを優先してnumba 0.53.1まで戻り、Python 3.12以上ではビルドに失敗します。
+
 ## Branch Naming Policy / ブランチ命名ポリシー
 
 The repository allows the following branch naming patterns. For normal contribution work, please create your branch with one of the prefixed patterns listed below.
