@@ -2124,6 +2124,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#releasing-a-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Releasing a Version / 版の公開
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-tests" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2377,6 +2388,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#releasing-a-version" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Releasing a Version / 版の公開
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#running-tests" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2571,13 +2593,69 @@ import する package だけを載せます。それ以外は optional extra か
   <code>refactor/*</code> - 意図した挙動変更を伴わない内部整理。例: <code>refactor/cleanup-fft-api</code></li>
 <li><code>chore/*</code> - maintenance work such as CI, tooling, or docs updates, for example <code>chore/update-ci</code>
   <code>chore/*</code> - CI、ツール、ドキュメント更新などの保守作業。例: <code>chore/update-ci</code></li>
-<li><code>release/vx.x.x</code> - release preparation branches, for example <code>release/v0.3.1</code>
-  <code>release/vx.x.x</code> - リリース準備用ブランチ。例: <code>release/v0.3.1</code></li>
+<li><code>release/vx.x.x</code> - the short-lived branch a version is published from, for example <code>release/v0.3.1</code>; see <a href="#releasing-a-version">Releasing a version</a>
+  <code>release/vx.x.x</code> - 版を公開するための短命ブランチ。例: <code>release/v0.3.1</code>。<a href="#releasing-a-version">版の公開</a>を参照</li>
 </ul>
 <p><code>main</code> is the always-releasable base branch and should not be used as the working branch for regular changes.
 <code>main</code> は常にリリース可能なベースブランチであり、通常の変更作業用ブランチとしては使用しないでください。</p>
 <p>Examples: <code>feat/add-plot-export</code>, <code>fix/axis-label-bug</code>, <code>release/v0.3.1</code>
 例: <code>feat/add-plot-export</code>、<code>fix/axis-label-bug</code>、<code>release/v0.3.1</code></p>
+<p><a id="releasing-a-version"></a></p>
+<h2 id="releasing-a-version">Releasing a Version / 版の公開<a class="headerlink" href="#releasing-a-version" title="Permanent link">&para;</a></h2>
+<p>A version is published from a short-lived branch, <code>release/vX.Y.Z</code>. Pull requests
+keep merging into <code>main</code> meanwhile; there is no <code>develop</code> branch.
+版は短い間だけ使う<code>release/vX.Y.Z</code>から公開します。その間も<code>main</code>への合併は続けます。
+<code>develop</code>ブランチはありません。</p>
+<p>A version of what is on <code>main</code>:
+<code>main</code>にあるものを版にするとき:</p>
+<ol>
+<li>Merge a pull request into <code>main</code> that sets the version in <code>pyproject.toml</code> and
+   <code>uv.lock</code> and turns <code>docs/src/release-notes/unreleased.md</code> into the notes of
+   the version. Later pull requests write in the emptied <code>unreleased.md</code>.
+   <code>pyproject.toml</code>と<code>uv.lock</code>の版を上げ、<code>docs/src/release-notes/unreleased.md</code>を
+   その版のrelease noteにするPRを<code>main</code>に合併します。以後のPRは空にした
+   <code>unreleased.md</code>に書きます。</li>
+<li>Make <code>release/vX.Y.Z</code> at that merge commit, and run Full Compatibility on it
+   (<code>-f ref=release/vX.Y.Z</code>).
+   その合併コミットから<code>release/vX.Y.Z</code>を作り、そのブランチでFull Compatibilityを
+   実行します（<code>-f ref=release/vX.Y.Z</code>）。</li>
+<li>What has to be fixed for this version is fixed on <code>main</code> first, with its line
+   in the notes of this version. Then bring that commit over (<code>git cherry-pick -x</code>)
+   in a pull request into the release branch, and run Full Compatibility again.
+   Nothing else goes in.
+   この版で直すものは先に<code>main</code>で直し、その版のrelease noteに書きます。次に、その
+   コミットを<code>git cherry-pick -x</code>でrelease branchへ移すPRを出し、Full Compatibilityを
+   もう一度実行します。ほかの変更は入れません。</li>
+<li>Once the maintainer has decided to publish, create a new GitHub Release <code>vX.Y.Z</code>
+   with the release branch, not <code>main</code>, as its target. Do not publish the draft
+   that Release Drafter keeps: each merge sets its target back to <code>main</code>. The
+   tag publishes to PyPI, so never push one as a trial.
+   公開が決まったら、GitHub Release <code>vX.Y.Z</code>を、<code>main</code>ではなくrelease branchをtargetに
+   して新しく作ります。Release Drafterの下書きは、合併のたびにtargetが<code>main</code>へ戻るので
+   使いません。できたtagがPyPIへ公開するので、試しに打ってはいけません。</li>
+<li>When <code>Deploy on Tag</code> is green, delete the branch. The tag keeps the commit.
+   <code>Deploy on Tag</code>が緑になったらブランチを消します。コミットはtagに残ります。</li>
+</ol>
+<p>An urgent fix of a published version, while <code>main</code> has changes that are not ready:
+fix it on <code>main</code>, make <code>release/vX.Y.Z</code> from the tag of the published version, and
+bring over the fix, the new version, and its release note in a pull request into
+that branch. Run Full Compatibility on it and continue at step 4. Then bring the
+release note to <code>main</code>, take its lines out of <code>unreleased.md</code>, and set the version
+there too unless <code>main</code> is already ahead.
+公開済みの版を急いで直すとき（<code>main</code>にまだ出せない変更があるとき）は、<code>main</code>で直し、
+公開済みの版のtagから<code>release/vX.Y.Z</code>を作ります。そのブランチへのPRで、直し、新しい版の
+番号、release noteを入れ、Full Compatibilityを実行して手順4へ進みます。公開したら
+release noteを<code>main</code>にも入れ、その行を<code>unreleased.md</code>から外します。版の番号も、<code>main</code>の
+ほうが進んでいなければ合わせます。</p>
+<p><code>Deploy on Tag</code> stops before it builds anything when the tag is not at the tip of
+<code>release/vX.Y.Z</code> or <code>pyproject.toml</code> has another version there
+(<code>scripts/check_release_tag.py</code>). A tag runs the workflow of its own commit, so a
+branch made from v0.16.0 or older has no such check: bring over the commit that
+added it (#799) too.
+tagが<code>release/vX.Y.Z</code>の先端にないとき、またはそこの<code>pyproject.toml</code>の版が違うときは、
+何も作らないうちに<code>Deploy on Tag</code>が止まります（<code>scripts/check_release_tag.py</code>）。tagで動くのはそのコミットの
+workflowなので、v0.16.0以前のtagから作ったブランチにはこの検査がありません。検査を足した
+コミット（#799）も一緒に移します。</p>
 <h2 id="running-tests">Running Tests / テストの実行<a class="headerlink" href="#running-tests" title="Permanent link">&para;</a></h2>
 <p>Tests are located in the <code>tests/</code> directory.
 <code>tests/</code> ディレクトリにテストがあります。</p>
@@ -2875,7 +2953,7 @@ README 日英版、Home、main Tutorial の共通内容は同期します。</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 03:51:54 UTC">December 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 05:32:04 UTC">December 29, 2026</span>
   </span>
 
     
