@@ -146,7 +146,7 @@ def require_usable_noct_fmax(fmax: float, sampling_rate: float, n: int, G: int, 
         "fmax is too high for the sampling rate\n"
         f"  Got: fmax={fmax:g} Hz at {sampling_rate:g} Hz\n"
         f"  Highest usable: fmax={_highest_noct_fmax(sampling_rate, n, G, fr):g} Hz\n"
-        "The highest band must end below half the sampling rate.\n"
+        "The band center may reach 0.88 of half the sampling rate, and the band must end below that half.\n"
         "Pass a lower fmax, or leave it out to use the highest band."
     )
 
