@@ -43,14 +43,69 @@ The repository allows the following branch naming patterns. For normal contribut
   `refactor/*` - 意図した挙動変更を伴わない内部整理。例: `refactor/cleanup-fft-api`
 - `chore/*` - maintenance work such as CI, tooling, or docs updates, for example `chore/update-ci`
   `chore/*` - CI、ツール、ドキュメント更新などの保守作業。例: `chore/update-ci`
-- `release/vx.x.x` - release preparation branches, for example `release/v0.3.1`
-  `release/vx.x.x` - リリース準備用ブランチ。例: `release/v0.3.1`
+- `release/vx.x.x` - the short-lived branch a version is published from, for example `release/v0.3.1`; see [Releasing a version](#releasing-a-version)
+  `release/vx.x.x` - 版を公開するための短命ブランチ。例: `release/v0.3.1`。[版の公開](#releasing-a-version)を参照
 
 `main` is the always-releasable base branch and should not be used as the working branch for regular changes.
 `main` は常にリリース可能なベースブランチであり、通常の変更作業用ブランチとしては使用しないでください。
 
 Examples: `feat/add-plot-export`, `fix/axis-label-bug`, `release/v0.3.1`
 例: `feat/add-plot-export`、`fix/axis-label-bug`、`release/v0.3.1`
+
+<a id="releasing-a-version"></a>
+
+## Releasing a Version / 版の公開
+
+A version is published from a short-lived branch, `release/vX.Y.Z`. Pull requests
+keep merging into `main` meanwhile; there is no `develop` branch.
+版は短い間だけ使う`release/vX.Y.Z`から公開します。その間も`main`への合併は続けます。
+`develop`ブランチはありません。
+
+A version of what is on `main`:
+`main`にあるものを版にするとき:
+
+1. Merge a pull request into `main` that sets the version in `pyproject.toml` and
+   `uv.lock` and turns `docs/src/release-notes/unreleased.md` into the notes of
+   the version. Later pull requests write in the emptied `unreleased.md`.
+   `pyproject.toml`と`uv.lock`の版を上げ、`docs/src/release-notes/unreleased.md`を
+   その版のrelease noteにするPRを`main`に合併します。以後のPRは空にした
+   `unreleased.md`に書きます。
+2. Make `release/vX.Y.Z` at that merge commit, and run Full Compatibility on it
+   (`-f ref=release/vX.Y.Z`).
+   その合併コミットから`release/vX.Y.Z`を作り、そのブランチでFull Compatibilityを
+   実行します（`-f ref=release/vX.Y.Z`）。
+3. What has to be fixed for this version is fixed on `main` first, with its line
+   in the notes of this version. Then bring that commit over (`git cherry-pick -x`)
+   in a pull request into the release branch, and run Full Compatibility again.
+   Nothing else goes in.
+   この版で直すものは先に`main`で直し、その版のrelease noteに書きます。次に、その
+   コミットを`git cherry-pick -x`でrelease branchへ移すPRを出し、Full Compatibilityを
+   もう一度実行します。ほかの変更は入れません。
+4. Once the maintainer has decided to publish, create the GitHub Release `vX.Y.Z`
+   with the release branch, not `main`, as its target. Its tag publishes to PyPI,
+   so never push one as a trial.
+   公開が決まったら、GitHub Release `vX.Y.Z`を、`main`ではなくrelease branchをtargetに
+   して作ります。できたtagがPyPIへ公開するので、試しに打ってはいけません。
+5. When `Deploy on Tag` is green, delete the branch. The tag keeps the commit.
+   `Deploy on Tag`が緑になったらブランチを消します。コミットはtagに残ります。
+
+An urgent fix of a published version, while `main` has changes that are not ready:
+fix it on `main`, make `release/vX.Y.Z` from the tag of the published version, and
+bring over the fix, the new version, and its release note in a pull request into
+that branch. Run Full Compatibility on it and continue at step 4. Then bring the
+release note to `main`, take its lines out of `unreleased.md`, and set the version
+there too unless `main` is already ahead.
+公開済みの版を急いで直すとき（`main`にまだ出せない変更があるとき）は、`main`で直し、
+公開済みの版のtagから`release/vX.Y.Z`を作ります。そのブランチへのPRで、直し、新しい版の
+番号、release noteを入れ、Full Compatibilityを実行して手順4へ進みます。公開したら
+release noteを`main`にも入れ、その行を`unreleased.md`から外します。版の番号も、`main`の
+ほうが進んでいなければ合わせます。
+
+`Deploy on Tag` stops before it builds anything when the tag is not at the tip of
+`release/vX.Y.Z` or `pyproject.toml` has another version there
+(`scripts/check_release_tag.py`).
+tagが`release/vX.Y.Z`の先端にないとき、またはそこの`pyproject.toml`の版が違うときは、
+何も作らないうちに`Deploy on Tag`が止まります（`scripts/check_release_tag.py`）。
 
 ## Running Tests / テストの実行
 
