@@ -287,13 +287,13 @@ def test_fast_lane_has_three_representative_native_environments() -> None:
     numpy_step = next(step for step in native_job["steps"] if step.get("name") == "NumPy下限をインストール")
 
     assert {(item["os"], item["python-version"], item["coverage"]) for item in matrix} == {
-        ("ubuntu-latest", "3.10", "false"),
+        ("ubuntu-latest", "3.11", "false"),
         ("ubuntu-latest", "3.14", "true"),
         ("windows-latest", "3.14", "false"),
         ("ubuntu-latest", "3.15", "false"),
     }
     assert {(item["os"], item["python-version"], item.get("numpy-version")) for item in matrix} >= {
-        ("ubuntu-latest", "3.10", "1.26.4")
+        ("ubuntu-latest", "3.11", "1.26.4")
     }
     _assert_hdf5_only_for_python_315(native_job)
     assert "--no-cov" in test_step["run"]
@@ -397,7 +397,7 @@ def test_docs_deploy_uses_the_docs_job_python() -> None:
     )
 
 
-def test_full_lane_preserves_the_ten_environment_compatibility_matrix() -> None:
+def test_full_lane_preserves_the_compatibility_matrix() -> None:
     workflow = _workflow("full-compatibility.yml")
     native_job = workflow["jobs"]["native-test"]
     matrix = native_job["strategy"]["matrix"]["include"]
@@ -407,23 +407,23 @@ def test_full_lane_preserves_the_ten_environment_compatibility_matrix() -> None:
     resolver_checkout = next(step for step in resolver["steps"] if _is_checkout(step))
 
     full_matrix_message = (
-        "full-compatibility.yml native-test matrix is not Ubuntu and Windows on Python 3.10-3.14 "
-        "plus Ubuntu on Python 3.15 (11 entries, one per pair).\n"
-        "Rule: Full Compatibility runs Ubuntu and Windows on Python 3.10-3.14 and Ubuntu on 3.15 "
+        "full-compatibility.yml native-test matrix is not Ubuntu and Windows on Python 3.11-3.14 "
+        "plus Ubuntu on Python 3.15 (9 entries, one per pair).\n"
+        "Rule: Full Compatibility runs Ubuntu and Windows on Python 3.11-3.14 and Ubuntu on 3.15 "
         f"(see {CI_LANES_DOC}).\n"
         "Fix: restore the matrix include list in .github/workflows/full-compatibility.yml, or change the "
         "documented policy and this test together."
     )
-    assert len(matrix) == 11, full_matrix_message
+    assert len(matrix) == 9, full_matrix_message
     assert {(item["os"], item["python-version"]) for item in matrix} == {
         (os_name, python_version)
         for os_name in ("ubuntu-latest", "windows-latest")
-        for python_version in ("3.10", "3.11", "3.12", "3.13", "3.14")
+        for python_version in ("3.11", "3.12", "3.13", "3.14")
     } | {("ubuntu-latest", "3.15")}, full_matrix_message
     _assert_hdf5_only_for_python_315(native_job)
     assert sum(item["coverage"] == "true" for item in matrix) == 1
     assert {(item["os"], item["python-version"], item.get("numpy-version")) for item in matrix} >= {
-        ("ubuntu-latest", "3.10", "1.26.4"),
+        ("ubuntu-latest", "3.11", "1.26.4"),
         ("ubuntu-latest", "3.12", "1.26.4"),
     }
     assert numpy_step["if"] == "matrix.numpy-version != ''"

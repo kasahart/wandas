@@ -36,6 +36,12 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
 
 ## Changed / 変更
 
+- Wandas needs Python 3.11 or later. Python 3.10 reached its end of life in
+  October 2026, and security updates of the dependencies no longer support it. On
+  Python 3.10, `pip` keeps installing Wandas 0.16.0.
+  Python 3.11以上が必要になりました。Python 3.10は2026年10月にサポートが終わり、
+  依存ライブラリのセキュリティ更新も対応しなくなったためです。Python 3.10の環境では、
+  `pip`は引き続きWandas 0.16.0を入れます。
 - `trim()` and time slices that directly follow `read()` decode only the
   selected range, so `read(path).trim(600, 610)` costs the same as
   `read(path, start=600, end=610)`. For 10 s of a 20-minute, 4-channel WAV, the
