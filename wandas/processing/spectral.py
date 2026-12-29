@@ -98,35 +98,43 @@ def validate_noct_recipe_params(params: Mapping[str, Any]) -> None:
 _NOCT_DEFAULT_FMAX = 20000
 
 
-def _noct_top_band(fmax: float, n: int, G: int, fr: float) -> int:  # noqa: N803
-    """Return the number of the band that MoSQITo takes for ``fmax``, counted from the band at ``fr``."""
-    return int(np.round(np.log10(fmax / fr) / np.log10(_noct_band_ratio(n, G))))
+def _noct_band_number(frequency: float, n: int, G: int, fr: float) -> int:  # noqa: N803
+    """Return the number of the band that MoSQITo takes for a frequency, counted from the band at ``fr``."""
+    return int(np.round(np.log10(frequency / fr) / np.log10(_noct_band_ratio(n, G))))
 
 
 def _noct_band_ratio(n: int, g: int) -> float:
     return float(2 ** (1 / n) if g == 2 else 10 ** (3 * (1 / n) / 10))
 
 
+def _noct_band_center(frequency: float, n: int, G: int, fr: float) -> float:  # noqa: N803
+    """Return the exact center of the band that MoSQITo takes for ``frequency``."""
+    return float(fr * _noct_band_ratio(n, G) ** _noct_band_number(frequency, n, G, fr))
+
+
+def _noct_edge_ratio(n: int) -> float:
+    """Return upper edge / center = center / lower edge of a band, as MoSQITo's ``_filter_bandwidth``."""
+    quotient = np.pi / 6 / np.sin(np.pi / 6) / (2 ** (0.5 / n) - 2 ** (-0.5 / n))
+    return float((1 + np.sqrt(1 + 4 * quotient**2)) / 2 / quotient)
+
+
 def _mosqito_can_filter(center: float, sampling_rate: float, n: int) -> bool:
     """Apply the two conditions of MoSQITo: its own limit, and an upper band edge below the Nyquist frequency.
 
-    The edge follows ``_filter_bandwidth`` of MoSQITo and is the lower limit for whole and half octaves.
+    The edge is the lower limit for whole and half octaves.
     """
-    quotient = np.pi / 6 / np.sin(np.pi / 6) / (2 ** (0.5 / n) - 2 ** (-0.5 / n))
-    upper_edge = (1 + np.sqrt(1 + 4 * quotient**2)) / 2 / quotient
     nyquist = sampling_rate / 2
-    return bool(center <= 0.88 * nyquist and center / nyquist * upper_edge < 1)
+    return bool(center <= 0.88 * nyquist and center / nyquist * _noct_edge_ratio(n) < 1)
 
 
 def _is_usable_noct_fmax(fmax: float, sampling_rate: float, n: int, G: int, fr: float) -> bool:  # noqa: N803
-    center = fr * _noct_band_ratio(n, G) ** _noct_top_band(fmax, n, G, fr)
-    return _mosqito_can_filter(center, sampling_rate, n)
+    return _mosqito_can_filter(_noct_band_center(fmax, n, G, fr), sampling_rate, n)
 
 
 def _highest_noct_fmax(sampling_rate: float, n: int, G: int, fr: float) -> float:  # noqa: N803
     """Return the center of the highest band that a sampling rate allows."""
     ratio = _noct_band_ratio(n, G)
-    band = _noct_top_band(sampling_rate / 2, n, G, fr)
+    band = _noct_band_number(sampling_rate / 2, n, G, fr)
     while not _mosqito_can_filter(fr * ratio**band, sampling_rate, n):
         band -= 1
     # Four digits read well and still round to the same band.
@@ -156,6 +164,41 @@ def default_noct_fmax(sampling_rate: float, n: int = 3, G: int = 10, fr: float =
     if not _has_noct_bands(n, fr) or _is_usable_noct_fmax(_NOCT_DEFAULT_FMAX, sampling_rate, n, G, fr):
         return _NOCT_DEFAULT_FMAX
     return _highest_noct_fmax(sampling_rate, n, G, fr)
+
+
+def narrow_noct_bands_message(
+    sampling_rate: float,
+    win_length: int,
+    fmin: float,
+    fmax: float,
+    n: int,
+    G: int,  # noqa: N803
+    fr: float,
+) -> str | None:
+    """Return a warning if the lowest band is narrower than the frequency resolution, else None.
+
+    The analysed samples set the resolution: zero padding to a larger ``n_fft`` adds bins between, not detail.
+    """
+    if not _has_noct_bands(fmin, fmax, n, fr):
+        return None
+    edge = _noct_edge_ratio(n)
+    relative_width = edge - 1 / edge
+    resolution = sampling_rate / win_length
+    lowest = _noct_band_center(fmin, n, G, fr)
+    if lowest * relative_width >= resolution:
+        return None
+    # MoSQITo needs an even FFT size.
+    samples = 2 * int(np.ceil(sampling_rate / (lowest * relative_width) / 2))
+    advice = f"use an n_fft (and win_length, if given) of at least {samples} on a signal that is at least as long"
+    step = np.log10(_noct_band_ratio(n, G))
+    first_valid = fr * 10 ** (step * np.ceil(np.log10(resolution / relative_width / fr) / step))
+    if first_valid <= _noct_band_center(fmax, n, G, fr) * (1 + 1e-9):
+        # A nominal fmax such as 125 Hz can lie below the exact center of its band, 125.9 Hz.
+        advice += f", or fmin={min(float(f'{first_valid:.4g}'), fmax)}"
+    return (
+        f"the lowest bands of noct_synthesis are narrower than the frequency resolution of {resolution:.3g} Hz "
+        f"({win_length} samples), so their levels can be wrong by many dB; {advice}"
+    )
 
 
 def validate_stft_recipe_params(params: Mapping[str, Any]) -> None:
