@@ -23,10 +23,12 @@ Changes after [Wandas 0.17.0](v0.17.0.md).
 - The sampling rate of a CSV file is the one with the fewest decimals, whole hertz
   first, that gives the times to their printed digits. 48 kHz times printed with
   5 decimals now read as 48000 Hz instead of 47999.996 Hz, so the recording can be
-  added to one of 48 kHz.
+  added to one of 48 kHz. Equal intervals keep their own rate, now free of the
+  rounding of large start times (relative 1e-12).
   CSVファイルのサンプリング周波数が、時刻の書かれた桁まで合う範囲で小数の桁が最も少ない値
   （整数のHzを優先）になりました。小数5桁で書かれた48 kHzの時刻は、47999.996 Hzではなく
-  48000 Hzとして読まれるため、48 kHzの録音と足し合わせられます。
+  48000 Hzとして読まれるため、48 kHzの録音と足し合わせられます。間隔がすべて等しい時刻の周波数は変わりませんが、
+  開始時刻が大きいときの丸め誤差（相対1e-12程度）がなくなります。
 
 ## Compatibility and migration / 互換性と移行
 

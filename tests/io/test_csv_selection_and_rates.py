@@ -133,6 +133,7 @@ def test_csv_rate_that_the_printed_times_contradict_is_not_taken() -> None:
     [
         (3.000001, 9, 7, 0.0),  # The last time is 0.7 us from that of 3 Hz.
         (22_050.3, 7, 1_000, 1.7e9),  # float64 keeps about 6 decimals of a Unix time, but 7 are printed.
+        (48_000.5, 9, 1_500, 1.0e9),
     ],
 )
 def test_csv_rate_is_not_rounded_beyond_the_digits(rate: float, decimals: int, samples: int, start: float) -> None:
@@ -140,6 +141,11 @@ def test_csv_rate_is_not_rounded_beyond_the_digits(rate: float, decimals: int, s
     frame = wd.read(_printed_times(rate, decimals, samples, start), file_type="csv")
     assert frame.sampling_rate == pytest.approx((samples - 1) / (times[-1] - times[0]), rel=1e-8)
     assert frame.sampling_rate != round(rate)
+
+
+def test_csv_times_that_differ_by_the_float64_resolution_are_read() -> None:
+    frame = wd.read(b"time,a\n1700000000.0,1\n1700000000.00000025,2\n", file_type="csv")
+    assert frame.sampling_rate == pytest.approx(2**22)
 
 
 def test_csv_unix_times_with_microseconds_give_the_nominal_rate() -> None:

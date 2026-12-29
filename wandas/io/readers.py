@@ -379,11 +379,11 @@ def _rate_to_printed_digits(
     """
     decimals = round(-math.log10(step))
     resolution = float(np.spacing(np.max(np.abs(time_values))))
-    if np.any(np.abs(time_values - np.round(time_values, decimals)) > resolution):
+    if step < 4 * resolution or np.any(np.abs(time_values - np.round(time_values, decimals)) > resolution):
         return None  # The step is only the float64 resolution of large times, not their last digit.
     if best_grid is None:
         steps = round(float(time_values[-1] - time_values[0]) / step)
-        return per_second * 10**decimals * (len(time_values) - 1) / steps
+        return per_second * 10**decimals * (len(time_values) - 1) / steps if steps > 0 else None
     best_interval, deviation = best_grid
     # The small share covers how exactly the best grid was found.
     allowed = 0.5 * step * (1 + 1e-6) + 2 * resolution
