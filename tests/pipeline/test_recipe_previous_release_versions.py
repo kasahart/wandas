@@ -14,7 +14,7 @@ POLICY = "docs/src/explanation/public-api-stability.md"
 RULE = f"Rule: a release replays the Recipe operation versions written by the previous release (see {POLICY})"
 
 # The release whose written versions are listed below.
-CATALOG_RELEASE = "0.16.0"
+CATALOG_RELEASE = "0.17.0"
 
 # Every (operation_id, version) a public call records in CATALOG_RELEASE.
 # Contracts kept only to replay older Recipes are not listed.
@@ -35,7 +35,7 @@ WRITTEN_BY_CATALOG_RELEASE: tuple[tuple[str, int], ...] = (
     ("wandas.audio.hpss_harmonic", 1),
     ("wandas.audio.hpss_percussive", 1),
     ("wandas.audio.integrate", 1),
-    ("wandas.audio.loudness_zwtv", 2),
+    ("wandas.audio.loudness_zwtv", 3),
     ("wandas.audio.lowpass_filter", 2),
     ("wandas.audio.mean", 2),
     ("wandas.audio.mix", 1),
@@ -43,12 +43,12 @@ WRITTEN_BY_CATALOG_RELEASE: tuple[tuple[str, int], ...] = (
     ("wandas.audio.normalize", 1),
     ("wandas.audio.power", 2),
     ("wandas.audio.remove_dc", 1),
-    ("wandas.audio.resampling", 1),
+    ("wandas.audio.resampling", 2),
     ("wandas.audio.rms_trend", 3),
     ("wandas.audio.roughness_dw", 2),
     ("wandas.audio.roughness_dw_spec", 2),
     ("wandas.audio.segment", 1),
-    ("wandas.audio.sharpness_din", 2),
+    ("wandas.audio.sharpness_din", 3),
     ("wandas.audio.sound_level", 3),
     ("wandas.audio.stft", 2),
     ("wandas.audio.sum", 2),
