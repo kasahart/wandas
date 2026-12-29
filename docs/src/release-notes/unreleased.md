@@ -14,6 +14,15 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   Frameやdatasetを表示すると、メモリ番地の代わりに中身が1行で分かるようになりました。
   サンプルは計算しません。また、すべての種類のFrameで`info()`が使えます。これまで
   `NOctFrame`などでは`AttributeError`でした。
+- `read()` of a CSV file takes `encoding=` (for example `"cp932"` for Shift_JIS)
+  and `ch_units=`, and reads time columns with dates or clock times. Such a Frame
+  starts at 0 s. Dates whose day and month can be read either way are refused
+  when the two readings give different intervals, and so are years of two digits
+  and clock times that have neither a date nor seconds.
+  CSVの`read()`に`encoding=`（Shift_JISなら`"cp932"`など）と`ch_units=`を追加し、日付や
+  時刻の時間列も読めるようにしました。このときFrameは0秒から始まります。日と月の
+  どちらとも読める日付は、間隔が変わるときにエラーになります。2桁の年と、日付も秒もない
+  時刻もエラーになります。
 
 ## Changed / 変更
 
@@ -41,11 +50,11 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   ください。ほかの名前は、これまでどおり秒です。
 - `read()` of a CSV whose time column gives no sampling rate says why, with the
   column, its first values and the remedy: another delimiter, a decimal comma,
-  dates, a row of units, or no time column. Every case reported `Invalid
+  a row of units, or no time column. Every case reported `Invalid
   sampling_rate, Got: 0.0 Hz`. `CSVFileReader.get_file_info()` raises this
   `ValueError` instead of returning a rate of 0.
   時間列からサンプリング周波数を求められないCSVを`read()`したとき、列名・先頭の値・対処
-  とともに原因を示すようになりました（区切り文字の違い、小数点のカンマ、日時、単位の行、
+  とともに原因を示すようになりました（区切り文字の違い、小数点のカンマ、単位の行、
   時間列なし）。これまではどの場合も`Invalid sampling_rate, Got: 0.0 Hz`でした。
   `CSVFileReader.get_file_info()`は、0を返す代わりにこの`ValueError`を送出します。
 - `read(path, file_type=...)` uses `file_type` for local files too, so

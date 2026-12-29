@@ -5,6 +5,7 @@ import tempfile
 import unicodedata
 import weakref
 from abc import ABC, abstractmethod
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, BinaryIO, ClassVar, Literal, TypedDict, cast
@@ -55,11 +56,13 @@ class CSVFileInfoParams(TypedDict, total=False):
             (first row); use ``None`` if there is no header.
         time_column (Union[int, str]): Index or name of the time column.
             Defaults to 0.
+        encoding (Optional[str]): Text encoding. Defaults to ``None``, UTF-8.
     """
 
     delimiter: str
     header: int | None
     time_column: int | str
+    encoding: str | None
 
 
 class CSVGetDataParams(TypedDict, total=False):
@@ -71,11 +74,13 @@ class CSVGetDataParams(TypedDict, total=False):
             (first row); use ``None`` if there is no header.
         time_column (Union[int, str]): Index or name of the time column.
             Defaults to 0.
+        encoding (Optional[str]): Text encoding. Defaults to ``None``, UTF-8.
     """
 
     delimiter: str
     header: int | None
     time_column: int | str
+    encoding: str | None
 
 
 class FileReader(ABC):
@@ -354,8 +359,8 @@ def _printed_rounding_allowance(time_values: NDArrayReal, intervals: NDArrayReal
 _CSV_UNIT_START = r"(?:^|[\s_\[(/,.\u3010-]|[\u3040-\u30ff\u4e00-\u9fff])"
 _CSV_UNIT_END = r"[\s\]).:\u3011]*$"
 _CSV_UNIT_NAMES = {
-    1e3: r"(?:ms|(?:m|milli)sec(?:ond)?s?|\u30df\u30ea\u79d2)",
-    1e6: r"(?:[u\u03bc]s|(?:[u\u03bc]|micro)sec(?:ond)?s?|\u30de\u30a4\u30af\u30ed\u79d2)",
+    1e3: r"(?:ms|millis|(?:m|milli)sec(?:ond)?s?|\u30df\u30ea\u79d2)",
+    1e6: r"(?:[u\u03bc]s|micros|(?:[u\u03bc]|micro)sec(?:ond)?s?|\u30de\u30a4\u30af\u30ed\u79d2)",
 }
 # "s.ms" and "hh:mm:ss.ms" describe the digits of a time in seconds.
 _CSV_SECONDS_WITH_FRACTION = (
@@ -377,6 +382,100 @@ def _csv_time_steps_per_second(label: object) -> float:
 _CSV_DELIMITERS = (",", ";", "\t", "|")
 
 
+def _read_csv_table(pd: Any, path: Any, options: Mapping[str, Any]) -> Any:
+    """Parse the table with the ``delimiter``, ``header`` and ``encoding`` of a reader call."""
+    encoding: str | None = options.get("encoding")
+    try:
+        return pd.read_csv(
+            _prepare_file_source(path),
+            delimiter=options.get("delimiter", ","),
+            header=options.get("header", 0),
+            encoding=encoding,
+        )
+    except UnicodeError as error:
+        raise ValueError(
+            "Cannot decode the CSV text\n"
+            f"  Encoding: {encoding or 'utf-8 (the default)'}\n"
+            f"  Reason: {error}\n"
+            "Pass the encoding of the file with encoding=, for example 'cp932' for Shift_JIS files\n"
+            "written on Japanese Windows, or 'cp1252' for Western Windows."
+        ) from error
+
+
+# A year has four digits and a clock time without a date has its seconds: "26/01/09" and "10:30" read several ways.
+_CSV_DATE = r"(?P<first>\d{4}|\d{1,2})(?P<mark>[-/.])(?P<second>\d{1,2})(?P=mark)(?P<third>\d{4}|\d{1,2})"
+_CSV_CLOCK = r"(?P<hour>\d{1,2}):(?P<minute>[0-5]\d)(?::(?P<whole>[0-5]\d)(?:[.,](?P<fraction>\d{1,9}))?)?"
+_CSV_STAMP = re.compile(
+    rf"^(?:{_CSV_DATE}(?:[T\s]+|$))?(?:{_CSV_CLOCK}\s*(?P<half>[ap]m)?\s*(?P<offset>z|[+-]\d{{2}}:?\d{{2}})?)?$",
+    re.IGNORECASE,
+)
+
+
+def _clock_nanoseconds(parts: Any) -> Any:
+    """Return the time of day of each row in ns, in UTC where the row has an offset; a missing part is 0."""
+
+    def number(name: str) -> Any:
+        return parts[name].fillna("0").astype("int64")
+
+    hour = number("hour")
+    if parts["half"].notna().any():
+        half = parts["half"].str.lower()
+        hour = hour.where(half.isna(), hour % 12 + 12 * (half == "pm"))
+    minutes = hour * 60 + number("minute")
+    if parts["offset"].notna().any():
+        offset = parts["offset"].str.replace(":", "").str.lower().replace("z", "+0000")
+        ahead = offset.str[1:3].astype("int64") * 60 + offset.str[3:].astype("int64")
+        minutes = minutes - ahead.where(offset.str[0] == "+", -ahead)
+    fraction = parts["fraction"].fillna("").str.ljust(9, "0").astype("int64")
+    return (minutes * 60 + number("whole")) * 10**9 + fraction
+
+
+def _elapsed_seconds(pd: Any, series: Any) -> NDArrayReal | None:
+    """Return the seconds since the first of the dates or clock times, or ``None`` when some value is neither."""
+    parts = series.astype(str).str.strip().str.extract(_CSV_STAMP)
+    given = parts.notna()
+    dated = given["first"]
+    hour = parts["hour"].fillna("0").astype("int64")
+    if not (
+        (dated | given["whole"]).all()
+        and hour.between(1, 12).where(given["half"], hour < 24).all()
+        and dated.nunique() == 1
+        and given["offset"].nunique() == 1
+    ):
+        return None
+
+    clock = _clock_nanoseconds(parts)
+    if not dated.any():
+        return cast(NDArrayReal, ((clock - clock.iloc[0]) / 1e9).to_numpy(dtype=np.float64))
+
+    year_first = parts["first"].str.len() == 4
+    year_last = parts["third"].str.len() == 4
+    if (year_first & ~year_last).all():
+        orders = [("first", "second", "third")]
+    elif (year_last & ~year_first).all():
+        # "09/01/2026" is a day in September or in January, so read the whole column both ways.
+        orders = [("third", "first", "second"), ("third", "second", "first")]
+    else:
+        return None
+    readings = []
+    for year, month, day in orders:
+        dates = pd.to_datetime(
+            pd.DataFrame({"year": parts[year], "month": parts[month], "day": parts[day]}), errors="coerce"
+        )
+        if not dates.isna().any():
+            days = (dates - dates.iloc[0]).dt.days
+            readings.append(((days * 86_400 * 10**9 + clock - clock.iloc[0]) / 1e9).to_numpy(dtype=np.float64))
+    increasing = [elapsed for elapsed in readings if np.all(np.diff(elapsed) > 0)]
+    if len(increasing) == 2 and not np.array_equal(*increasing):
+        raise ValueError(
+            "Ambiguous dates in the CSV time column\n"
+            f"  First values: {series.head(3).tolist()!r}\n"
+            "The day and the month can be read either way, which gives different intervals.\n"
+            "Write the dates as year-month-day before reading."
+        )
+    return next(iter(increasing or readings), None)
+
+
 def _is_number(value: object) -> bool:
     try:
         float(cast(Any, value))
@@ -385,8 +484,13 @@ def _is_number(value: object) -> bool:
     return True
 
 
-def _csv_time_values(pd: Any, df: Any, time_index: int, delimiter: str, header: int | None) -> NDArrayReal:
-    """Return the time column as increasing float64 values, or raise with the likely remedy."""
+def _csv_time_values(
+    pd: Any, df: Any, time_index: int, delimiter: str, header: int | None
+) -> tuple[NDArrayReal, float]:
+    """Return the time column as increasing float64 values and how many of its steps make a second.
+
+    Dates and clock times become seconds since the first row. Raises with the likely remedy.
+    """
     label = df.columns.tolist()[time_index]
     series = df.iloc[:, time_index]
 
@@ -411,6 +515,8 @@ def _csv_time_values(pd: Any, df: Any, time_index: int, delimiter: str, header: 
     if len(series) < 2:
         raise error(f"the file has {len(series)} data row(s)", "At least two rows are needed to measure the interval.")
 
+    per_second = _csv_time_steps_per_second(label)
+    times: NDArrayReal | None = None
     try:
         times = np.asarray(series.values, dtype=np.float64)
     except (TypeError, ValueError):
@@ -433,15 +539,14 @@ def _csv_time_values(pd: Any, df: Any, time_index: int, delimiter: str, header: 
                 f"{numeric_from} row(s) above the numbers are not numeric, for example a row of units",
                 f"Pass header={last_text_row} to take the labels from the last of them, or remove them.",
             ) from None
-        if not pd.isna(pd.to_datetime(pd.Series([str(first_bad)]), errors="coerce")).any():
+        times = _elapsed_seconds(pd, series)
+        per_second = 1.0
+        if times is None:
             raise error(
-                f"{first_bad!r} looks like a date or a clock time",
-                "Convert the column to elapsed seconds before reading, or select another one with time_column=.",
+                f"{first_bad!r} is not a number, and not every value is a date or a clock time",
+                "Select the column that holds the time with time_column=. Dates need a year of four digits,\n"
+                "as in 2026-01-09 10:00, and clock times without a date need seconds, as in 10:00:00.",
             ) from None
-        raise error(
-            f"{first_bad!r} is not a number",
-            "Select the column that holds the time in seconds with time_column=.",
-        ) from None
 
     if not np.all(np.isfinite(times)):
         raise error(
@@ -451,10 +556,11 @@ def _csv_time_values(pd: Any, df: Any, time_index: int, delimiter: str, header: 
     if not np.all(np.diff(times) > 0):
         raise error(
             f"the values do not increase at data row {int(np.argmin(np.diff(times) > 0)) + 2} (the first is 1)",
-            "Select the column that holds the time in seconds with time_column=. If the file has no\n"
-            "time column, read the table yourself and use wandas.from_numpy(data, sampling_rate).",
+            "Select the column that holds the time with time_column=. Clock times that pass\n"
+            "midnight need their dates. If the file has no time column, read the table\n"
+            "yourself and use wandas.from_numpy(data, sampling_rate).",
         )
-    return times
+    return times, per_second
 
 
 class CSVFileReader(FileReader):
@@ -464,7 +570,7 @@ class CSVFileReader(FileReader):
     shape and sampling rate. Sample values in the public Frame remain Dask-backed,
     and ``get_data()`` parses the table again when that graph is computed.
     The times are in seconds unless the label of the time column ends in the unit
-    ms or µs, as in ``time[ms]``.
+    ms or µs, as in ``time[ms]``. Dates and clock times count from the first row.
     Rates are estimated from the mean positive time interval without rounding
     fractional rates to integers. Only integer-near floating-point roundoff is
     corrected. A time column that gives no rate raises ``ValueError`` with its
@@ -505,6 +611,8 @@ class CSVFileReader(FileReader):
                 Row number to use as header. Set to None if no header.
                 - time_column : Union[int, str], default=0
                 Index or name of the time column.
+                - encoding : Optional[str], default=None
+                Text encoding of the file. None means UTF-8.
 
         Returns:
             dict[str, Any]: Dictionary containing file information including:
@@ -532,11 +640,11 @@ class CSVFileReader(FileReader):
         # Parse the complete table because exact frame count and sampling rate are
         # required before the public Dask array can be constructed.
         pd = require_pandas("CSV file reading")
-        df = pd.read_csv(_prepare_file_source(path), delimiter=delimiter, header=header)
+        df = _read_csv_table(pd, path, kwargs)
         time_index = _resolve_csv_time_column(df.columns.tolist(), time_column)
 
         # Estimate sampling rate from the selected time column.
-        time_values = _csv_time_values(pd, df, time_index, delimiter, header)
+        time_values, per_second = _csv_time_values(pd, df, time_index, delimiter, header)
         time_start = float(time_values[0])
         intervals = np.diff(time_values)
         mean_interval = float(np.mean(intervals))
@@ -556,7 +664,6 @@ class CSVFileReader(FileReader):
             grid = time_start + mean_interval * np.arange(len(time_values))
             grid_deviation = float(np.max(np.abs(time_values - grid)))
             allowed_deviation = _CSV_MAX_GRID_DEVIATION * mean_interval + float_tolerance
-        per_second = _csv_time_steps_per_second(df.columns[time_index])
         estimated_sr = float(per_second / mean_interval)
         # Correct only integer-near roundoff; fractional rates are valid.
         nearest_integer = round(estimated_sr)
@@ -613,6 +720,8 @@ class CSVFileReader(FileReader):
                 Row number to use as header.
                 - time_column : Union[int, str], default=0
                 Index or name of the time column.
+                - encoding : Optional[str], default=None
+                Text encoding of the file. None means UTF-8.
 
         Returns:
             ArrayLike: Array of shape (channels, frames) containing the data.
@@ -623,14 +732,12 @@ class CSVFileReader(FileReader):
         """
         # Extract parameters with defaults
         time_column: int | str = kwargs.get("time_column", 0)
-        delimiter: str = kwargs.get("delimiter", ",")
-        header: int | None = kwargs.get("header", 0)
 
         logger.debug(f"Reading CSV data from {source_text(path)} starting at {start_idx}")
 
         # Read the CSV file
         pd = require_pandas("CSV file reading")
-        df = pd.read_csv(_prepare_file_source(path), delimiter=delimiter, header=header)
+        df = _read_csv_table(pd, path, kwargs)
         time_index = _resolve_csv_time_column(df.columns.tolist(), time_column)
 
         # Remove time column
