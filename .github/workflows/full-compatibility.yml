@@ -433,10 +433,37 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           slug: kasahart/wandas
 
+  python-3-10-test:
+    name: Test on ubuntu-latest / Python 3.10 (not officially supported)
+    needs: resolve-ref
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: チェックアウト
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          ref: ${{ needs['resolve-ref'].outputs.resolved_sha }}
+
+      - name: uv をインストール
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
+        with:
+          enable-cache: true
+          version: "latest"
+
+      # uv.lock は Python 3.10 を含まない。利用者の pip と同じく、3.10 に入る最新の依存で確かめる。
+      - name: 依存関係をインストール (lockなし)
+        run: |
+          uv venv --python 3.10
+          uv pip install -e ".[io,effects,marimo,psychoacoustic]" --group test
+          uv pip check
+
+      - name: テスト実行 (pytest、カバレッジなし)
+        run: .venv/bin/python -m pytest -n auto -vv --no-cov
+
   full-gate:
     name: Full Compatibility Gate
     if: always()
-    needs: [resolve-ref, lint, docs, core-install-smoke, pyodide, native-test]
+    needs: [resolve-ref, lint, docs, core-install-smoke, pyodide, native-test, python-3-10-test]
     runs-on: ubuntu-latest
     steps:
       - name: 完全互換性チェックの結果を検証
@@ -448,6 +475,7 @@ jobs:
           WHEEL_RESULT: ${{ needs['core-install-smoke'].result }}
           PYODIDE_RESULT: ${{ needs.pyodide.result }}
           NATIVE_RESULT: ${{ needs['native-test'].result }}
+          PYTHON_3_10_RESULT: ${{ needs['python-3-10-test'].result }}
         shell: bash
         run: |
           set -u
@@ -466,7 +494,8 @@ jobs:
             "docs:$DOCS_RESULT" \
             "core-install-smoke:$WHEEL_RESULT" \
             "pyodide:$PYODIDE_RESULT" \
-            "native-test:$NATIVE_RESULT"; do
+            "native-test:$NATIVE_RESULT" \
+            "python-3-10-test:$PYTHON_3_10_RESULT"; do
             if [[ "${check#*:}" != "success" ]]; then
               failed_checks+=("$check")
             fi

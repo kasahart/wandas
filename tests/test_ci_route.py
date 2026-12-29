@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import tomli
 import yaml
 from packaging.requirements import Requirement
 
@@ -31,7 +32,7 @@ RESULT_NAMES = (
     "PYODIDE_INSTALL_RESULT",
     "BROWSER_EXAMPLE_RESULT",
 )
-FULL_VALIDATION_JOBS = ("lint", "docs", "core-install-smoke", "pyodide", "native-test")
+FULL_VALIDATION_JOBS = ("lint", "docs", "core-install-smoke", "pyodide", "native-test", "python-3-10-test")
 
 
 def _workflow(name: str) -> dict[str, Any]:
@@ -398,6 +399,27 @@ def test_docs_deploy_uses_the_docs_job_python() -> None:
     )
 
 
+def test_full_lane_tests_python_310_without_the_lock() -> None:
+    with (REPO_ROOT / "pyproject.toml").open("rb") as stream:
+        pyproject = tomli.load(stream)
+    steps = _workflow("full-compatibility.yml")["jobs"]["python-3-10-test"]["steps"]
+    commands = "\n".join(step.get("run", "") for step in steps)
+
+    assert (
+        pyproject["project"]["requires-python"] == ">=3.10"
+        and pyproject["tool"]["uv"]["environments"] == ["python_version >= '3.11'"]
+        and "uv venv --python 3.10" in commands
+        and "uv sync" not in commands
+        and ".venv/bin/python -m pytest" in commands
+    ), (
+        "Python 3.10 can no longer be installed, is back in uv.lock, or is not tested by the python-3-10-test job.\n"
+        "Rule: Wandas installs on Python 3.10 without official support; uv.lock leaves 3.10 out and "
+        f"Full Compatibility tests it with the newest dependencies it can get (see {CI_LANES_DOC}).\n"
+        "Fix: restore requires-python and [tool.uv] environments in pyproject.toml and the python-3-10-test job in "
+        "full-compatibility.yml, or end Python 3.10 in all of them, the documentation and this test together."
+    )
+
+
 def test_full_lane_preserves_the_compatibility_matrix() -> None:
     workflow = _workflow("full-compatibility.yml")
     native_job = workflow["jobs"]["native-test"]
@@ -453,8 +475,8 @@ def test_full_lane_preserves_the_compatibility_matrix() -> None:
     assert "Resolved SHA:" in resolver_step["run"]
     assert workflow["jobs"]["full-gate"]["needs"] == ["resolve-ref", *FULL_VALIDATION_JOBS], (
         "full-compatibility.yml job full-gate does not wait for exactly resolve-ref and every full validation job.\n"
-        "Rule: Full Compatibility covers lint, type checking, docs, core-only wheel smoke, Pyodide, and the native "
-        f"matrix, and full-gate reports them as one result (see {CI_LANES_DOC}).\n"
+        "Rule: Full Compatibility covers lint, type checking, docs, core-only wheel smoke, Pyodide, the native "
+        f"matrix, and Python 3.10, and full-gate reports them as one result (see {CI_LANES_DOC}).\n"
         "Fix: list resolve-ref and FULL_VALIDATION_JOBS (in that order) under full-gate needs, and keep "
         "FULL_VALIDATION_JOBS in this test in step with the workflow."
     )

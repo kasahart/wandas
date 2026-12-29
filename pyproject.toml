@@ -11,7 +11,7 @@ maintainers = [
     {name = "kasahart", email="kasahart66@gmail.com"},
 ]
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 license = { text = "MIT" }
 license-files = ["LICENSE", "LICENSE-THIRD-PARTY"]
 classifiers = [
@@ -72,6 +72,7 @@ ml = [
 [dependency-groups]
 # CI最小限（テスト・リント・型チェック）
 test = [
+    "tomli>=2.0.0",
     "pytest>=8.3.5",
     "pytest-xdist>=3.6.1",
     "pytest-cov",
@@ -99,6 +100,11 @@ dev = [
     "torch>=2.0.0",
     "tensorflow>=2.13.0; python_version < '3.14'",
 ]
+
+[tool.uv]
+# The lock leaves out Python 3.10: fixed versions of some dependencies need 3.11 (#784),
+# so a lock that covers 3.10 blocks security updates.
+environments = ["python_version >= '3.11'"]
 
 [tool.uv.sources]
 wandas = { workspace = true }

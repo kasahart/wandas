@@ -56,12 +56,14 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   もっと動きます（70 dBの22 kHzで0.34から0.49 sone）。2 msのフェードをかけると、
   どちらのフィルタでもこの山はなくなります。
   保存済みのRecipeは、どれも元のフィルタで再生されます。
-- Wandas needs Python 3.11 or later. Python 3.10 reached its end of life in
-  October 2026, and security updates of the dependencies no longer support it. On
-  Python 3.10, `pip` keeps installing Wandas 0.16.0.
-  Python 3.11以上が必要になりました。Python 3.10は2026年10月にサポートが終わり、
-  依存ライブラリのセキュリティ更新も対応しなくなったためです。Python 3.10の環境では、
-  `pip`は引き続きWandas 0.16.0を入れます。
+- Python 3.11 or later is supported. Python 3.10 reached its end of life in
+  October 2026 and is no longer officially supported, but Wandas still installs and
+  its tests still run there. Security fixes of some dependencies, such as Pillow,
+  need Python 3.11, so move to a newer Python when you can.
+  対応するPythonは3.11以上になりました。Python 3.10は2026年10月にサポートが終わったため、
+  正式な対応からは外しましたが、これまでどおり入れて使え、テストも続けています。
+  Pillowなど一部の依存ライブラリのセキュリティ修正はPython 3.11以上にしか届かないので、
+  できるときに新しいPythonへ移ってください。
 - Wandas needs SciPy 1.15.0 and Dask 2025.4.1 or later (before: 1.13.0 and
   2024.8.0). With SciPy 1.13 and 1.14, `resampling()` returned silence for integer
   samples and `istft()` failed for windows shorter than `n_fft`. Files read with
