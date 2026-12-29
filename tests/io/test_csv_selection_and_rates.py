@@ -128,6 +128,28 @@ def test_csv_rate_that_the_printed_times_contradict_is_not_taken() -> None:
     assert wd.read(_printed_times(44_100.5, 6, 44_100), file_type="csv").sampling_rate == 44_100.5
 
 
+@pytest.mark.parametrize(
+    ("rate", "decimals", "samples", "start"),
+    [
+        (3.000001, 9, 7, 0.0),  # The last time is 0.7 us from that of 3 Hz.
+        (22_050.3, 7, 1_000, 1.7e9),  # float64 keeps about 6 decimals of a Unix time, but 7 are printed.
+    ],
+)
+def test_csv_rate_is_not_rounded_beyond_the_digits(rate: float, decimals: int, samples: int, start: float) -> None:
+    times = np.array([float(f"{start + i / rate:.{decimals}f}") for i in range(samples)])
+    frame = wd.read(_printed_times(rate, decimals, samples, start), file_type="csv")
+    assert frame.sampling_rate == pytest.approx((samples - 1) / (times[-1] - times[0]), rel=1e-8)
+    assert frame.sampling_rate != round(rate)
+
+
+def test_csv_unix_times_with_microseconds_give_the_nominal_rate() -> None:
+    assert wd.read(_printed_times(48_000, 6, 4_800, 1.7e9), file_type="csv").sampling_rate == 48_000
+
+
+def test_csv_equal_intervals_from_a_large_start_time_give_the_exact_rate() -> None:
+    assert wd.read(_printed_times(8_000, 6, 21, 48.519), file_type="csv").sampling_rate == 8_000
+
+
 def test_csv_equal_intervals_keep_their_own_rate() -> None:
     # 2 Hz would also print as 0.0, 0.4 with one decimal, but nothing shows that the times are rounded.
     assert wd.read(b"time,a\n0,1\n0.4,2\n", file_type="csv").sampling_rate == pytest.approx(2.5)

@@ -368,16 +368,25 @@ def _printed_rounding_allowance(intervals: NDArrayReal, step: float | None) -> f
 
 
 def _rate_to_printed_digits(
-    time_values: NDArrayReal, best_grid: tuple[float, float], step: float, float_tolerance: float, per_second: float
+    time_values: NDArrayReal, step: float, best_grid: tuple[float, float] | None, per_second: float
 ) -> float | None:
     """Return the rate with the fewest decimals that gives the printed times, or None.
 
     Whole hertz come first: 48 kHz times printed with 5 decimals fit 48000 Hz as well as the
     47999.996 Hz of their mean interval. Of several such rates, the one nearest to the middle
-    of all rates that fit is taken.
+    of all rates that fit is taken. ``best_grid`` is None for equal intervals, which show no
+    rounding: their own rate is kept.
     """
+    decimals = round(-math.log10(step))
+    resolution = float(np.spacing(np.max(np.abs(time_values))))
+    if np.any(np.abs(time_values - np.round(time_values, decimals)) > resolution):
+        return None  # The step is only the float64 resolution of large times, not their last digit.
+    if best_grid is None:
+        steps = round(float(time_values[-1] - time_values[0]) / step)
+        return per_second * 10**decimals * (len(time_values) - 1) / steps
     best_interval, deviation = best_grid
-    allowed = 0.5 * step + float_tolerance + _GRID_SEARCH_TOLERANCE * best_interval
+    # The small share covers how exactly the best grid was found.
+    allowed = 0.5 * step * (1 + 1e-6) + 2 * resolution
     if deviation > allowed:
         return None  # The times jitter by more than their last digit.
     relative = time_values - time_values[0]
@@ -710,7 +719,6 @@ class CSVFileReader(FileReader):
         float_tolerance = 4 * float(np.spacing(np.max(np.abs(time_values))))
         printed_step = _printed_time_step(time_values, float_tolerance)
         rounding_allowance = _printed_rounding_allowance(intervals, printed_step)
-        # Equal intervals show no rounding, so their own rate is kept.
         shows_rounding = printed_step is not None and np.ptp(np.round(intervals / printed_step)) > 0
         best_grid = _best_uniform_grid(time_values) if shows_rounding else None
         if rounding_allowance > 0 and best_grid is not None:
@@ -728,8 +736,8 @@ class CSVFileReader(FileReader):
             grid_deviation = float(np.max(np.abs(time_values - grid)))
             allowed_deviation = _CSV_MAX_GRID_DEVIATION * mean_interval + float_tolerance
         estimated_sr = float(per_second / mean_interval)
-        if printed_step is not None and best_grid is not None:
-            printed_rate = _rate_to_printed_digits(time_values, best_grid, printed_step, float_tolerance, per_second)
+        if printed_step is not None:
+            printed_rate = _rate_to_printed_digits(time_values, printed_step, best_grid, per_second)
             estimated_sr = printed_rate or estimated_sr
         # Otherwise correct only integer-near roundoff; fractional rates are valid.
         nearest_integer = round(estimated_sr)
