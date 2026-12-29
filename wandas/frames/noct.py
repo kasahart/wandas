@@ -312,7 +312,7 @@ class NOctFrame(BaseFrame[NDArrayReal]):
             ylim: tuple[float, float], optional. Limits for the y-axis as (min, max) tuple.
             Aw: bool, default=False. Whether to apply A-weighting to the data.
             **kwargs: dict. Additional matplotlib Line2D parameters
-                (e.g., color, linewidth, linestyle).
+                (e.g., color, linewidth, linestyle) or their short names (c, lw, ls).
 
         Returns:
             Union[Axes, Iterator[Axes]]: The matplotlib axes containing the plot, or an iterator of axes
