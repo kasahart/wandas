@@ -1,5 +1,6 @@
 import io
 import logging
+import math
 import re
 import tempfile
 import unicodedata
@@ -296,19 +297,26 @@ _CSV_MAX_GRID_DEVIATION = 0.25
 _GRID_SEARCH_TOLERANCE = 1e-6
 
 
-def _uniform_grid_deviation(time_values: NDArrayReal) -> float:
-    """Return the largest distance of the times from their best-fitting uniform grid.
+def _uniform_grid_deviation(relative: NDArrayReal, index: NDArrayReal, interval: float) -> float:
+    """Return the largest distance of the times from the best-placed uniform grid of this interval.
+
+    ``relative`` counts from the first time: these offsets are exact and independent of the origin.
+    """
+    residual = relative - interval * index
+    return float(np.max(residual) - np.min(residual)) / 2
+
+
+def _best_uniform_grid(time_values: NDArrayReal) -> tuple[float, float]:
+    """Return the interval of the best-fitting uniform grid and the largest distance of the times from it.
 
     The grid minimises that distance (a minimax line fit), so times rounded from
     a uniform grid to a decimal step stay within half that step.
     """
     index = np.arange(len(time_values), dtype=np.float64)
-    # Offsets from the first time are exact and keep the fit independent of the origin.
     relative = time_values - time_values[0]
 
     def half_range(slope: float) -> float:
-        residual = relative - slope * index
-        return float(np.max(residual) - np.min(residual)) / 2
+        return _uniform_grid_deviation(relative, index, slope)
 
     slope = float(relative[-1]) / index[-1]
     # The optimal slope differs from this one by at most 2 * deviation / (n - 1);
@@ -330,10 +338,19 @@ def _uniform_grid_deviation(time_values: NDArrayReal) -> float:
             low, left, left_value = left, right, right_value
             right = low + ratio * (high - low)
             right_value = half_range(right)
-    return min(left_value, right_value, half_range(slope))
+    deviation, interval = min((left_value, left), (right_value, right), (half_range(slope), slope))
+    return interval, deviation
 
 
-def _printed_rounding_allowance(time_values: NDArrayReal, intervals: NDArrayReal, float_tolerance: float) -> float:
+def _printed_time_step(time_values: NDArrayReal, float_tolerance: float) -> float | None:
+    """Return the decimal step that all times are multiples of, or None below float64 resolution."""
+    for decimals in range(16):
+        if np.all(np.abs(time_values - np.round(time_values, decimals)) <= float_tolerance):
+            return 10.0**-decimals
+    return None
+
+
+def _printed_rounding_allowance(intervals: NDArrayReal, step: float | None) -> float:
     """Return half the printed time step when rounding explains the jitter, else 0.0.
 
     Uniform times rounded to a decimal step produce intervals of two adjacent
@@ -342,15 +359,63 @@ def _printed_rounding_allowance(time_values: NDArrayReal, intervals: NDArrayReal
     steps), so the longer interval must then occur at least twice; such a short
     rounded file whose 2-step interval occurs only once gets no allowance.
     """
-    for decimals in range(16):
-        if np.all(np.abs(time_values - np.round(time_values, decimals)) <= float_tolerance):
-            step = 10.0**-decimals
-            units = np.round(intervals / step)
-            values, counts = np.unique(units, return_counts=True)
-            if len(values) == 2 and values[1] - values[0] == 1 and (values[0] != 1 or counts[1] >= 2):
-                return 0.5 * step
-            return 0.0
+    if step is None:
+        return 0.0
+    values, counts = np.unique(np.round(intervals / step), return_counts=True)
+    if len(values) == 2 and values[1] - values[0] == 1 and (values[0] != 1 or counts[1] >= 2):
+        return 0.5 * step
     return 0.0
+
+
+def _rate_to_printed_digits(
+    time_values: NDArrayReal, step: float, best_grid: tuple[float, float] | None, per_second: float
+) -> float | None:
+    """Return the rate with the fewest decimals that gives the printed times, or None.
+
+    Whole hertz come first: 48 kHz times printed with 5 decimals fit 48000 Hz as well as the
+    47999.996 Hz of their mean interval. Of several such rates, the one nearest to the middle
+    of all rates that fit is taken. ``best_grid`` is None for equal intervals, which show no
+    rounding: their own rate is kept.
+    """
+    decimals = round(-math.log10(step))
+    resolution = float(np.spacing(np.max(np.abs(time_values))))
+    if step < 4 * resolution or np.any(np.abs(time_values - np.round(time_values, decimals)) > resolution):
+        return None  # The step is only the float64 resolution of large times, not their last digit.
+    if best_grid is None:
+        steps = round(float(time_values[-1] - time_values[0]) / step)
+        return per_second * 10**decimals * (len(time_values) - 1) / steps if steps > 0 else None
+    best_interval, deviation = best_grid
+    # The small share covers how exactly the best grid was found.
+    allowed = 0.5 * step * (1 + 1e-6) + 2 * resolution
+    if deviation > allowed:
+        return None  # The times jitter by more than their last digit.
+    relative = time_values - time_values[0]
+    index = np.arange(len(time_values), dtype=np.float64)
+
+    def fits(interval: float) -> bool:
+        return _uniform_grid_deviation(relative, index, interval) <= allowed
+
+    # The deviation is convex in the interval, so the intervals that fit have no gaps. None lies
+    # farther out than this, because the last time alone would then miss the grid.
+    limits = []
+    for outside in (-4 * allowed / index[-1], 4 * allowed / index[-1]):
+        inside = 0.0
+        for _ in range(12):  # Rough limits do: they only place the middle, and every rate is checked.
+            middle = (inside + outside) / 2
+            if fits(best_interval + middle):
+                inside = middle
+            else:
+                outside = middle
+        limits.append(inside)
+    rate = per_second / (best_interval + sum(limits) / 2)
+    for decimals in range(12):
+        # If any rate with these decimals fits, one of the two around the middle does.
+        scaled = rate * 10**decimals
+        for units in sorted((math.floor(scaled), math.ceil(scaled)), key=lambda units: abs(units - scaled)):
+            candidate = round(units / 10**decimals, decimals)
+            if candidate > 0 and fits(per_second / candidate):
+                return candidate
+    return None
 
 
 # A unit counts at the end of the label, on its own or after a separator or Japanese text:
@@ -571,9 +636,12 @@ class CSVFileReader(FileReader):
     and ``get_data()`` parses the table again when that graph is computed.
     The times are in seconds unless the label of the time column ends in the unit
     ms or µs, as in ``time[ms]``. Dates and clock times count from the first row.
-    Rates are estimated from the mean positive time interval without rounding
-    fractional rates to integers. Only integer-near floating-point roundoff is
-    corrected. A time column that gives no rate raises ``ValueError`` with its
+    The rate is the one with the fewest decimals, whole hertz first, that gives
+    the times to their printed digits: 48 kHz times printed with 5 decimals read
+    as 48000 Hz, not as the 47999.996 Hz of their mean interval. Equal intervals,
+    and times that jitter by more than their last digit, give the rate of the
+    mean interval, corrected only for integer-near floating-point roundoff.
+    A time column that gives no rate raises ``ValueError`` with its
     first values and the likely remedy. Increasing times that deviate
     by more than a quarter of the mean interval from the uniform grid starting
     at the first time raise ``ValueError``. When the times show the pattern of
@@ -649,10 +717,13 @@ class CSVFileReader(FileReader):
         intervals = np.diff(time_values)
         mean_interval = float(np.mean(intervals))
         float_tolerance = 4 * float(np.spacing(np.max(np.abs(time_values))))
-        rounding_allowance = _printed_rounding_allowance(time_values, intervals, float_tolerance)
-        if rounding_allowance > 0:
+        printed_step = _printed_time_step(time_values, float_tolerance)
+        rounding_allowance = _printed_rounding_allowance(intervals, printed_step)
+        shows_rounding = printed_step is not None and np.ptp(np.round(intervals / printed_step)) > 0
+        best_grid = _best_uniform_grid(time_values) if shows_rounding else None
+        if rounding_allowance > 0 and best_grid is not None:
             # Rounded times: accept exactly what rounding a uniform grid produces.
-            grid_deviation = _uniform_grid_deviation(time_values)
+            grid_deviation = best_grid[1]
             allowed_deviation = (
                 max(_CSV_MAX_GRID_DEVIATION * mean_interval, rounding_allowance)
                 + float_tolerance
@@ -665,7 +736,10 @@ class CSVFileReader(FileReader):
             grid_deviation = float(np.max(np.abs(time_values - grid)))
             allowed_deviation = _CSV_MAX_GRID_DEVIATION * mean_interval + float_tolerance
         estimated_sr = float(per_second / mean_interval)
-        # Correct only integer-near roundoff; fractional rates are valid.
+        if printed_step is not None:
+            printed_rate = _rate_to_printed_digits(time_values, printed_step, best_grid, per_second)
+            estimated_sr = printed_rate or estimated_sr
+        # Otherwise correct only integer-near roundoff; fractional rates are valid.
         nearest_integer = round(estimated_sr)
         if nearest_integer > 0 and np.isclose(estimated_sr, nearest_integer, rtol=1e-12, atol=0):
             estimated_sr = float(nearest_integer)
