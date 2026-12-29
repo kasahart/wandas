@@ -433,6 +433,12 @@ def test_full_lane_preserves_the_compatibility_matrix() -> None:
     assert "target in requirement.specifier" in numpy_step["run"]
     assert "checked-out revision does not declare support" in numpy_step["run"]
     _assert_numpy_floor_resolves_dependencies(native_job, "full-compatibility.yml", "$NUMPY_VERSION")
+    assert "if [ -f scripts/minimum_requirements.py ]" in numpy_step["run"], (
+        "full-compatibility.yml runs scripts/minimum_requirements.py without checking that it exists, "
+        "so the run fails for a ref from before the script was added.\n"
+        f"Rule: Full Compatibility can test an older ref (see {CI_LANES_DOC}).\n"
+        "Fix: in the 'NumPy下限をインストール' step, run the script only if [ -f scripts/minimum_requirements.py ]."
+    )
     assert workflow["on"]["schedule"]
     assert "workflow_dispatch" in workflow["on"]
     assert "workflow_call" in workflow["on"]

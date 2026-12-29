@@ -405,7 +405,11 @@ jobs:
           PY
           then
             # Test the oldest versions that pyproject.toml allows together (#758, #804).
-            uv run --no-sync python scripts/minimum_requirements.py > "$RUNNER_TEMP/minimum.txt"
+            # A ref from before #804 has no such script: only the NumPy floor is tested there.
+            : > "$RUNNER_TEMP/minimum.txt"
+            if [ -f scripts/minimum_requirements.py ]; then
+              uv run --no-sync python scripts/minimum_requirements.py > "$RUNNER_TEMP/minimum.txt"
+            fi
             uv pip install "numpy==$NUMPY_VERSION" -r "$RUNNER_TEMP/minimum.txt" -e ".[io,effects,marimo,psychoacoustic]" --group test
             uv pip check
           else
