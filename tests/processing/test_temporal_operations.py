@@ -19,6 +19,7 @@ from wandas.processing.temporal import (
     _bounded_db_from_log_ratio,
     _exponential_power_from_log_amplitude,
     _exponential_power_log,
+    _filter_table_saves_memory,
     _frame_log_rms_from_log_amplitude,
     _frame_rms,
     _frequency_weight_log_amplitude,
@@ -797,6 +798,22 @@ class TestReSampling:
         expected = np.sin(2 * np.pi * 1000.0 * np.arange(result.shape[-1]) / 48000)
         # 0.01 dB: the passband ripple of the filter at 1 kHz.
         np.testing.assert_allclose(result[0, inner], expected[inner], rtol=0, atol=1.2e-3)
+
+    @pytest.mark.parametrize(
+        ("source", "target", "expected"),
+        [
+            (44100.12345, 48000, True),
+            (48000.37, 100, True),
+            (44100, 48000, False),
+            # The table would be larger than the whole filter.
+            (51200, 0.5, False),
+            (100_001, 1, False),
+        ],
+    )
+    def test_filter_table_is_used_only_where_it_saves_memory(
+        self, source: float, target: float, expected: bool
+    ) -> None:
+        assert _filter_table_saves_memory(*_resampling_ratio(source, target)) is expected
 
     @pytest.mark.parametrize(("source", "target"), [(44100, 48000), (48000, 44100), (51200, 48000), (48000, 44101)])
     def test_resampling_between_common_rates_uses_resample_poly(

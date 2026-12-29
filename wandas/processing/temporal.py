@@ -482,6 +482,18 @@ def _anti_alias_filter_at(position: NDArrayReal) -> NDArrayReal:
     return np.sinc(_RESAMPLING_CUTOFF * position) * window
 
 
+def _filter_table_saves_memory(up: int, down: int) -> bool:
+    """Whether the whole filter is large and the table over it is clearly smaller.
+
+    Both sizes are per sample of the filter's length at the slower rate. The table has three rows more
+    than its phases, and each row is as long as the input samples under the filter, so lowering the
+    rate by a large whole number, such as 51200 to 0.5 Hz, gains nothing from it.
+    """
+    whole = max(up, down)
+    table = _RESAMPLING_TABLE_PHASES + 3 * max(1.0, down / up)
+    return whole > _MAX_WHOLE_FILTER_FACTOR and 2 * table < whole
+
+
 def _resample_with_filter_table(x: NDArrayReal, up: int, down: int) -> NDArrayReal:
     """Return what ``resample_poly`` returns with ``_anti_alias_filter``, without the whole filter.
 
@@ -610,7 +622,7 @@ class ReSampling(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
 
     def _resample_poly(self, x: NDArrayReal, up: int, down: int) -> NDArrayReal:
         dtype = self._output_dtype(x.dtype)
-        if max(up, down) > _MAX_WHOLE_FILTER_FACTOR:
+        if _filter_table_saves_memory(up, down):
             return _resample_with_filter_table(x, up, down).astype(dtype, copy=False)
         window = _anti_alias_filter(up, down, dtype)
         return scipy.signal.resample_poly(x, up, down, axis=-1, window=window)
