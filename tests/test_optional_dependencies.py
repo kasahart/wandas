@@ -124,8 +124,9 @@ def test_effects_extra_keeps_uv_from_an_unbuildable_numba() -> None:
     requirements = [Requirement(text) for text in _pyproject()["project"]["optional-dependencies"]["effects"]]
     numba = next((requirement for requirement in requirements if requirement.name == "numba"), None)
 
-    assert numba is not None and not numba.specifier.contains("0.53.1"), (
-        f"The effects extra lets uv install numba 0.53.1: {[str(requirement) for requirement in requirements]}.\n"
+    # 0.59.1 is the last numba without support for NumPy 2.
+    assert numba is not None and not any(numba.specifier.contains(old) for old in ("0.53.1", "0.59.1")), (
+        f"The effects extra allows a numba older than 0.60.0: {[str(requirement) for requirement in requirements]}.\n"
         "Rule: the effects extra sets a minimum for numba, because uv prefers the newest NumPy to a recent numba "
         "and numba 0.53.1 does not build on Python 3.12 and later "
         "(see docs/src/contributing.md, Development Environment Setup).\n"
