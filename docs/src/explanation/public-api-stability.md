@@ -131,6 +131,10 @@ API詳細は生成された[API Reference](../api/index.md)とPython docstring�
   version 2; released version 1 replays the default filter of SciPy's
   `resample_poly`. Readers without version 2 reject new Recipes at load time.
   The Recipe document schema is unchanged.
+- `resampling()` between rates without a simple ratio interpolates the weights of
+  the same filter in a table. Results, also of replayed version 2 Recipes, move
+  only by rounding. Operation versions are unchanged; this exception is recorded
+  in the release notes.
 - `loudness_zwtv()` and `sharpness_din()` lower rates above 48 kHz with that
   longer filter, which moves their values by 0.2 % or less (more at the start
   of a recording that begins in the middle of a sound with nothing below about 13 kHz). New Recipes use
