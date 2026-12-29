@@ -130,6 +130,9 @@ API詳細は生成された[API Reference](../api/index.md)とPython docstring�
 - `resampling()` uses a longer anti-aliasing filter. New Recipes use operation
   version 2; released version 1 replays the default filter of SciPy's
   `resample_poly`. Readers without version 2 reject new Recipes at load time.
-  The Recipe document schema is unchanged. `loudness_zwtv` and `sharpness_din`
-  of recordings above 48 kHz resample with the new filter in every operation
-  version; their values move by less than 0.1 %.
+  The Recipe document schema is unchanged.
+- `loudness_zwtv()` and `sharpness_din()` lower rates above 48 kHz with that
+  longer filter, which moves their values by less than 0.1 %. New Recipes use
+  operation version 3; released versions 1 and 2 replay the earlier filter.
+  Readers without version 3 reject new Recipes at load time. The Recipe
+  document schema is unchanged.

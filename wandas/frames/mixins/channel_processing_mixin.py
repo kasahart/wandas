@@ -100,8 +100,14 @@ def _warn_unless_pascal(frame: Any, metric: str) -> None:
 
 def _apply_psychoacoustic(frame: Any, operation_name: str, **params: Any) -> Any:
     """Apply a time-varying psychoacoustic operation with its result unit."""
+    return _apply_psychoacoustic_operation(
+        frame, operation_name, create_operation(operation_name, frame.sampling_rate, **params)
+    )
+
+
+def _apply_psychoacoustic_operation(frame: Any, operation_name: str, operation: Any) -> Any:
+    """Apply an instance of a time-varying psychoacoustic operation with its result unit."""
     _warn_unless_pascal(frame, operation_name)
-    operation = create_operation(operation_name, frame.sampling_rate, **params)
     return frame._apply_operation_instance(
         operation,
         operation_name=operation_name,
@@ -1231,7 +1237,7 @@ class ChannelProcessingMixin:
             ),
         )
 
-    @recipe_operation("wandas.audio.loudness_zwtv", version=2, extras=("psychoacoustic",))
+    @recipe_operation("wandas.audio.loudness_zwtv", version=3, extras=("psychoacoustic",))
     def loudness_zwtv(self: T_Processing, field_type: Literal["free", "diffuse"] = "free") -> T_Processing:
         """
         Calculate time-varying loudness using Zwicker method (ISO 532-1:2017).
@@ -1306,11 +1312,22 @@ class ChannelProcessingMixin:
         result = _apply_psychoacoustic(self, "loudness_zwtv", field_type=field_type)
         return cast(T_Processing, result)
 
+    @recipe_operation("wandas.audio.loudness_zwtv", version=2, extras=("psychoacoustic",))
+    def _loudness_zwtv_recipe_v2(self: T_Processing, field_type: Literal["free", "diffuse"] = "free") -> T_Processing:
+        """Replay released Recipe v2, which lowered rates above 48 kHz with the older filter."""
+        from wandas.processing.psychoacoustic import _RecipeLoudnessZwtvV2
+
+        operation = _RecipeLoudnessZwtvV2(self.sampling_rate, field_type=field_type)
+        return cast(T_Processing, _apply_psychoacoustic_operation(self, "loudness_zwtv", operation))
+
     @recipe_operation("wandas.audio.loudness_zwtv", version=1, extras=("psychoacoustic",))
     def _loudness_zwtv_recipe_v1(self: T_Processing, field_type: Literal["free", "diffuse"] = "free") -> T_Processing:
-        """Replay released Recipe v1, whose result kept the input channel unit."""
+        """Replay released Recipe v1: the filter of v2, and a result that kept the input channel unit."""
+        from wandas.processing.psychoacoustic import _RecipeLoudnessZwtvV2
+
         _warn_unless_pascal(self, "loudness_zwtv")
-        return cast(T_Processing, self._apply_named_operation("loudness_zwtv", field_type=field_type))
+        operation = _RecipeLoudnessZwtvV2(self.sampling_rate, field_type=field_type)
+        return cast(T_Processing, cast(Any, self)._apply_operation_instance(operation, operation_name="loudness_zwtv"))
 
     def loudness_zwst(self: ProcessingFrameProtocol, field_type: Literal["free", "diffuse"] = "free") -> "NDArrayReal":
         """
@@ -1644,7 +1661,7 @@ class ChannelProcessingMixin:
         result = self._apply_named_operation("fade", fade_ms=fade_ms)
         return cast(T_Processing, result)
 
-    @recipe_operation("wandas.audio.sharpness_din", version=2, extras=("psychoacoustic",))
+    @recipe_operation("wandas.audio.sharpness_din", version=3, extras=("psychoacoustic",))
     def sharpness_din(
         self: T_Processing,
         weighting: Literal["din", "aures", "bismarck", "fastl"] = "din",
@@ -1713,16 +1730,30 @@ class ChannelProcessingMixin:
         result = _apply_psychoacoustic(self, "sharpness_din", weighting=weighting, field_type=field_type)
         return cast(T_Processing, result)
 
+    @recipe_operation("wandas.audio.sharpness_din", version=2, extras=("psychoacoustic",))
+    def _sharpness_din_recipe_v2(
+        self: T_Processing,
+        weighting: Literal["din", "aures", "bismarck", "fastl"] = "din",
+        field_type: Literal["free", "diffuse"] = "free",
+    ) -> T_Processing:
+        """Replay released Recipe v2, which lowered rates above 48 kHz with the older filter."""
+        from wandas.processing.psychoacoustic import _RecipeSharpnessDinV2
+
+        operation = _RecipeSharpnessDinV2(self.sampling_rate, weighting=weighting, field_type=field_type)
+        return cast(T_Processing, _apply_psychoacoustic_operation(self, "sharpness_din", operation))
+
     @recipe_operation("wandas.audio.sharpness_din", version=1, extras=("psychoacoustic",))
     def _sharpness_din_recipe_v1(
         self: T_Processing,
         weighting: Literal["din", "aures", "bismarck", "fastl"] = "din",
         field_type: Literal["free", "diffuse"] = "free",
     ) -> T_Processing:
-        """Replay released Recipe v1, whose result kept the input channel unit."""
+        """Replay released Recipe v1: the filter of v2, and a result that kept the input channel unit."""
+        from wandas.processing.psychoacoustic import _RecipeSharpnessDinV2
+
         _warn_unless_pascal(self, "sharpness_din")
-        result = self._apply_named_operation("sharpness_din", weighting=weighting, field_type=field_type)
-        return cast(T_Processing, result)
+        operation = _RecipeSharpnessDinV2(self.sampling_rate, weighting=weighting, field_type=field_type)
+        return cast(T_Processing, cast(Any, self)._apply_operation_instance(operation, operation_name="sharpness_din"))
 
     def sharpness_din_st(
         self: ProcessingFrameProtocol,

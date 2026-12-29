@@ -13,6 +13,7 @@ import numpy as np
 
 from wandas.processing import _mosqito_metrics
 from wandas.processing.base import AudioOperation, precision_real_dtype
+from wandas.processing.temporal import ReSampling, _RecipeReSamplingV1
 from wandas.utils.types import NDArrayReal
 
 logger = logging.getLogger(__name__)
@@ -184,6 +185,7 @@ class LoudnessZwtv(_ZwickerTimeVaryingBase):
     """
 
     name = "loudness_zwtv"
+    _resampling: ClassVar[type[ReSampling]] = ReSampling
 
     def __init__(self, sampling_rate: float, field_type: str = "free"):
         self._field_type = field_type
@@ -218,9 +220,17 @@ class LoudnessZwtv(_ZwickerTimeVaryingBase):
         logger.debug(f"Calculating loudness for signal with shape: {x.shape}, field_type: {self.field_type}")
 
         def _compute(ch: NDArrayReal) -> NDArrayReal:
-            return _mosqito_metrics.loudness_zwtv(ch, self.sampling_rate, field_type=self.field_type).result
+            return _mosqito_metrics.loudness_zwtv(
+                ch, self.sampling_rate, field_type=self.field_type, resampling=self._resampling
+            ).result
 
         return _process_per_channel(x, _compute)
+
+
+class _RecipeLoudnessZwtvV2(LoudnessZwtv):
+    """Replay Recipe v1 and v2, which lowered the rate to 48 kHz with the filter of resampling v1."""
+
+    _resampling = _RecipeReSamplingV1
 
 
 class LoudnessZwst(_SteadyStateBase):
@@ -609,6 +619,7 @@ class SharpnessDin(_ZwickerTimeVaryingBase):
     """
 
     name = "sharpness_din"
+    _resampling: ClassVar[type[ReSampling]] = ReSampling
 
     def __init__(self, sampling_rate: float, weighting: str = "din", field_type: str = "free"):
         self._weighting = weighting
@@ -650,10 +661,20 @@ class SharpnessDin(_ZwickerTimeVaryingBase):
 
         def _compute(ch: NDArrayReal) -> NDArrayReal:
             return _mosqito_metrics.sharpness_din_tv(
-                ch, self.sampling_rate, weighting=self.weighting, field_type=self.field_type
+                ch,
+                self.sampling_rate,
+                weighting=self.weighting,
+                field_type=self.field_type,
+                resampling=self._resampling,
             ).result
 
         return _process_per_channel(x, _compute)
+
+
+class _RecipeSharpnessDinV2(SharpnessDin):
+    """Replay Recipe v1 and v2, which lowered the rate to 48 kHz with the filter of resampling v1."""
+
+    _resampling = _RecipeReSamplingV1
 
 
 class SharpnessDinSt(_SteadyStateBase):

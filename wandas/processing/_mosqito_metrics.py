@@ -94,21 +94,24 @@ def lay_windows_end_to_end(channel: NDArrayReal, window: int, hop: int) -> NDArr
     return windows[::hop].reshape(-1)
 
 
-def lower_rate_to_48k(channel: NDArrayReal, sampling_rate: float) -> tuple[NDArrayReal, float]:
+def lower_rate_to_48k(
+    channel: NDArrayReal, sampling_rate: float, *, resampling: type[ReSampling] = ReSampling
+) -> tuple[NDArrayReal, float]:
     """Return *channel* and its rate, resampled to 48 kHz when the rate is higher.
 
     Problem (#748): MoSQITo 1.2.1 resamples to 48 kHz only from below, and its
     time-varying loudness refuses any other rate. The resampling is the one of
     ``ChannelFrame.resampling(48000)``, so both give the same result. MoSQITo's
     own (an FFT of the whole signal) treats the recording as a loop and lets a
-    loud end leak into the start.
+    loud end leak into the start. Released Recipes replay with another
+    *resampling*, the filter that they were saved with (#775).
 
     Remove when: MoSQITo's ``loudness_zwtv`` accepts rates above 48 kHz and a
     loud end no longer changes the start.
     """
     if sampling_rate <= _ZWICKER_RATE:
         return channel, sampling_rate
-    return ReSampling(sampling_rate, _ZWICKER_RATE)._process(channel), _ZWICKER_RATE
+    return resampling(sampling_rate, _ZWICKER_RATE)._process(channel), _ZWICKER_RATE
 
 
 # --- Corrections after the call ------------------------------------------------
@@ -132,9 +135,11 @@ def zero_sharpness_when_too_quiet(sharpness: float, loudness: float, channel: ND
 # --- Metrics: before, MoSQITo, after ------------------------------------------
 
 
-def loudness_zwtv(channel: NDArrayReal, sampling_rate: float, *, field_type: str) -> MosqitoRun:
+def loudness_zwtv(
+    channel: NDArrayReal, sampling_rate: float, *, field_type: str, resampling: type[ReSampling] = ReSampling
+) -> MosqitoRun:
     """Time-varying loudness of one channel in sone."""
-    passed, passed_rate = lower_rate_to_48k(channel, sampling_rate)
+    passed, passed_rate = lower_rate_to_48k(channel, sampling_rate, resampling=resampling)
     returned = loudness_zwtv_mosqito(passed, passed_rate, field_type=field_type)
     return MosqitoRun(passed, passed_rate, returned, result=returned[0])
 
@@ -171,9 +176,16 @@ def roughness_dw_bark_axis(sampling_rate: float) -> Any:
     return roughness_dw_mosqito(np.zeros(int(sampling_rate * 0.2)), sampling_rate, overlap=0)[2]
 
 
-def sharpness_din_tv(channel: NDArrayReal, sampling_rate: float, *, weighting: str, field_type: str) -> MosqitoRun:
+def sharpness_din_tv(
+    channel: NDArrayReal,
+    sampling_rate: float,
+    *,
+    weighting: str,
+    field_type: str,
+    resampling: type[ReSampling] = ReSampling,
+) -> MosqitoRun:
     """Time-varying sharpness of one channel in acum."""
-    passed, passed_rate = lower_rate_to_48k(channel, sampling_rate)
+    passed, passed_rate = lower_rate_to_48k(channel, sampling_rate, resampling=resampling)
     returned = sharpness_din_tv_mosqito(passed, passed_rate, weighting=weighting, field_type=field_type, skip=0)
     return MosqitoRun(passed, passed_rate, returned, result=returned[0])
 
