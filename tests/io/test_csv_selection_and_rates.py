@@ -143,7 +143,14 @@ def test_csv_rate_is_not_rounded_beyond_the_digits(rate: float, decimals: int, s
     assert frame.sampling_rate != round(rate)
 
 
+def test_csv_rate_that_needs_more_than_11_decimals_is_that_of_the_mean_interval() -> None:
+    times = np.round(np.arange(2_000) * 86_400.37)
+    frame = wd.read(_printed_times(1 / 86_400.37, 0, 2_000), file_type="csv")
+    assert frame.sampling_rate == pytest.approx(1_999 / times[-1], rel=1e-12)
+
+
 def test_csv_times_that_differ_by_the_float64_resolution_are_read() -> None:
+    # The rate only shows that such a file is still accepted; the times say little about it.
     frame = wd.read(b"time,a\n1700000000.0,1\n1700000000.00000025,2\n", file_type="csv")
     assert frame.sampling_rate == pytest.approx(2**22)
 
