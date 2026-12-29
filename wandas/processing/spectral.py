@@ -168,30 +168,36 @@ def default_noct_fmax(sampling_rate: float, n: int = 3, G: int = 10, fr: float =
 
 def narrow_noct_bands_message(
     sampling_rate: float,
-    n_fft: int,
+    win_length: int,
     fmin: float,
     fmax: float,
     n: int,
     G: int,  # noqa: N803
     fr: float,
 ) -> str | None:
-    """Return a warning if the lowest band is narrower than one FFT bin, else None."""
+    """Return a warning if the lowest band is narrower than the frequency resolution, else None.
+
+    The analysed samples set the resolution: zero padding to a larger ``n_fft`` adds bins between, not detail.
+    """
     if not _has_noct_bands(fmin, fmax, n, fr):
         return None
     edge = _noct_edge_ratio(n)
     relative_width = edge - 1 / edge
-    bin_width = sampling_rate / n_fft
+    resolution = sampling_rate / win_length
     lowest = _noct_band_center(fmin, n, G, fr)
-    if lowest * relative_width >= bin_width:
+    if lowest * relative_width >= resolution:
         return None
+    # MoSQITo needs an even FFT size.
+    samples = 2 * int(np.ceil(sampling_rate / (lowest * relative_width) / 2))
+    advice = f"use an n_fft (and win_length, if given) of at least {samples} on a signal that is at least as long"
     step = np.log10(_noct_band_ratio(n, G))
-    first_valid = fr * 10 ** (step * np.ceil(np.log10(bin_width / relative_width / fr) / step))
-    advice = f"use an n_fft of at least {int(np.ceil(sampling_rate / (lowest * relative_width)))} in fft() or welch()"
+    first_valid = fr * 10 ** (step * np.ceil(np.log10(resolution / relative_width / fr) / step))
     if first_valid <= _noct_band_center(fmax, n, G, fr) * (1 + 1e-9):
-        advice += f", or fmin={first_valid:.4g}"
+        # A nominal fmax such as 125 Hz can lie below the exact center of its band, 125.9 Hz.
+        advice += f", or fmin={min(float(f'{first_valid:.4g}'), fmax):g}"
     return (
-        f"the lowest bands of noct_synthesis are narrower than one FFT bin ({bin_width:.3g} Hz with n_fft={n_fft}), "
-        f"so their levels can be wrong by many dB; {advice}"
+        f"the lowest bands of noct_synthesis are narrower than the frequency resolution of {resolution:.3g} Hz "
+        f"({win_length} samples), so their levels can be wrong by many dB; {advice}"
     )
 
 

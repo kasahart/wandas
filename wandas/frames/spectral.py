@@ -543,13 +543,17 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
         read from this frame's ``n_fft``, ``window`` and ``win_length``; they are
         not caller-supplied parameters. The peak-amplitude bins are converted to
         RMS and divided by the square root of the window's equivalent noise
-        bandwidth, so band levels match :meth:`ChannelFrame.noct_spectrum`.
+        bandwidth, so band levels of stationary noise match
+        :meth:`ChannelFrame.noct_spectrum`.
 
-        A band needs at least one FFT bin inside it. Bands narrower than
-        ``sampling_rate / n_fft`` can be wrong by many dB and give a warning: with
+        A band has to be wider than the frequency resolution, which is
+        ``sampling_rate / win_length``; zero padding to a larger ``n_fft`` does not
+        improve it. Narrower bands can be wrong by many dB and give a warning: with
         the default ``n_fft=2048`` of ``welch()``, third-octave bands are usable
-        from 125 Hz. The levels come closer to ``noct_spectrum()`` the more bins
-        a band holds.
+        from 125 Hz. That is the least a band needs and holds for broadband noise.
+        A strong tone leaks through the window into the bands next to its own,
+        which can then read 10 dB too high; once the bands are several times as
+        wide as the resolution, this fades.
 
         Args:
             fmin: float. Lower frequency bound in Hz.
@@ -585,7 +589,7 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
             win_length=self.win_length,
         )
         operation = cast("NOctSynthesis", operation)
-        message = narrow_noct_bands_message(self.sampling_rate, self.n_fft, **params)
+        message = narrow_noct_bands_message(self.sampling_rate, self.win_length, **params)
         if message is not None:
             _warn_from_caller(message)
         return self._noct_synthesis_with_operation(
