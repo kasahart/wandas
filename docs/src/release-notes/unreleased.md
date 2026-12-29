@@ -37,20 +37,26 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   20分・4チャンネルのWAVから10秒を切り出すとき、メモリは約3.3 GBから32 MBに減ります。
   値は変わりません。対象は非圧縮のファイルとFLACで、チャンネルの選択・校正・ラベルの
   変更の後や、datasetでも効きます。MP3・Ogg・CSVはこれまでどおり全体を読みます。
-
 - `noct_synthesis()` warns when the lowest bands are narrower than the frequency
   resolution (`sampling_rate / win_length`), where the levels can be wrong by many
   dB, and names the `n_fft` and the lowest band to use. The values are the same.
   `noct_synthesis()`が、最も低い帯域の幅が周波数の分解能（`sampling_rate / win_length`）
   より狭いときに警告し、必要な`n_fft`と使える最も低い帯域を示します。このような帯域の
   レベルは何dBもずれることがあります。値は変わりません。
-
 - The sound-quality metrics (`loudness_*`, `roughness_*`, `sharpness_*`) warn when
   a channel is not in Pa, for example an audio file read without calibration.
   They take the samples as sound pressure in Pa. The values are the same.
   音質指標（`loudness_*`・`roughness_*`・`sharpness_*`）が、単位がPaでないチャンネル
   （校正していない音声ファイルなど）で警告するようになりました。これらはサンプルを
   Paの音圧として計算します。値は変わりません。
+- `coherence()` warns when the signal holds only one segment, where the result is
+  1 at every frequency for any two signals. `welch()`, `csd()`, `coherence()` and
+  `transfer_function()` raise at the call for a signal that is too short, and the
+  message names `n_fft` and the length of the signal instead of SciPy's `noverlap`.
+  `coherence()`が、信号に区間が1つしか入らないときに警告します。このときはどんな2つの
+  信号でも全周波数で1になります。信号が短すぎるとき、`welch()`・`csd()`・`coherence()`・
+  `transfer_function()`は呼び出した時点でエラーになり、SciPyの`noverlap`ではなく
+  `n_fft`と信号の長さを示します。
 
 ## Fixed / 修正
 

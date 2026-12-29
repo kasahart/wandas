@@ -954,6 +954,35 @@ class ISTFT(AudioOperation[NDArrayComplex, NDArrayReal]):
 _WELCH_RUN_ELEMENTS = 2**22
 
 
+def welch_length_advice(n_samples: int, segments: int) -> str:
+    """Return how to fit ``segments`` (1 or 2) segments into a signal, for an error or a warning."""
+    # Two segments with the default hop of a quarter window fill 5/4 of a window.
+    n_fft = n_samples if segments == 1 else n_samples * 4 // 5
+    # The default hop needs a window of four samples.
+    if n_fft < 4:
+        return "Use a longer signal."
+    return f"Use n_fft={n_fft} or smaller and leave out win_length and hop_length, or use a longer signal."
+
+
+def _require_welch_segment(
+    n_samples: int, win_length: int, hop_length: int, n_fft: int, method_name: str, *, advised_segments: int = 1
+) -> None:
+    """Raise if the signal is too short for one segment.
+
+    SciPy shortens the segment to a signal shorter than ``win_length``, but keeps the overlap, which
+    must stay below the segment length.
+    """
+    overlap = win_length - hop_length
+    if n_samples > overlap or overlap == 0:
+        return
+    raise ValueError(
+        f"Signal too short for {method_name}\n"
+        f"  Got: {n_samples} samples with n_fft={n_fft}, win_length={win_length}, hop_length={hop_length}\n"
+        f"  Expected: more than {overlap} samples, the overlap of two segments; {win_length} fill one segment\n"
+        f"{welch_length_advice(n_samples, advised_segments)}"
+    )
+
+
 class Welch(AudioOperation[NDArrayReal, NDArrayReal]):
     """Welch-averaged one-sided peak-amplitude spectrum.
 
@@ -1055,7 +1084,11 @@ class Welch(AudioOperation[NDArrayReal, NDArrayReal]):
 
         Returns:
             tuple: Output data shape (channels, freqs)
+
+        Raises:
+            ValueError: If the signal is too short for one segment
         """
+        _require_welch_segment(input_shape[-1], self.win_length, self.hop_length, self.n_fft, "Welch method")
         n_freqs = self.n_fft // 2 + 1
         return (*input_shape[:-1], n_freqs)
 
@@ -1430,6 +1463,7 @@ class _CrossSpectralBase(AudioOperation[NDArrayReal, NDArrayReal]):
     """
 
     _method_label: str  # human-readable label for _validate_spectral_params
+    _advised_segments = 1  # segments that a usable result needs, for the advice on a short signal
     _display: str  # set by subclasses
 
     def __init__(
@@ -1486,6 +1520,14 @@ class _CrossSpectralBase(AudioOperation[NDArrayReal, NDArrayReal]):
         return self.win_length - self.hop_length
 
     def calculate_output_shape(self, input_shape: tuple[int, ...]) -> tuple[int, ...]:
+        _require_welch_segment(
+            input_shape[-1],
+            self.win_length,
+            self.hop_length,
+            self.n_fft,
+            self._method_label,
+            advised_segments=self._advised_segments,
+        )
         n_channels = input_shape[0]
         n_freqs = self.n_fft // 2 + 1
         return (n_channels * n_channels, n_freqs)
@@ -1578,6 +1620,7 @@ class Coherence(_CrossSpectralBase):
 
     name = "coherence"
     _method_label = "Coherence"
+    _advised_segments = 2  # one segment gives 1 at every frequency
     _display = "Coh"
 
     def _process(self, x: NDArrayReal) -> NDArrayReal:
