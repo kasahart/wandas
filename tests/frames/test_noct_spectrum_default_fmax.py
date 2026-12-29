@@ -38,6 +38,42 @@ def test_default_fmax_is_computable_and_the_next_band_is_refused(n: int, G: int,
         frame.noct_spectrum(fmin=1_000, fmax=next_band, n=n, G=G)
 
 
+@pytest.mark.parametrize("n", [1, 2, 3, 12, 24])
+@pytest.mark.parametrize("G", [2, 10])
+def test_only_what_mosqito_refuses_is_refused(n: int, G: int) -> None:  # noqa: N803
+    kernel = pytest.importorskip("mosqito.sound_level_meter").noct_spectrum
+    ratio = (10**0.3 if G == 10 else 2) ** (1 / n)
+    fmax = 1_000 * ratio ** (3 * n)
+
+    outcomes = set()
+    for sampling_rate in fmax * np.linspace(2.2, 2.9, 281):
+        signal = np.random.default_rng(0).normal(size=256)
+        try:
+            kernel(signal, sampling_rate, fmin=fmax, fmax=fmax, n=n, G=G)
+            computable = True
+        except ValueError:
+            computable = False
+        frame = wd.from_numpy(signal[np.newaxis], sampling_rate)
+        try:
+            frame.noct_spectrum(fmin=fmax, fmax=fmax, n=n, G=G)
+            accepted = True
+        except ValueError:
+            accepted = False
+        assert accepted == computable, sampling_rate
+        outcomes.add(accepted)
+    assert outcomes == {True, False}
+
+
+@pytest.mark.parametrize("bad", [{"n": -1}, {"n": 0}, {"fr": 0}])
+def test_default_fmax_leaves_a_wrong_band_setting_to_its_own_error(bad: dict[str, int]) -> None:
+    errors = []
+    for fmax in ({"fmax": 20_000}, {}):
+        with pytest.raises((ValueError, ZeroDivisionError)) as error:
+            _noise(48_000).noct_spectrum(**bad, **fmax)
+        errors.append((error.type, str(error.value)))
+    assert errors[0] == errors[1]
+
+
 def test_default_fmax_at_48_khz_gives_the_values_of_20_khz() -> None:
     frame = _noise(48_000)
 
