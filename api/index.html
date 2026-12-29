@@ -2435,7 +2435,7 @@ entry surface; module pages expose the corresponding module exports.</p>
 
 
 <h2 id="wandas.read" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">wandas</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ch_labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time_column</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">delimiter</span><span class="o">=</span><span class="s1">','</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">file_type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">source_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <code class="highlight language-python"><span class="n">wandas</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ch_labels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">time_column</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">delimiter</span><span class="o">=</span><span class="s1">','</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">file_type</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">source_name</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">timeout</span><span class="o">=</span><span class="mf">10.0</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">ch_units</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span></code>
 
 <a href="#wandas.read" class="headerlink" title="Permanent link">&para;</a></h2>
 
@@ -2571,7 +2571,8 @@ every channel.</p>
               <div class="doc-md-description">
                 <p>CSV time-column index or unique column name. Its values are
 seconds unless the column name ends in the unit ms or µs, as in
-<code>time[ms]</code>, <code>Time (us)</code> or <code>t_ms</code>.</p>
+<code>time[ms]</code>, <code>Time (us)</code> or <code>t_ms</code>. Dates and clock times are
+read too; the Frame then starts at 0 s.</p>
               </div>
             </td>
             <td>
@@ -2684,6 +2685,41 @@ is decoded directly into this dtype, so <code>float32</code> halves the memory.<
                   <code>None</code>
             </td>
           </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>encoding</code>
+            </td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Text encoding of a CSV file, for example <code>"cp932"</code> for a
+Shift_JIS file written on Japanese Windows. <code>None</code> means UTF-8.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td>
+                <code>ch_units</code>
+            </td>
+            <td>
+                  <code><span title="list">list</span>[<span title="str">str</span>] | <span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                <p>Unit of the selected CSV channels, one for all or one for each,
+as in :func:<code>wandas.from_numpy</code>. Audio files have no physical unit to
+name; use <code>with_calibration</code> for them.</p>
+              </div>
+            </td>
+            <td>
+                  <code>None</code>
+            </td>
+          </tr>
       </tbody>
     </table>
 
@@ -2767,6 +2803,9 @@ column, its first values and the likely remedy.</p>
     <p>Infer CSV from a logical name attached to bytes:</p>
     <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">csv_bytes</span> <span class="o">=</span> <span class="sa">b</span><span class="s2">"time,left</span><span class="se">\n</span><span class="s2">0.0,1.0</span><span class="se">\n</span><span class="s2">0.1,2.0</span><span class="se">\n</span><span class="s2">"</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="n">csv_bytes</span><span class="p">,</span> <span class="n">source_name</span><span class="o">=</span><span class="s2">"sensor.csv"</span><span class="p">)</span>
+</code></pre></div>
+    <p>Read a logger file in Shift_JIS and name the units:</p>
+    <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="n">frame</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">read</span><span class="p">(</span><span class="s2">"logger.csv"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"cp932"</span><span class="p">,</span> <span class="n">ch_units</span><span class="o">=</span><span class="p">[</span><span class="s2">"Pa"</span><span class="p">,</span> <span class="s2">"m/s^2"</span><span class="p">])</span>
 </code></pre></div>
     <p>Anonymous bytes retain the compatibility default of WAV; pass
 <code>file_type</code> when the bytes contain another format:</p>
@@ -2892,7 +2931,21 @@ column, its first values and the likely remedy.</p>
 <span class="normal">203</span>
 <span class="normal">204</span>
 <span class="normal">205</span>
-<span class="normal">206</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span>
+<span class="normal">206</span>
+<span class="normal">207</span>
+<span class="normal">208</span>
+<span class="normal">209</span>
+<span class="normal">210</span>
+<span class="normal">211</span>
+<span class="normal">212</span>
+<span class="normal">213</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">read</span><span class="p">(</span>
     <span class="n">path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="nb">bytearray</span> <span class="o">|</span> <span class="nb">memoryview</span> <span class="o">|</span> <span class="n">BinaryIO</span><span class="p">,</span>
     <span class="n">channel</span><span class="p">:</span> <span class="nb">int</span> <span class="o">|</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">start</span><span class="p">:</span> <span class="nb">float</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
@@ -2905,6 +2958,8 @@ column, its first values and the likely remedy.</p>
     <span class="n">source_name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">timeout</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">,</span>
     <span class="n">dtype</span><span class="p">:</span> <span class="n">npt</span><span class="o">.</span><span class="n">DTypeLike</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">encoding</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">ch_units</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"ChannelFrame"</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Read external source data into a ChannelFrame.</span>
 
@@ -2942,7 +2997,8 @@ column, its first values and the likely remedy.</p>
 <span class="sd">        ch_labels: Optional replacement labels for the selected channels.</span>
 <span class="sd">        time_column: CSV time-column index or unique column name. Its values are</span>
 <span class="sd">            seconds unless the column name ends in the unit ms or µs, as in</span>
-<span class="sd">            ``time[ms]``, ``Time (us)`` or ``t_ms``.</span>
+<span class="sd">            ``time[ms]``, ``Time (us)`` or ``t_ms``. Dates and clock times are</span>
+<span class="sd">            read too; the Frame then starts at 0 s.</span>
 <span class="sd">        delimiter: CSV field delimiter.</span>
 <span class="sd">        header: CSV header row, or ``None`` for a headerless file.</span>
 <span class="sd">        file_type: Explicit registered extension of the source, for example</span>
@@ -2959,6 +3015,11 @@ column, its first values and the likely remedy.</p>
 <span class="sd">        dtype: ``"float32"`` or ``"float64"``. ``None`` uses</span>
 <span class="sd">            :func:`wandas.get_default_dtype` (``float64`` unless changed). Audio</span>
 <span class="sd">            is decoded directly into this dtype, so ``float32`` halves the memory.</span>
+<span class="sd">        encoding: Text encoding of a CSV file, for example ``"cp932"`` for a</span>
+<span class="sd">            Shift_JIS file written on Japanese Windows. ``None`` means UTF-8.</span>
+<span class="sd">        ch_units: Unit of the selected CSV channels, one for all or one for each,</span>
+<span class="sd">            as in :func:`wandas.from_numpy`. Audio files have no physical unit to</span>
+<span class="sd">            name; use ``with_calibration`` for them.</span>
 
 <span class="sd">    Returns:</span>
 <span class="sd">        A Dask-backed :class:`~wandas.frames.channel.ChannelFrame` with</span>
@@ -2984,6 +3045,10 @@ column, its first values and the likely remedy.</p>
 <span class="sd">        &gt;&gt;&gt; csv_bytes = b"time,left\\n0.0,1.0\\n0.1,2.0\\n"</span>
 <span class="sd">        &gt;&gt;&gt; frame = wd.read(csv_bytes, source_name="sensor.csv")</span>
 
+<span class="sd">        Read a logger file in Shift_JIS and name the units:</span>
+
+<span class="sd">        &gt;&gt;&gt; frame = wd.read("logger.csv", encoding="cp932", ch_units=["Pa", "m/s^2"])</span>
+
 <span class="sd">        Anonymous bytes retain the compatibility default of WAV; pass</span>
 <span class="sd">        ``file_type`` when the bytes contain another format:</span>
 
@@ -3008,6 +3073,8 @@ column, its first values and the likely remedy.</p>
         <span class="n">source_name</span><span class="o">=</span><span class="n">source_name</span><span class="p">,</span>
         <span class="n">timeout</span><span class="o">=</span><span class="n">timeout</span><span class="p">,</span>
         <span class="n">dtype</span><span class="o">=</span><span class="n">dtype</span><span class="p">,</span>
+        <span class="n">encoding</span><span class="o">=</span><span class="n">encoding</span><span class="p">,</span>
+        <span class="n">ch_units</span><span class="o">=</span><span class="n">ch_units</span><span class="p">,</span>
     <span class="p">)</span>
 </code></pre></div></td></tr></table></div>
             </details>

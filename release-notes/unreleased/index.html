@@ -2303,6 +2303,15 @@
   Frameやdatasetを表示すると、メモリ番地の代わりに中身が1行で分かるようになりました。
   サンプルは計算しません。また、すべての種類のFrameで<code>info()</code>が使えます。これまで
   <code>NOctFrame</code>などでは<code>AttributeError</code>でした。</li>
+<li><code>read()</code> of a CSV file takes <code>encoding=</code> (for example <code>"cp932"</code> for Shift_JIS)
+  and <code>ch_units=</code>, and reads time columns with dates or clock times. Such a Frame
+  starts at 0 s. Dates whose day and month can be read either way are refused
+  when the two readings give different intervals, and so are years of two digits
+  and clock times that have neither a date nor seconds.
+  CSVの<code>read()</code>に<code>encoding=</code>（Shift_JISなら<code>"cp932"</code>など）と<code>ch_units=</code>を追加し、日付や
+  時刻の時間列も読めるようにしました。このときFrameは0秒から始まります。日と月の
+  どちらとも読める日付は、間隔が変わるときにエラーになります。2桁の年と、日付も秒もない
+  時刻もエラーになります。</li>
 </ul>
 <h2 id="changed">Changed / 変更<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h2>
 <ul>
@@ -2330,11 +2339,11 @@
   ください。ほかの名前は、これまでどおり秒です。</li>
 <li><code>read()</code> of a CSV whose time column gives no sampling rate says why, with the
   column, its first values and the remedy: another delimiter, a decimal comma,
-  dates, a row of units, or no time column. Every case reported <code>Invalid
+  a row of units, or no time column. Every case reported <code>Invalid
   sampling_rate, Got: 0.0 Hz</code>. <code>CSVFileReader.get_file_info()</code> raises this
   <code>ValueError</code> instead of returning a rate of 0.
   時間列からサンプリング周波数を求められないCSVを<code>read()</code>したとき、列名・先頭の値・対処
-  とともに原因を示すようになりました（区切り文字の違い、小数点のカンマ、日時、単位の行、
+  とともに原因を示すようになりました（区切り文字の違い、小数点のカンマ、単位の行、
   時間列なし）。これまではどの場合も<code>Invalid sampling_rate, Got: 0.0 Hz</code>でした。
   <code>CSVFileReader.get_file_info()</code>は、0を返す代わりにこの<code>ValueError</code>を送出します。</li>
 <li><code>read(path, file_type=...)</code> uses <code>file_type</code> for local files too, so
@@ -2364,7 +2373,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 28, 2026 23:54:14 UTC">December 28, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 00:11:58 UTC">December 29, 2026</span>
   </span>
 
     
