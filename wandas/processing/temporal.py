@@ -490,7 +490,8 @@ def _filter_table_saves_memory(up: int, down: int) -> bool:
     rate by a large whole number, such as 51200 to 0.5 Hz, gains nothing from it.
     """
     whole = max(up, down)
-    table = _RESAMPLING_TABLE_PHASES + 3 * max(1.0, down / up)
+    slowness = max(1.0, down / up)
+    table = (math.ceil(_RESAMPLING_TABLE_PHASES / slowness) + 3) * slowness
     return whole > _MAX_WHOLE_FILTER_FACTOR and 2 * table < whole
 
 
