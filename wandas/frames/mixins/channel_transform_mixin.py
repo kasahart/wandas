@@ -2,14 +2,17 @@
 operations."""
 
 import logging
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, Literal, Protocol, TypeGuard, TypeVar, cast
 
 import numpy as np
 from dask.array.core import Array as DaArray
 
-from wandas.pipeline.decorators import recipe_operation
+from wandas.pipeline.decorators import InputBinding, OperationCapture, recipe_operation
 from wandas.processing.spectral import (
     _validate_spectral_params,
+    default_noct_fmax,
+    require_usable_noct_fmax,
     validate_noct_recipe_params,
     validate_stft_recipe_params,
 )
@@ -28,6 +31,15 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 PairwiseFrameT = TypeVar("PairwiseFrameT", bound=PairwiseSpectralFrame)
+
+
+def _capture_noct_spectrum(args: tuple[Any, ...], params: Mapping[str, Any]) -> OperationCapture:
+    """Record the ``fmax`` that the default resolves to, so a Recipe replays the same bands."""
+    frame = args[0]
+    if params.get("fmax") is None:
+        settings = {name: params[name] for name in ("n", "G", "fr") if name in params}
+        params = {**params, "fmax": default_noct_fmax(frame.sampling_rate, **settings)}
+    return OperationCapture((InputBinding("frame", "frame"),), (frame.lineage,), params)
 
 
 class _PairwiseSpectralOperationProtocol(Protocol):
@@ -465,12 +477,13 @@ class ChannelTransformMixin:
     @recipe_operation(
         "wandas.audio.noct_spectrum",
         validate_params=validate_noct_recipe_params,
+        capture=_capture_noct_spectrum,
         extras=("psychoacoustic",),
     )
     def noct_spectrum(
         self: TransformFrameProtocol,
         fmin: float = 25,
-        fmax: float = 20000,
+        fmax: float | None = None,
         n: int = 3,
         G: int = 10,  # noqa: N803
         fr: int = 1000,
@@ -487,7 +500,9 @@ class ChannelTransformMixin:
 
         Args:
             fmin: Minimum center frequency (Hz). Default is 25 Hz.
-            fmax: Maximum center frequency (Hz). Default is 20000 Hz.
+            fmax: Maximum center frequency (Hz). Default is 20000 Hz, or the
+                highest band that the sampling rate allows: 16 kHz at 44.1 kHz
+                and 6.3 kHz at 16 kHz. A Recipe records the value used.
             n: Band division (1: octave, 3: 1/3 octave). Default is 3.
             G: Exact center-frequency ratio convention. Use 10 for base
                 ``10**(3/10)`` or 2 for base 2. Default is 10.
@@ -495,11 +510,17 @@ class ChannelTransformMixin:
 
         Returns:
             A lazy NOctFrame containing per-band RMS amplitudes.
+
+        Raises:
+            ValueError: If the highest band is too close to the Nyquist
+                frequency. The message names the highest usable ``fmax``.
         """
         from wandas.processing import NOctSpectrum, create_operation
 
         from ..noct import NOctFrame
 
+        if fmax is None:
+            fmax = default_noct_fmax(self.sampling_rate, n, G, fr)
         params = {"fmin": fmin, "fmax": fmax, "n": n, "G": G, "fr": fr}
         operation_name = "noct_spectrum"
         logger.debug(f"Applying operation={operation_name} with params={params} (lazy)")
@@ -507,6 +528,7 @@ class ChannelTransformMixin:
         # Create operation instance
         operation = create_operation(operation_name, self.sampling_rate, **params)
         operation = cast("NOctSpectrum", operation)
+        require_usable_noct_fmax(fmax, self.sampling_rate, n, G, fr)
         # Apply processing to data
         spectrum_data = operation.process(self._effective_data)
 

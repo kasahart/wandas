@@ -40,6 +40,16 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
 
 ## Fixed / 修正
 
+- `noct_spectrum()` without `fmax` works below about 45 kHz. It used 20 kHz at
+  every rate, so a 44.1 kHz recording failed when it was computed. It now stops
+  at the highest band the rate allows (16 kHz at 44.1 kHz), and a Recipe records
+  the value. An `fmax` that is too high raises at the call and names the highest
+  usable value. Results that were computed before stay the same.
+  `fmax`を省いた`noct_spectrum()`が、約45 kHz未満のサンプリング周波数でも動くように
+  なりました。これまでは常に20 kHzを使い、44.1 kHzの録音では計算時に失敗していました。
+  今後は扱える最も高い帯域（44.1 kHzなら16 kHz）で止まり、Recipeにもその値が残ります。
+  高すぎる`fmax`は呼び出した時点でエラーになり、使える最大値を示します。これまで計算
+  できていた結果は変わりません。
 - `read()` of a CSV file honours the unit ms or µs at the end of the time
   column's name, as in `time[ms]`, `Time (us)` or `t_ms`. Such times were taken
   for seconds, so **every frequency was 1,000 or 1,000,000 times too low**. Read
