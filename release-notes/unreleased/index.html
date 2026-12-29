@@ -18,7 +18,7 @@
         <link rel="prev" href="../../explanation/spectral-numerical-contracts/">
       
       
-        <link rel="next" href="../v0.16.0/">
+        <link rel="next" href="../v0.17.0/">
       
       
         
@@ -1374,24 +1374,6 @@
         
       
       
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Unreleased
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
       <a href="./" class="md-nav__link md-nav__link--active">
         
   
@@ -1409,58 +1391,34 @@
 
       </a>
       
-        
+    </li>
+  
 
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+              
+            
+              
+                
   
   
   
+  
+    <li class="md-nav__item">
+      <a href="../v0.17.0/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
     
   
+    Wandas 0.17.0
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#added" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Added / 追加
-      
-    </span>
-  </a>
+
+    
+  </span>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Changed / 変更
-      
-    </span>
-  </a>
   
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Fixed / 修正
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
+
+      </a>
     </li>
   
 
@@ -2226,47 +2184,6 @@
     
   
   
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#added" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Added / 追加
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#changed" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Changed / 変更
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Fixed / 修正
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
 </nav>
                   </div>
                 </div>
@@ -2291,158 +2208,10 @@
 
 
 <h1 id="unreleased-changes">Unreleased changes<a class="headerlink" href="#unreleased-changes" title="Permanent link">&para;</a></h1>
-<p>Changes after <a href="../v0.16.0/">Wandas 0.16.0</a>.</p>
-<p>0.16.0以降の変更です。</p>
-<h2 id="added">Added / 追加<a class="headerlink" href="#added" title="Permanent link">&para;</a></h2>
-<ul>
-<li>Printing a Frame or a dataset shows what it holds, on one line and without
-  computing samples, instead of a memory address:
-  <code>ChannelFrame(channels=[left [Pa], right [Pa]], sampling_rate=48000 Hz, shape=(2, 480000))</code>.
-  Every Frame type now has <code>info()</code>; <code>NOctFrame.info()</code> and others raised
-  <code>AttributeError</code>.
-  Frameやdatasetを表示すると、メモリ番地の代わりに中身が1行で分かるようになりました。
-  サンプルは計算しません。また、すべての種類のFrameで<code>info()</code>が使えます。これまで
-  <code>NOctFrame</code>などでは<code>AttributeError</code>でした。</li>
-<li>
-<p><code>read()</code> of a CSV file takes <code>encoding=</code> (for example <code>"cp932"</code> for Shift_JIS)
-  and <code>ch_units=</code>, and reads time columns with dates or clock times. Such a Frame
-  starts at 0 s. Dates whose day and month can be read either way are refused
-  when the two readings give different intervals, and so are years of two digits
-  and clock times that have neither a date nor seconds.
-  CSVの<code>read()</code>に<code>encoding=</code>（Shift_JISなら<code>"cp932"</code>など）と<code>ch_units=</code>を追加し、日付や
-  時刻の時間列も読めるようにしました。このときFrameは0秒から始まります。日と月の
-  どちらとも読める日付は、間隔が変わるときにエラーになります。2桁の年と、日付も秒もない
-  時刻もエラーになります。</p>
-</li>
-<li>
-<p><code>select_pair()</code> of the pairwise results (<code>transfer_function()</code>, <code>coherence()</code>,
-  <code>csd()</code>, <code>cross_correlation()</code>) takes channel labels, as in
-  <code>H.select_pair("acc", "force")</code>. A label that several channels have is refused,
-  and the error lists the channels. A channel ID such as <code>c1</code> still goes first, with
-  a warning when another channel has that label.
-  ペアの結果（<code>transfer_function()</code>・<code>coherence()</code>・<code>csd()</code>・<code>cross_correlation()</code>）の
-  <code>select_pair()</code>が、<code>H.select_pair("acc", "force")</code>のようにチャンネルのラベルを受け付けます。
-  同じラベルのチャンネルが複数あるときはエラーになり、チャンネルの一覧を示します。<code>c1</code>のような
-  チャンネルのIDはこれまでどおり優先し、別のチャンネルがそのラベルを持つときは警告します。</p>
-</li>
-</ul>
-<h2 id="changed">Changed / 変更<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h2>
-<ul>
-<li><code>resampling()</code> lets almost nothing fold back. Of a tone at 1.05 of the new
-  Nyquist frequency, -106 dB remains instead of -12 dB, and frequencies up to 0.90
-  of it keep their level (they lost up to 0.66 dB). Between the two the level falls
-  faster: -28 dB instead of -4 dB at 0.98. All resampled values change a little;
-  length and timing stay. It takes about 0.1 s instead of 0.01 s for 20 s of one
-  channel. Time-varying loudness and sharpness of recordings above 48 kHz move by
-  0.2 % or less; only the short peak at the start of a recording that begins
-  in the middle of a sound with nothing below about 13 kHz moves more (0.34 to
-  0.49 sone for 22 kHz at 70 dB). A fade of 2 ms removes that peak with either filter.
-  Recipes saved before replay all of these with the old filter.
-  <code>resampling()</code>で折り返しがほとんど残らなくなりました。新しいナイキスト周波数の1.05倍の
-  音は、これまでの-12 dBに対して-106 dBになります。0.90倍までの音は大きさが変わりません
-  （これまでは最大0.66 dB下がっていました）。その間では急に下がり、0.98倍で-4 dBから
-  -28 dBになります。リサンプリングした値はすべて少し変わりますが、長さと時刻は同じです。
-  20秒・1チャンネルの計算は約0.01秒から0.1秒になります。48 kHzを超える録音の時間変化
-  ラウドネスとシャープネスの変化は0.2%以下です。
-  約13 kHzより高い音だけがすでに鳴っているところから始まる録音では、先頭の短い山だけが
-  もっと動きます（70 dBの22 kHzで0.34から0.49 sone）。2 msのフェードをかけると、
-  どちらのフィルタでもこの山はなくなります。
-  保存済みのRecipeは、どれも元のフィルタで再生されます。</li>
-<li>Python 3.11 or later is supported. Python 3.10 reached its end of life in
-  October 2026 and is no longer officially supported, but Wandas still installs and
-  its tests still run there. Security fixes of some dependencies, such as Pillow,
-  need Python 3.11, so move to a newer Python when you can.
-  対応するPythonは3.11以上になりました。Python 3.10は2026年10月にサポートが終わったため、
-  正式な対応からは外しましたが、これまでどおり入れて使え、テストも続けています。
-  Pillowなど一部の依存ライブラリのセキュリティ修正はPython 3.11以上にしか届かないので、
-  できるときに新しいPythonへ移ってください。</li>
-<li>Wandas needs SciPy 1.15.0 and Dask 2025.4.1 or later (before: 1.13.0 and
-  2024.8.0). With SciPy 1.13 and 1.14, <code>resampling()</code> returned silence for integer
-  samples and <code>istft()</code> failed for windows shorter than <code>n_fft</code>. Files read with
-  <code>read()</code> are floating point and were not affected by the first. With older Dask,
-  the array of a cached one-channel frame could not be written to. <code>pip</code> updates
-  both packages when it installs Wandas.
-  SciPy 1.15.0以上とDask 2025.4.1以上が必要になりました（これまでは1.13.0と2024.8.0）。
-  SciPy 1.13と1.14では、整数のサンプルの<code>resampling()</code>が無音になり、<code>n_fft</code>より短い窓の
-  <code>istft()</code>が失敗していました。<code>read()</code>で読んだファイルは浮動小数点なので、前者の影響は
-  受けません。古いDaskでは、<code>cache()</code>した1チャンネルのFrameの配列に書き込めませんでした。
-  Wandasを入れるときに、<code>pip</code>が両方を更新します。</li>
-<li><code>trim()</code> and time slices that directly follow <code>read()</code> decode only the
-  selected range, so <code>read(path).trim(600, 610)</code> costs the same as
-  <code>read(path, start=600, end=610)</code>. For 10 s of a 20-minute, 4-channel WAV, the
-  memory falls from about 3.3 GB to 32 MB. The values are the same. This covers
-  uncompressed files and FLAC, also after a channel selection, a calibration or
-  a new label, and datasets. MP3, Ogg and CSV files are still read whole.
-  <code>read()</code>の直後の<code>trim()</code>と時間方向のスライスが、選んだ範囲だけを読むようになり、
-  <code>read(path).trim(600, 610)</code>が<code>read(path, start=600, end=610)</code>と同じ軽さになりました。
-  20分・4チャンネルのWAVから10秒を切り出すとき、メモリは約3.3 GBから32 MBに減ります。
-  値は変わりません。対象は非圧縮のファイルとFLACで、チャンネルの選択・校正・ラベルの
-  変更の後や、datasetでも効きます。MP3・Ogg・CSVはこれまでどおり全体を読みます。</li>
-<li><code>noct_synthesis()</code> warns when the lowest bands are narrower than the frequency
-  resolution (<code>sampling_rate / win_length</code>), where the levels can be wrong by many
-  dB, and names the <code>n_fft</code> and the lowest band to use. The values are the same.
-  <code>noct_synthesis()</code>が、最も低い帯域の幅が周波数の分解能（<code>sampling_rate / win_length</code>）
-  より狭いときに警告し、必要な<code>n_fft</code>と使える最も低い帯域を示します。このような帯域の
-  レベルは何dBもずれることがあります。値は変わりません。</li>
-<li>The sound-quality metrics (<code>loudness_*</code>, <code>roughness_*</code>, <code>sharpness_*</code>) warn when
-  a channel is not in Pa, for example an audio file read without calibration.
-  They take the samples as sound pressure in Pa. The values are the same.
-  音質指標（<code>loudness_*</code>・<code>roughness_*</code>・<code>sharpness_*</code>）が、単位がPaでないチャンネル
-  （校正していない音声ファイルなど）で警告するようになりました。これらはサンプルを
-  Paの音圧として計算します。値は変わりません。</li>
-<li><code>coherence()</code> warns when the signal holds only one segment, where the result is
-  1 at every frequency for any two signals. <code>welch()</code>, <code>csd()</code>, <code>coherence()</code> and
-  <code>transfer_function()</code> raise at the call for a signal that is too short, and the
-  message names <code>n_fft</code> and the length of the signal instead of SciPy's <code>noverlap</code>.
-  <code>coherence()</code>が、信号に区間が1つしか入らないときに警告します。このときはどんな2つの
-  信号でも全周波数で1になります。信号が短すぎるとき、<code>welch()</code>・<code>csd()</code>・<code>coherence()</code>・
-  <code>transfer_function()</code>は呼び出した時点でエラーになり、SciPyの<code>noverlap</code>ではなく
-  <code>n_fft</code>と信号の長さを示します。</li>
-</ul>
-<h2 id="fixed">Fixed / 修正<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h2>
-<ul>
-<li><code>plot()</code> accepts Matplotlib's short names such as <code>lw</code>, <code>c</code> and <code>ls</code>, which it
-  ignored without a word. <code>plot()</code> and <code>describe()</code> warn about names that have no
-  effect, such as a misspelled <code>xlmi</code>. A short name together with its long name
-  (<code>lw=5, linewidth=2</code>) is a <code>TypeError</code>, as in Matplotlib.
-  <code>plot()</code>が、これまで黙って無視していたMatplotlibの短い名前（<code>lw</code>・<code>c</code>・<code>ls</code>など）を
-  受け付けます。<code>plot()</code>と<code>describe()</code>は、<code>xlmi</code>のような書き間違いなど、効果のない
-  名前を警告します。短い名前と長い名前を同時に渡すと（<code>lw=5, linewidth=2</code>）、
-  Matplotlibと同じく<code>TypeError</code>になります。</li>
-<li><code>noct_spectrum()</code> without <code>fmax</code> works below about 45 kHz. It used 20 kHz at
-  every rate, so a 44.1 kHz recording failed when it was computed. It now stops
-  at the highest band the rate allows (16 kHz at 44.1 kHz), and a Recipe records
-  the value. An <code>fmax</code> that is too high raises at the call and names the highest
-  usable value. Results that were computed before stay the same.
-  <code>fmax</code>を省いた<code>noct_spectrum()</code>が、約45 kHz未満のサンプリング周波数でも動くように
-  なりました。これまでは常に20 kHzを使い、44.1 kHzの録音では計算時に失敗していました。
-  今後は扱える最も高い帯域（44.1 kHzなら16 kHz）で止まり、Recipeにもその値が残ります。
-  高すぎる<code>fmax</code>は呼び出した時点でエラーになり、使える最大値を示します。これまで計算
-  できていた結果は変わりません。</li>
-<li><code>read()</code> of a CSV file honours the unit ms or µs at the end of the time
-  column's name, as in <code>time[ms]</code>, <code>Time (us)</code> or <code>t_ms</code>. Such times were taken
-  for seconds, so <strong>every frequency was 1,000 or 1,000,000 times too low</strong>. Read
-  these files again. Other names mean seconds, as before.
-  CSVの<code>read()</code>が、時間列の名前の末尾にある単位msとµsに従うようになりました
-  （<code>time[ms]</code>、<code>Time (us)</code>、<code>t_ms</code>、<code>時間（ms）</code>、<code>時間 [ミリ秒]</code>など）。これまでは秒とみなしていたため、<strong>周波数が
-  1,000分の1または1,000,000分の1</strong>になっていました。該当するファイルは読み直して
-  ください。ほかの名前は、これまでどおり秒です。</li>
-<li><code>read()</code> of a CSV whose time column gives no sampling rate says why, with the
-  column, its first values and the remedy: another delimiter, a decimal comma,
-  a row of units, or no time column. Every case reported <code>Invalid
-  sampling_rate, Got: 0.0 Hz</code>. <code>CSVFileReader.get_file_info()</code> raises this
-  <code>ValueError</code> instead of returning a rate of 0.
-  時間列からサンプリング周波数を求められないCSVを<code>read()</code>したとき、列名・先頭の値・対処
-  とともに原因を示すようになりました（区切り文字の違い、小数点のカンマ、単位の行、
-  時間列なし）。これまではどの場合も<code>Invalid sampling_rate, Got: 0.0 Hz</code>でした。
-  <code>CSVFileReader.get_file_info()</code>は、0を返す代わりにこの<code>ValueError</code>を送出します。</li>
-<li><code>read(path, file_type=...)</code> uses <code>file_type</code> for local files too, so
-  <code>read("log.txt", file_type="csv")</code> works. The error for an unknown format
-  lists the supported formats.
-  <code>read(path, file_type=...)</code>が、手元のファイルでも<code>file_type</code>に従うようになりました。
-  <code>read("log.txt", file_type="csv")</code>で読めます。未対応の形式のエラーは、対応する形式の一
-  覧を示します。</li>
-</ul>
+<p>Changes after <a href="../v0.17.0/">Wandas 0.17.0</a>.</p>
+<p>0.17.0以降の変更です。</p>
+<p>No changes are currently pending after 0.17.0.</p>
+<p>0.17.0以降の変更はまだありません。</p>
 
 
 
@@ -2463,7 +2232,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 12:35:16 UTC">December 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 12:55:56 UTC">December 29, 2026</span>
   </span>
 
     
