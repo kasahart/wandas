@@ -105,9 +105,13 @@ release noteを`main`にも入れ、その行を`unreleased.md`から外しま�
 
 `Deploy on Tag` stops before it builds anything when the tag is not at the tip of
 `release/vX.Y.Z` or `pyproject.toml` has another version there
-(`scripts/check_release_tag.py`).
+(`scripts/check_release_tag.py`). A tag runs the workflow of its own commit, so a
+branch made from v0.16.0 or older has no such check: bring over the commit that
+added it (#799) too.
 tagが`release/vX.Y.Z`の先端にないとき、またはそこの`pyproject.toml`の版が違うときは、
-何も作らないうちに`Deploy on Tag`が止まります（`scripts/check_release_tag.py`）。
+何も作らないうちに`Deploy on Tag`が止まります（`scripts/check_release_tag.py`）。tagで動くのはそのコミットの
+workflowなので、v0.16.0以前のtagから作ったブランチにはこの検査がありません。検査を足した
+コミット（#799）も一緒に移します。
 
 ## Running Tests / テストの実行
 
