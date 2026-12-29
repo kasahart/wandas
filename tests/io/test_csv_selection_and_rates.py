@@ -149,6 +149,13 @@ def test_csv_without_a_rate_names_the_cause_and_the_remedy(
         pytest.param(["2026-12-28 23:59:59.8", "2026-12-29 00:00:00", "2026-12-29 00:00:00.2"], id="iso"),
         pytest.param(["2026/12/28 10:00:00.0", "2026/12/28 10:00:00.2", "2026/12/28 10:00:00.4"], id="slashes"),
         pytest.param(["31/01/2026 23:59:59.8", "01/02/2026 00:00:00.0", "01/02/2026 00:00:00.2"], id="day-first"),
+        pytest.param(
+            ["2026/01/09 23:59:59.8", "2026/01/10 0:00:00.0", "2026/01/10 0:00:00.2"], id="early-in-the-month"
+        ),
+        pytest.param(["2026/01/09 11:59:59.8 PM", "2026/01/10", "2026/01/10 12:00:00.2 AM"], id="bare-midnight"),
+        pytest.param(
+            ["2026-03-29T01:59:59.8+01:00", "2026-03-29T03:00:00+02:00", "2026-03-29T01:00:00.2Z"], id="offsets"
+        ),
         pytest.param(["10:00:00", "10:00:00.2", "10:00:00.4"], id="clock"),
     ],
 )
@@ -161,18 +168,55 @@ def test_csv_dates_and_clock_times_count_from_the_first_row(stamps: list[str], l
     np.testing.assert_array_equal(frame.data, [0, 1, 2])
 
 
+@pytest.mark.parametrize(
+    "days", [["12/11/2026", "12/12/2026", "12/13/2026"], ["11.12.2026", "12.12.2026", "13.12.2026"]]
+)
+def test_csv_one_day_above_12_settles_the_order_for_the_column(days: list[str]) -> None:
+    rows = "".join(f"{day},{i}\n" for i, day in enumerate(days))
+    assert wd.read(f"day,a\n{rows}".encode(), file_type="csv").sampling_rate == pytest.approx(1 / 86_400)
+
+
+@pytest.mark.parametrize(
+    "stamps",
+    [
+        pytest.param(["00:01.0", "00:01.5"], id="minutes-and-seconds"),
+        pytest.param(["26/01/09", "26/01/10"], id="two-digit-year"),
+        pytest.param(["2026-02-30", "2026-02-31"], id="no-such-day"),
+        pytest.param(["13:00:00 PM", "13:00:01 PM"], id="no-such-hour"),
+        pytest.param(["10:00:00", "2026-01-09 10:00:01"], id="date-in-some-rows"),
+        pytest.param(["2026-01-09 10:00:00", "2026-01-09 10:00:01Z"], id="offset-in-some-rows"),
+        pytest.param(["2026-01-09", "10-01-2026"], id="mixed-date-order"),
+    ],
+)
+def test_csv_times_that_read_several_ways_are_not_guessed(stamps: list[str]) -> None:
+    rows = "".join(f"{stamp},{i}\n" for i, stamp in enumerate(stamps))
+    with pytest.raises(ValueError, match="a year of four digits[\\s\\S]*need seconds"):
+        wd.read(f"time,a\n{rows}".encode(), file_type="csv")
+
+
+def test_csv_clock_times_across_midnight_ask_for_the_date() -> None:
+    with pytest.raises(ValueError, match="midnight need their dates"):
+        wd.read(b"time,a\n23:59:59,1\n00:00:00,2\n", file_type="csv")
+
+
+def test_csv_encoding_without_its_byte_order_mark_names_the_argument() -> None:
+    with pytest.raises(ValueError, match="Cannot decode the CSV text"):
+        wd.read(b"time,a\n0,1\n1,2\n", file_type="csv", encoding="utf-16")
+
+
 def test_csv_dates_that_read_two_ways_are_refused() -> None:
     with pytest.raises(ValueError, match="Ambiguous dates"):
         wd.read(b"day,a\n09/01/2026,1\n10/01/2026,2\n11/01/2026,3\n", file_type="csv")
 
 
-def test_csv_encoding_reads_names_and_a_wrong_one_names_the_argument(tmp_path: Path) -> None:
+@pytest.mark.parametrize("read", [wd.read, wd.ChannelFrame.read_csv])
+def test_csv_encoding_reads_names_and_a_wrong_one_names_the_argument(tmp_path: Path, read: Any) -> None:
     path = tmp_path / "logger.csv"
     path.write_bytes("時間[ms],音圧\n0,1\n1,2\n".encode("cp932"))
     with pytest.raises(ValueError, match=r"Cannot decode the CSV text[\s\S]*encoding='?.*cp932"):
-        wd.read(path)
+        read(path)
 
-    frame = wd.read(path, encoding="cp932", ch_units="Pa")
+    frame = read(path, encoding="cp932", ch_units="Pa")
     assert frame.sampling_rate == 1000
     assert (frame.channels[0].label, frame.channels[0].unit, frame.channels[0].ref) == ("音圧", "Pa", 2e-5)
     np.testing.assert_array_equal(frame.data, [1, 2])

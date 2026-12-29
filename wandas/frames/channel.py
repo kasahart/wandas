@@ -1825,19 +1825,16 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
 
         try:
             source_obj, path_obj, reader, normalized_file_type = _resolve_source(path, file_type)
+            if ch_units is not None and normalized_file_type != ".csv":
+                raise ValueError(
+                    f"ch_units applies to CSV files only\n  Format: {normalized_file_type}\n"
+                    "The samples of an audio file are a share of full scale, not a physical quantity.\n"
+                    "Use read(...).with_calibration(...) to give them a unit."
+                )
         except Exception:
             if download_owner is not None:
                 download_owner.cleanup()
             raise
-
-        if ch_units is not None and normalized_file_type != ".csv":
-            if download_owner is not None:
-                download_owner.cleanup()
-            raise ValueError(
-                f"ch_units applies to CSV files only\n  Format: {normalized_file_type}\n"
-                "The samples of an audio file are a share of full scale, not a physical quantity.\n"
-                "Use read(...).with_calibration(...) to give them a unit."
-            )
 
         # Build kwargs for reader
         reader_kwargs: dict[str, Any] = {}
@@ -1994,6 +1991,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
         labels: list[str] | None = None,
         delimiter: str = ",",
         header: int | None = 0,
+        encoding: str | None = None,
+        ch_units: list[str] | str | None = None,
     ) -> CF:
         """Utility method to read a CSV file.
 
@@ -2005,6 +2004,9 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
             labels: Labels to set for each channel.
             delimiter: Delimiter character.
             header: Row number to use as header.
+            encoding: Text encoding of the file, such as ``"cp932"``.
+                By default the file is read as UTF-8.
+            ch_units: Unit for all channels, or one unit for each channel.
 
         Returns:
             A new ChannelFrame containing Dask-backed sample data. CSV metadata
@@ -2024,6 +2026,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
             time_column=time_column,
             delimiter=delimiter,
             header=header,
+            encoding=encoding,
+            ch_units=ch_units,
         )
         return cf
 

@@ -392,27 +392,79 @@ def _read_csv_table(pd: Any, path: Any, options: Mapping[str, Any]) -> Any:
             header=options.get("header", 0),
             encoding=encoding,
         )
-    except UnicodeDecodeError as error:
+    except UnicodeError as error:
         raise ValueError(
             "Cannot decode the CSV text\n"
             f"  Encoding: {encoding or 'utf-8 (the default)'}\n"
-            f"  Reason: {error.reason} at byte {error.start}\n"
+            f"  Reason: {error}\n"
             "Pass the encoding of the file with encoding=, for example 'cp932' for Shift_JIS files\n"
             "written on Japanese Windows, or 'cp1252' for Western Windows."
         ) from error
 
 
+# A year has four digits and a clock time without a date has its seconds: "26/01/09" and "10:30" read several ways.
+_CSV_DATE = r"(?P<first>\d{4}|\d{1,2})(?P<mark>[-/.])(?P<second>\d{1,2})(?P=mark)(?P<third>\d{4}|\d{1,2})"
+_CSV_CLOCK = r"(?P<hour>\d{1,2}):(?P<minute>[0-5]\d)(?::(?P<whole>[0-5]\d)(?:[.,](?P<fraction>\d{1,9}))?)?"
+_CSV_STAMP = re.compile(
+    rf"^(?:{_CSV_DATE}(?:[T\s]+|$))?(?:{_CSV_CLOCK}\s*(?P<half>[ap]m)?\s*(?P<offset>z|[+-]\d{{2}}:?\d{{2}})?)?$",
+    re.IGNORECASE,
+)
+
+
+def _clock_nanoseconds(parts: Any) -> Any:
+    """Return the time of day of each row in ns, in UTC where the row has an offset; a missing part is 0."""
+
+    def number(name: str) -> Any:
+        return parts[name].fillna("0").astype("int64")
+
+    hour = number("hour")
+    if parts["half"].notna().any():
+        half = parts["half"].str.lower()
+        hour = hour.where(half.isna(), hour % 12 + 12 * (half == "pm"))
+    minutes = hour * 60 + number("minute")
+    if parts["offset"].notna().any():
+        offset = parts["offset"].str.replace(":", "").str.lower().replace("z", "+0000")
+        ahead = offset.str[1:3].astype("int64") * 60 + offset.str[3:].astype("int64")
+        minutes = minutes - ahead.where(offset.str[0] == "+", -ahead)
+    fraction = parts["fraction"].fillna("").str.ljust(9, "0").astype("int64")
+    return (minutes * 60 + number("whole")) * 10**9 + fraction
+
+
 def _elapsed_seconds(pd: Any, series: Any) -> NDArrayReal | None:
     """Return the seconds since the first of the dates or clock times, or ``None`` when some value is neither."""
-    text = series.astype(str)
-    if pd.to_datetime(text.iloc[:1], errors="coerce", utc=True, format="mixed").isna().any():
+    parts = series.astype(str).str.strip().str.extract(_CSV_STAMP)
+    given = parts.notna()
+    dated = given["first"]
+    hour = parts["hour"].fillna("0").astype("int64")
+    if not (
+        (dated | given["whole"]).all()
+        and hour.between(1, 12).where(given["half"], hour < 24).all()
+        and dated.nunique() == 1
+        and given["offset"].nunique() == 1
+    ):
+        return None
+
+    clock = _clock_nanoseconds(parts)
+    if not dated.any():
+        return cast(NDArrayReal, ((clock - clock.iloc[0]) / 1e9).to_numpy(dtype=np.float64))
+
+    year_first = parts["first"].str.len() == 4
+    year_last = parts["third"].str.len() == 4
+    if (year_first & ~year_last).all():
+        orders = [("first", "second", "third")]
+    elif (year_last & ~year_first).all():
+        # "09/01/2026" is a day in September or in January, so read the whole column both ways.
+        orders = [("third", "first", "second"), ("third", "second", "first")]
+    else:
         return None
     readings = []
-    # "09/01/2026" is a day in September or in January, so read the dates both ways.
-    for day_first in (False, True):
-        stamps = pd.to_datetime(text, errors="coerce", utc=True, format="mixed", dayfirst=day_first)
-        if not stamps.isna().any():
-            readings.append((stamps - stamps.iloc[0]).dt.total_seconds().to_numpy(dtype=np.float64))
+    for year, month, day in orders:
+        dates = pd.to_datetime(
+            pd.DataFrame({"year": parts[year], "month": parts[month], "day": parts[day]}), errors="coerce"
+        )
+        if not dates.isna().any():
+            days = (dates - dates.iloc[0]).dt.days
+            readings.append(((days * 86_400 * 10**9 + clock - clock.iloc[0]) / 1e9).to_numpy(dtype=np.float64))
     increasing = [elapsed for elapsed in readings if np.all(np.diff(elapsed) > 0)]
     if len(increasing) == 2 and not np.array_equal(*increasing):
         raise ValueError(
@@ -492,7 +544,8 @@ def _csv_time_values(
         if times is None:
             raise error(
                 f"{first_bad!r} is not a number, and not every value is a date or a clock time",
-                "Select the column that holds the time with time_column=.",
+                "Select the column that holds the time with time_column=. Dates need a year of four digits,\n"
+                "as in 2026-01-09 10:00, and clock times without a date need seconds, as in 10:00:00.",
             ) from None
 
     if not np.all(np.isfinite(times)):
@@ -503,8 +556,9 @@ def _csv_time_values(
     if not np.all(np.diff(times) > 0):
         raise error(
             f"the values do not increase at data row {int(np.argmin(np.diff(times) > 0)) + 2} (the first is 1)",
-            "Select the column that holds the time with time_column=. If the file has no\n"
-            "time column, read the table yourself and use wandas.from_numpy(data, sampling_rate).",
+            "Select the column that holds the time with time_column=. Clock times that pass\n"
+            "midnight need their dates. If the file has no time column, read the table\n"
+            "yourself and use wandas.from_numpy(data, sampling_rate).",
         )
     return times, per_second
 

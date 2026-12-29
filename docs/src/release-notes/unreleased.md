@@ -16,10 +16,13 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   `NOctFrame`などでは`AttributeError`でした。
 - `read()` of a CSV file takes `encoding=` (for example `"cp932"` for Shift_JIS)
   and `ch_units=`, and reads time columns with dates or clock times. Such a Frame
-  starts at 0 s. Dates whose day and month can be read either way are refused.
+  starts at 0 s. Dates whose day and month can be read either way are refused
+  when the two readings give different intervals, and so are years of two digits
+  and clock times that have neither a date nor seconds.
   CSVの`read()`に`encoding=`（Shift_JISなら`"cp932"`など）と`ch_units=`を追加し、日付や
   時刻の時間列も読めるようにしました。このときFrameは0秒から始まります。日と月の
-  どちらとも読める日付は、間隔が変わるときにエラーになります。
+  どちらとも読める日付は、間隔が変わるときにエラーになります。2桁の年と、日付も秒もない
+  時刻もエラーになります。
 
 ## Changed / 変更
 
