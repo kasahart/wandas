@@ -2608,6 +2608,11 @@ dependency group.
 <code>pyproject.toml</code> の <code>[project.dependencies]</code> には、<code>wandas/</code> 以下の core library が
 import する package だけを載せます。それ以外は optional extra か dependency group に
 入れます。</p>
+<p>The <code>effects</code> extra also names <code>numba</code>, which librosa needs, only to give it a
+minimum. Without one, <code>uv</code> prefers the newest NumPy and goes back to numba 0.53.1,
+which does not build on Python 3.12 and later.
+<code>effects</code> extraに、librosaが使う<code>numba</code>も書いてあるのは、下限を付けるためだけです。下限がないと、
+<code>uv</code>は最新のNumPyを優先してnumba 0.53.1まで戻り、Python 3.12以上ではビルドに失敗します。</p>
 <h2 id="branch-naming-policy">Branch Naming Policy / ブランチ命名ポリシー<a class="headerlink" href="#branch-naming-policy" title="Permanent link">&para;</a></h2>
 <p>The repository allows the following branch naming patterns. For normal contribution work, please create your branch with one of the prefixed patterns listed below.
 このリポジトリでは以下のブランチ命名パターンを許可します。通常のコントリビューション作業では、以下のプレフィックス付きパターンのいずれかでブランチを作成してください。</p>
@@ -2995,7 +3000,7 @@ README 日英版、Home、main Tutorial の共通内容は同期します。</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 12:35:16 UTC">December 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 13:35:48 UTC">December 29, 2026</span>
   </span>
 
     

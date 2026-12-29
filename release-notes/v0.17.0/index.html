@@ -2501,6 +2501,12 @@ where a result can mislead. Wandas supports Python 3.11 or later and needs SciPy
   <code>read(path, file_type=...)</code>が、手元のファイルでも<code>file_type</code>に従うようになりました。
   <code>read("log.txt", file_type="csv")</code>で読めます。未対応の形式のエラーは、対応する形式の一
   覧を示します。</li>
+<li><code>uv pip install "wandas[effects]"</code> works on Python 3.12 and later. With NumPy
+  2.6, <code>uv</code> chose numba 0.53.1, which does not build there; the extra now asks for
+  numba 0.60.0 or later. <code>pip</code> was not affected.
+  Python 3.12以上でも<code>uv pip install "wandas[effects]"</code>で入れられるようになりました。
+  NumPy 2.6が出てから、<code>uv</code>がビルドできないnumba 0.53.1を選んで失敗していました。
+  <code>effects</code>はnumba 0.60.0以上を求めます。<code>pip</code>には影響がありませんでした。</li>
 </ul>
 <h2 id="compatibility-and-migration">Compatibility and migration / 互換性と移行<a class="headerlink" href="#compatibility-and-migration" title="Permanent link">&para;</a></h2>
 <p>No public name or argument is removed.</p>
@@ -2665,7 +2671,7 @@ where a result can mislead. Wandas supports Python 3.11 or later and needs SciPy
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 12:55:56 UTC">December 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 13:35:48 UTC">December 29, 2026</span>
   </span>
 
     
