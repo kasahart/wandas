@@ -1,4 +1,5 @@
 import math
+import tracemalloc
 from unittest import mock
 
 import numpy as np
@@ -14,6 +15,7 @@ from wandas.processing.temporal import (
     RmsTrend,
     SoundLevel,
     Trim,
+    _anti_alias_filter,
     _bounded_db_from_log_ratio,
     _exponential_power_from_log_amplitude,
     _exponential_power_log,
@@ -24,6 +26,7 @@ from wandas.processing.temporal import (
     _level_filter_scaled_channels,
     _reference_floor_requires_log_power,
     _requires_scaled_square,
+    _resample_with_filter_table,
     _resampling_ratio,
     _scaled_sos_log_amplitude,
     _scaled_sum,
@@ -747,6 +750,65 @@ class TestReSampling:
         result = resampler._process(data)
 
         assert result.shape == resampler.calculate_output_shape(data.shape)
+
+    @pytest.mark.parametrize("dtype", [np.float64, np.float32, np.int16])
+    @pytest.mark.parametrize(
+        ("up", "down", "n_samples"),
+        [
+            (12_007, 11_003, 3000),
+            (11_003, 12_007, 3000),
+            (2_003, 12_007, 6000),
+            (12_007, 2_003, 700),
+            (12_007, 11_003, 1),
+            (11_003, 12_007, 40),
+        ],
+    )
+    def test_filter_table_equals_resample_poly_to_rounding(
+        self, up: int, down: int, n_samples: int, dtype: type
+    ) -> None:
+        """The table replaces only the way to the weights, not the filter (#805)."""
+        data = (np.random.default_rng(805).standard_normal((2, n_samples)) * 1000).astype(dtype)
+        whole_filter = _anti_alias_filter(up, down, np.dtype(np.float64))
+        expected = scipy_signal.resample_poly(data.astype(np.float64), up, down, axis=-1, window=whole_filter)
+
+        result = _resample_with_filter_table(data, up, down)
+
+        # 1e-12 of the largest input: rounding of the 150 or more products in each output sample.
+        np.testing.assert_allclose(result, expected, rtol=0, atol=1e-12 * np.abs(data).max())
+
+    def test_resampling_between_measured_rates_needs_little_memory(self) -> None:
+        """A rate such as 44100.12345 Hz took 3.9 GB for 10 s of one channel (#805)."""
+        resampler = ReSampling(44100.12345, 48000)
+        time = np.arange(44100, dtype=np.float64) / 44100.12345
+        data = np.sin(2 * np.pi * 1000.0 * time).reshape(1, -1)
+
+        tracemalloc.start()
+        try:
+            result = resampler._process(data)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+
+        assert peak < 100e6
+        assert result.shape == resampler.calculate_output_shape(data.shape)
+        # Away from the ends, where the filter sees the start and the end of the tone.
+        inner = slice(200, -200)
+        expected = np.sin(2 * np.pi * 1000.0 * np.arange(result.shape[-1]) / 48000)
+        # 0.01 dB: the passband ripple of the filter at 1 kHz.
+        np.testing.assert_allclose(result[0, inner], expected[inner], rtol=0, atol=1.2e-3)
+
+    @pytest.mark.parametrize(("source", "target"), [(44100, 48000), (48000, 44100), (51200, 48000), (48000, 44101)])
+    def test_resampling_between_common_rates_uses_resample_poly(
+        self, source: int, target: int, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Results between common rates must stay the same to the last bit (#805)."""
+
+        def fail_table(*args: object) -> None:
+            raise AssertionError("common rates should use the whole filter")
+
+        monkeypatch.setattr("wandas.processing.temporal._resample_with_filter_table", fail_table)
+
+        assert ReSampling(source, target)._process(np.ones((1, 100))).shape[0] == 1
 
     def test_resampling_negative_source_sr_raises(self) -> None:
         """Test negative source sampling rate provides WHAT/WHY/HOW error."""
