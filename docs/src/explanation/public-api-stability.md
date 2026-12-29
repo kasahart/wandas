@@ -132,7 +132,8 @@ API詳細は生成された[API Reference](../api/index.md)とPython docstring�
   `resample_poly`. Readers without version 2 reject new Recipes at load time.
   The Recipe document schema is unchanged.
 - `loudness_zwtv()` and `sharpness_din()` lower rates above 48 kHz with that
-  longer filter, which moves their values by less than 0.1 %. New Recipes use
+  longer filter, which moves their values by 0.2 % or less (more at the start
+  of a sound that consists of tones above about 16 kHz). New Recipes use
   operation version 3; released versions 1 and 2 replay the earlier filter.
   Readers without version 3 reject new Recipes at load time. The Recipe
   document schema is unchanged.
