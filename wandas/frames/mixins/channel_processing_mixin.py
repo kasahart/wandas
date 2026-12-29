@@ -1093,9 +1093,10 @@ class ChannelProcessingMixin:
         those from 1.05 of it, which would fold back, by more than 80 dB. The
         result keeps its alignment in time.
 
-        The ratio of rates that are not whole numbers, such as a measured
-        44100.123 Hz, is taken to 8 significant digits: the time shifts by at
-        most 36 µs in an hour, less than the clock of a recorder is off.
+        A ratio that is not simple, such as that of a measured 44100.123 Hz to
+        48000 Hz, is taken to 8 significant digits: the time shifts by at most
+        36 µs in an hour, less than the clock of a recorder is off. Ratios
+        between whole-hertz rates up to 65,536 Hz stay exact.
 
         Args:
             target_sr: Target sampling rate (Hz)
