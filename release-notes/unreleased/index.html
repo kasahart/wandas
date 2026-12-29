@@ -2352,6 +2352,17 @@
   Python 3.11以上が必要になりました。Python 3.10は2026年10月にサポートが終わり、
   依存ライブラリのセキュリティ更新も対応しなくなったためです。Python 3.10の環境では、
   <code>pip</code>は引き続きWandas 0.16.0を入れます。</li>
+<li>Wandas needs SciPy 1.15.0 and Dask 2025.4.1 or later (before: 1.13.0 and
+  2024.8.0). With SciPy 1.13 and 1.14, <code>resampling()</code> returned silence for integer
+  samples and <code>istft()</code> failed for windows shorter than <code>n_fft</code>. Files read with
+  <code>read()</code> are floating point and were not affected by the first. With older Dask,
+  the array of a cached one-channel frame could not be written to. <code>pip</code> updates
+  both packages when it installs Wandas.
+  SciPy 1.15.0以上とDask 2025.4.1以上が必要になりました（これまでは1.13.0と2024.8.0）。
+  SciPy 1.13と1.14では、整数のサンプルの<code>resampling()</code>が無音になり、<code>n_fft</code>より短い窓の
+  <code>istft()</code>が失敗していました。<code>read()</code>で読んだファイルは浮動小数点なので、前者の影響は
+  受けません。古いDaskでは、<code>cache()</code>した1チャンネルのFrameの配列に書き込めませんでした。
+  Wandasを入れるときに、<code>pip</code>が両方を更新します。</li>
 <li><code>trim()</code> and time slices that directly follow <code>read()</code> decode only the
   selected range, so <code>read(path).trim(600, 610)</code> costs the same as
   <code>read(path, start=600, end=610)</code>. For 10 s of a 20-minute, 4-channel WAV, the
@@ -2448,7 +2459,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 07:12:03 UTC">December 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 10:37:48 UTC">December 29, 2026</span>
   </span>
 
     
