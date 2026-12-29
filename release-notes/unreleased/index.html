@@ -2315,6 +2315,15 @@
   小さい値です。48000.12 Hzから48000 Hzのようにほとんど同じ周波数では、メモリは2.6 GBから
   140 MBに減りますが、時間は12秒から約20秒に延びます。65,536 Hzまでの整数の周波数どうしと、
   96や192 kHzから44.1 kHzのように簡単な比になる周波数どうしの結果は、まったく同じです。</li>
+<li>The sampling rate of a CSV file is the one with the fewest decimals, whole hertz
+  first, that gives the times to their printed digits. 48 kHz times printed with
+  5 decimals now read as 48000 Hz instead of 47999.996 Hz, so the recording can be
+  added to one of 48 kHz. Equal intervals keep their own rate, now free of the
+  rounding of large start times (relative 1e-12).
+  CSVファイルのサンプリング周波数が、時刻の書かれた桁まで合う範囲で小数の桁が最も少ない値
+  （整数のHzを優先）になりました。小数5桁で書かれた48 kHzの時刻は、47999.996 Hzではなく
+  48000 Hzとして読まれるため、48 kHzの録音と足し合わせられます。間隔がすべて等しい時刻の周波数は変わりませんが、
+  開始時刻が大きいときの丸め誤差（相対1e-12程度）がなくなります。</li>
 </ul>
 <h2 id="compatibility-and-migration">Compatibility and migration / 互換性と移行<a class="headerlink" href="#compatibility-and-migration" title="Permanent link">&para;</a></h2>
 <table>
@@ -2344,6 +2353,14 @@
 <td>None; Recipes saved before replay the longer ratio</td>
 <td>Next release</td>
 <td>They resample to 48 kHz first <a href="https://github.com/kasahart/wandas/issues/805">#805</a></td>
+</tr>
+<tr>
+<td><code>sampling_rate</code> of CSV files with rounded times, and results computed from it</td>
+<td>Stable, numeric change</td>
+<td>None</td>
+<td>Read the file again; compute both sides of a comparison with the same Wandas version</td>
+<td>Next release</td>
+<td>The digits beyond the printed times had no meaning <a href="https://github.com/kasahart/wandas/issues/817">#817</a></td>
 </tr>
 </tbody>
 </table>
@@ -2375,6 +2392,14 @@
 <td>次のリリース</td>
 <td>先に48 kHzへリサンプリングするため <a href="https://github.com/kasahart/wandas/issues/805">#805</a></td>
 </tr>
+<tr>
+<td>時刻が丸められたCSVファイルの<code>sampling_rate</code>とその後の計算結果</td>
+<td>Stable、数値の変更</td>
+<td>なし</td>
+<td>ファイルを読み直す。比べる結果は同じ版のWandasで計算する</td>
+<td>次のリリース</td>
+<td>書かれた時刻より細かい桁には意味がなかったため <a href="https://github.com/kasahart/wandas/issues/817">#817</a></td>
+</tr>
 </tbody>
 </table>
 
@@ -2397,7 +2422,7 @@
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 15:03:49 UTC">December 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 16:03:37 UTC">December 29, 2026</span>
   </span>
 
     
