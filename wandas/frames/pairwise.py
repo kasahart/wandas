@@ -451,7 +451,8 @@ class PairwiseFrame(BaseFrame[Any], ABC):
         """Return the current row for an output/input pair of source channels.
 
         Each selector is a source-channel index, a source ID, or a channel label
-        that only one source channel has. A source ID goes before a label.
+        that only one source channel has. A string that is the ID of one channel
+        and the label of another is refused.
         """
         output_index = self._source_index(output, role="output")
         input_index = self._source_index(input, role="input")
@@ -468,7 +469,8 @@ class PairwiseFrame(BaseFrame[Any], ABC):
 
         ``output`` and ``input`` are source-channel indices, source IDs, or labels
         such as ``"force"``.  A label must belong to one source channel only, and a
-        source ID goes before a label.  When this call is extracted
+        string that is the ID of one channel and the label of another is refused.
+        When this call is extracted
         into a Recipe, the selectors are replayed against the source Frame at apply
         time, so a valid source with a different channel order still selects the
         requested source pair rather than a captured flattened row number.
@@ -497,17 +499,24 @@ class PairwiseFrame(BaseFrame[Any], ABC):
         if isinstance(value, bool) or not isinstance(value, (numbers.Integral, str)):
             raise TypeError(f"{role} selector must be a source-channel integer index, ID, or label")
         if isinstance(value, str):
-            if value in self._source_channel_ids:
-                return self._source_channel_ids.index(value)
             labels = {
                 channel.index: channel.label
                 for record in self._pair_state
                 for channel in (record.pair.output, record.pair.input)
             }
             matches = [index for index, label in labels.items() if label == value]
-            if len(matches) == 1:
+            with_id = [index for index, source_id in enumerate(self._source_channel_ids) if source_id == value]
+            # Generated IDs look like "c1", so they can equal the label of another channel.
+            if with_id and set(matches) <= set(with_id):
+                return with_id[0]
+            if len(matches) == 1 and not with_id:
                 return matches[0]
-            problem = f"{len(matches)} source channels have the label" if matches else "Unknown source channel"
+            if with_id:
+                problem = f"Source channel {with_id[0]} has the ID and another one the label"
+            elif matches:
+                problem = f"{len(matches)} source channels have the label"
+            else:
+                problem = "Unknown source channel"
             listed = ", ".join(f"{index}: {label!r}" for index, label in sorted(labels.items()))
             raise KeyError(f"{problem} {value!r} for the {role}. Pass an index or a unique label of: {listed}")
         index = int(value)

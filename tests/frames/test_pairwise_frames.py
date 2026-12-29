@@ -961,8 +961,16 @@ def test_select_pair_names_the_channels_for_a_repeated_or_unknown_label() -> Non
         frame.select_pair(1, "mic")
 
 
-def test_a_source_id_goes_before_an_equal_label() -> None:
-    source = _labelled_noise(["a", "b"])
-    source = source._create_new_instance(source._data, channel_ids=["b", "x"])
+def test_an_id_that_labels_another_channel_is_refused() -> None:
+    # Generated IDs are c0, c1 and c2, so these labels name the next channel's ID.
+    frame = _labelled_noise(["c1", "c2", "c3"]).coherence(n_fft=64)
 
-    assert source.coherence(n_fft=64).pair_row_index("b", 1) == 1
+    with pytest.raises(KeyError, match=r"Source channel 2 has the ID and another one the label 'c2' for the output"):
+        frame.select_pair("c2", "c1")
+    assert frame.pair_row_index("c3", "c0") == 6
+
+
+def test_an_id_that_labels_its_own_channel_is_accepted() -> None:
+    frame = _labelled_noise(["c0", "c1"]).coherence(n_fft=64)
+
+    assert frame.pair_row_index("c1", "c0") == 2
