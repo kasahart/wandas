@@ -22,7 +22,7 @@ def _tone(*units: str) -> wd.ChannelFrame:
 @pytest.mark.parametrize("metric", _METRICS)
 @pytest.mark.parametrize("unit", ["FS", "", "m/s^2"])
 def test_another_unit_warns_once_at_the_caller(metric: str, unit: str) -> None:
-    with pytest.warns(UserWarning, match=rf"{metric} takes .* in Pa.*with_calibration\(\)") as caught:
+    with pytest.warns(UserWarning, match=rf"{metric} takes .* in Pa.*with_calibration\(.*unit=\"Pa\"") as caught:
         getattr(_tone(unit), metric)()
 
     assert [item.filename for item in caught] == [__file__]
@@ -39,3 +39,18 @@ def test_pascal_does_not_warn(metric: str) -> None:
 def test_only_the_channels_in_another_unit_are_named() -> None:
     with pytest.warns(UserWarning, match=r"for 'ch1' \[FS\];"):
         _tone("Pa", "FS").loudness_zwtv()
+
+
+@pytest.mark.parametrize("metric", ["loudness_zwtv", "roughness_dw", "roughness_dw_spec", "sharpness_din"])
+def test_replaying_a_released_v1_recipe_warns_too(metric: str) -> None:
+    with pytest.warns(UserWarning, match=f"{metric} takes") as caught:
+        getattr(_tone("FS"), f"_{metric}_recipe_v1")()
+
+    assert len(caught) == 1
+
+
+def test_the_advised_calibration_stops_the_warning() -> None:
+    frame = _tone("FS").with_calibration([wd.ChannelCalibration(2.0, unit="Pa")])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        frame.loudness_zwtv()

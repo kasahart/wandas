@@ -93,7 +93,8 @@ def _warn_unless_pascal(frame: Any, metric: str) -> None:
     named = ", ".join(others[:3]) + (f" and {len(others) - 3} more" if len(others) > 3 else "")
     _warn_from_caller(
         f"{metric} takes the samples as sound pressure in Pa, but the unit is another one for {named}; "
-        "the result is only valid for a calibrated sound pressure, so apply with_calibration() first"
+        "the result is only valid for a calibrated sound pressure, so set the "
+        'unit first, for example with_calibration([ChannelCalibration(factor, unit="Pa")])'
     )
 
 
@@ -1294,6 +1295,7 @@ class ChannelProcessingMixin:
     @recipe_operation("wandas.audio.loudness_zwtv", version=1, extras=("psychoacoustic",))
     def _loudness_zwtv_recipe_v1(self: T_Processing, field_type: Literal["free", "diffuse"] = "free") -> T_Processing:
         """Replay released Recipe v1, whose result kept the input channel unit."""
+        _warn_unless_pascal(self, "loudness_zwtv")
         return cast(T_Processing, self._apply_named_operation("loudness_zwtv", field_type=field_type))
 
     def loudness_zwst(self: ProcessingFrameProtocol, field_type: Literal["free", "diffuse"] = "free") -> "NDArrayReal":
@@ -1444,6 +1446,7 @@ class ChannelProcessingMixin:
     @recipe_operation("wandas.audio.roughness_dw", version=1, extras=("psychoacoustic",))
     def _roughness_dw_recipe_v1(self: T_Processing, overlap: float = 0.5) -> T_Processing:
         """Replay released Recipe v1, whose result kept the input channel unit."""
+        _warn_unless_pascal(self, "roughness_dw")
         return cast(T_Processing, self._apply_named_operation("roughness_dw", overlap=overlap))
 
     @recipe_operation("wandas.audio.roughness_dw_spec", version=2, extras=("psychoacoustic",))
@@ -1529,6 +1532,7 @@ class ChannelProcessingMixin:
     @recipe_operation("wandas.audio.roughness_dw_spec", version=1, extras=("psychoacoustic",))
     def _roughness_dw_spec_recipe_v1(self: ProcessingFrameProtocol, overlap: float = 0.5) -> "RoughnessFrame":
         """Replay released Recipe v1, whose result kept the input channel unit."""
+        _warn_unless_pascal(self, "roughness_dw_spec")
         return cast(Any, self)._roughness_spec_frame(overlap, unit_from_metric=False)
 
     def _roughness_spec_frame(
@@ -1698,6 +1702,7 @@ class ChannelProcessingMixin:
         field_type: Literal["free", "diffuse"] = "free",
     ) -> T_Processing:
         """Replay released Recipe v1, whose result kept the input channel unit."""
+        _warn_unless_pascal(self, "sharpness_din")
         result = self._apply_named_operation("sharpness_din", weighting=weighting, field_type=field_type)
         return cast(T_Processing, result)
 
