@@ -43,8 +43,8 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   length and timing stay. It takes about 0.1 s instead of 0.01 s for 20 s of one
   channel. Time-varying loudness and sharpness of recordings above 48 kHz move by
   0.2 % or less; only the short peak at the start of a recording that begins
-  in the middle of a tone above about 16 kHz moves more (0.34 to 0.49 sone for
-  22 kHz at 70 dB). A fade of 2 ms removes that peak with either filter.
+  in the middle of a sound with nothing below about 13 kHz moves more (0.34 to
+  0.49 sone for 22 kHz at 70 dB). A fade of 2 ms removes that peak with either filter.
   Recipes saved before replay all of these with the old filter.
   `resampling()`で折り返しがほとんど残らなくなりました。新しいナイキスト周波数の1.05倍の
   音は、これまでの-12 dBに対して-106 dBになります。0.90倍までの音は大きさが変わりません
@@ -52,7 +52,7 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   -28 dBになります。リサンプリングした値はすべて少し変わりますが、長さと時刻は同じです。
   20秒・1チャンネルの計算は約0.01秒から0.1秒になります。48 kHzを超える録音の時間変化
   ラウドネスとシャープネスの変化は0.2%以下です。
-  約16 kHzより高い音だけがすでに鳴っているところから始まる録音では、先頭の短い山だけが
+  約13 kHzより高い音だけがすでに鳴っているところから始まる録音では、先頭の短い山だけが
   もっと動きます（70 dBの22 kHzで0.34から0.49 sone）。2 msのフェードをかけると、
   どちらのフィルタでもこの山はなくなります。
   保存済みのRecipeは、どれも元のフィルタで再生されます。

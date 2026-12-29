@@ -133,7 +133,7 @@ API詳細は生成された[API Reference](../api/index.md)とPython docstring�
   The Recipe document schema is unchanged.
 - `loudness_zwtv()` and `sharpness_din()` lower rates above 48 kHz with that
   longer filter, which moves their values by 0.2 % or less (more at the start
-  of a recording that begins in the middle of a tone above about 16 kHz). New Recipes use
+  of a recording that begins in the middle of a sound with nothing below about 13 kHz). New Recipes use
   operation version 3; released versions 1 and 2 replay the earlier filter.
   Readers without version 3 reject new Recipes at load time. The Recipe
   document schema is unchanged.
