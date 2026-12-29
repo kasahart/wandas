@@ -761,6 +761,7 @@ class TestReSampling:
             (12_007, 2_003, 700),
             (12_007, 11_003, 1),
             (11_003, 12_007, 40),
+            (12_007, 11_003, 0),
         ],
     )
     def test_filter_table_equals_resample_poly_to_rounding(
@@ -774,7 +775,7 @@ class TestReSampling:
         result = _resample_with_filter_table(data, up, down)
 
         # 1e-12 of the largest input: rounding of the 150 or more products in each output sample.
-        np.testing.assert_allclose(result, expected, rtol=0, atol=1e-12 * np.abs(data).max())
+        np.testing.assert_allclose(result, expected, rtol=0, atol=1e-12 * np.abs(data).max(initial=0))
 
     def test_resampling_between_measured_rates_needs_little_memory(self) -> None:
         """A rate such as 44100.12345 Hz took 3.9 GB for 10 s of one channel (#805)."""

@@ -509,7 +509,7 @@ def _resample_with_filter_table(x: NDArrayReal, up: int, down: int) -> NDArrayRe
     edges = np.r_[: min(margin, half), max(2 * half - margin, half) : 2 * half]
     reach = _RESAMPLING_HALF_LENGTH * max(up, down)
 
-    channels = x.reshape(-1, n_samples)
+    channels = x.reshape(math.prod(x.shape[:-1]), n_samples)
     padded = np.pad(channels, ((0, 0), (half, half + 1)))
     result = np.empty((channels.shape[0], n_output), dtype=np.float64)
     block = max(1, _RESAMPLING_BLOCK_WEIGHTS // (2 * half))
