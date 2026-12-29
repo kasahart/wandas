@@ -1,4 +1,4 @@
-"""Recipe compatibility for the psychoacoustic result units (#652)."""
+"""Recipe compatibility for the psychoacoustic result units (#652) and the rate above 48 kHz (#775)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ from typing import Any
 import dask.array as da
 import numpy as np
 import pytest
+from scipy import signal
 
 from tests.frame_helpers import channel_first_values
 from wandas.core.metadata import ChannelCalibration, ChannelMetadata
@@ -49,29 +50,30 @@ def _payload(operation: str, version: int, params: dict[str, Any]) -> dict[str, 
     }
 
 
-# (method, Recipe params, unit of the result)
+# (method, Recipe params, unit of the result, version of a current call)
 _CASES = [
-    pytest.param("loudness_zwtv", {"field_type": "free"}, "sone", id="loudness_zwtv"),
-    pytest.param("roughness_dw", {"overlap": 0.5}, "asper", id="roughness_dw"),
-    pytest.param("roughness_dw_spec", {"overlap": 0.5}, "asper/Bark", id="roughness_dw_spec"),
-    pytest.param("sharpness_din", {"weighting": "din", "field_type": "free"}, "acum", id="sharpness_din"),
+    pytest.param("loudness_zwtv", {"field_type": "free"}, "sone", 3, id="loudness_zwtv"),
+    pytest.param("roughness_dw", {"overlap": 0.5}, "asper", 2, id="roughness_dw"),
+    pytest.param("roughness_dw_spec", {"overlap": 0.5}, "asper/Bark", 2, id="roughness_dw_spec"),
+    pytest.param("sharpness_din", {"weighting": "din", "field_type": "free"}, "acum", 3, id="sharpness_din"),
 ]
 
 
-@pytest.mark.parametrize(("method", "params", "unit"), _CASES)
+@pytest.mark.parametrize(("method", "params", "unit", "version"), _CASES)
 def test_result_carries_the_metric_unit_and_released_payload_keeps_the_input_unit(
     method: str,
     params: dict[str, Any],
     unit: str,
+    version: int,
 ) -> None:
-    """The current call records version 2 with the metric unit; version 1 replays the input unit."""
+    """The current call records its version with the metric unit; version 1 replays the input unit."""
     source = _source()
     operation_id = f"wandas.audio.{method}"
 
     current = getattr(source, method)(**params)
     assert [(channel.unit, channel.ref) for channel in current.channels] == [(unit, 1.0), (unit, 1.0)]
     assert [channel.calibration.level for channel in current.channels] == ["none", "none"]
-    assert current.operation_history[-1]["version"] == 2
+    assert current.operation_history[-1]["version"] == version
     current_replayed = RecipePlan.from_frame(current, input_names=("signal",)).apply({"signal": source})
     assert [channel.unit for channel in current_replayed.channels] == [unit, unit]
     np.testing.assert_allclose(channel_first_values(current_replayed), channel_first_values(current))
@@ -84,3 +86,32 @@ def test_result_carries_the_metric_unit_and_released_payload_keeps_the_input_uni
     assert replayed.labels == current.labels
     # Only the unit metadata differs between the versions.
     np.testing.assert_array_equal(channel_first_values(replayed), channel_first_values(current))
+
+
+@pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.parametrize(
+    ("method", "params"),
+    [("loudness_zwtv", {"field_type": "free"}), ("sharpness_din", {"weighting": "din", "field_type": "free"})],
+)
+def test_released_versions_lower_the_rate_with_the_filter_they_were_saved_with(
+    method: str, params: dict[str, Any], version: int
+) -> None:
+    """Above 48 kHz, versions 1 and 2 use SciPy's default filter and version 3 that of ``resampling()``."""
+    samples = 0.2 * np.random.default_rng(0).normal(size=(1, 48_000))
+    pascal = ChannelMetadata(label="mic", calibration=ChannelCalibration(factor=1.0, unit="Pa", ref=2e-5))
+
+    def frame(values: Any, rate: float) -> ChannelFrame:
+        return ChannelFrame(da.from_array(values, chunks=(1, -1)), sampling_rate=rate, channel_metadata=[pascal])
+
+    source = frame(samples, 96_000.0)
+    operation_id = f"wandas.audio.{method}"
+    replayed = RecipePlan.from_dict(_payload(operation_id, version, params)).apply({"signal": source})
+    released = getattr(frame(signal.resample_poly(samples, 1, 2, axis=-1), 48_000.0), method)(**params)
+    np.testing.assert_array_equal(channel_first_values(replayed), channel_first_values(released))
+    assert replayed.channels[0].unit == ("Pa" if version == 1 else released.channels[0].unit)
+    assert replayed.operation_history[-1]["version"] == version
+
+    current = getattr(source, method)(**params)
+    lowered = getattr(source.resampling(48_000), method)(**params)
+    np.testing.assert_array_equal(channel_first_values(current), channel_first_values(lowered))
+    assert not np.array_equal(channel_first_values(current), channel_first_values(replayed))
