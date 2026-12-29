@@ -154,12 +154,14 @@ h5py (`io` extra) にはまだPython 3.15のwheelがないため、両laneのPyt
 HDF5のstepを外し、Windows / Python 3.15を追加します。
 
 The jobs that test NumPy 1.26.4 install the oldest version that `pyproject.toml`
-allows of every core dependency and of the `io` extra
+allows of every core dependency and of the `io` extra that has a minimum
 (`scripts/minimum_requirements.py`), instead of the locked ones. When one of them
 fails there, raise that minimum or support it, and say so in the release notes.
-NumPy 1.26.4を確認するjobは、lockした版ではなく、必須の依存と`io` extraについて
+For a ref from before that script, Full Compatibility tests the NumPy minimum only.
+NumPy 1.26.4を確認するjobは、lockした版ではなく、下限のある必須の依存と`io` extraについて
 `pyproject.toml`が許すいちばん古い版を入れます（`scripts/minimum_requirements.py`）。
 そこで失敗したら、下限を上げるかその版に対応し、リリースノートに書きます。
+このスクリプトがない古いrefでは、Full CompatibilityはNumPyの下限だけを確認します。
 
 Full Compatibility also gates releases, so it checks at least what the PR lane
 checks: its docs job runs every step of the `ci.yml` docs job, both lanes'
