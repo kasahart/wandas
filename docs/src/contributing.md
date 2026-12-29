@@ -146,6 +146,20 @@ Python 3.15, plus lint, type checking, docs, core-only wheel smoke, and Pyodide.
 `Full Compatibility`はUbuntu/WindowsのPython 3.11–3.14とUbuntuのPython 3.15、
 lint、type check、docs、core-only wheel smoke、Pyodideを実行します。
 
+Python 3.10 still installs, but is not officially supported: it has no classifier,
+and security fixes of some dependencies need 3.11. `[tool.uv] environments` keeps it
+out of `uv.lock`, so that those fixes can be locked. The `python-3-10-test` job of
+`Full Compatibility` runs the test suite there with the newest dependencies that
+3.10 can install, and type checking uses 3.10, the minimum in `requires-python`. If a
+dependency breaks 3.10 for good, ask the maintainer before ending it. Development
+itself needs 3.11 or later.
+Python 3.10にも入りますが、正式な対応ではありません。classifierには載せず、一部の依存の
+セキュリティ修正は3.11以上にしか届きません。その修正をlockできるように、
+`[tool.uv] environments`で3.10を`uv.lock`から外しています。`Full Compatibility`の
+`python-3-10-test`が、3.10に入る最新の依存でテスト一式を実行します。型チェックは
+`requires-python`の下限の3.10で行います。依存の都合で3.10が動かなくなったときは、
+やめる前にメンテナーに確認してください。開発には3.11以上が必要です。
+
 h5py (the `io` extra) publishes no Python 3.15 wheel yet, so the Python 3.15
 jobs in both lanes install `libhdf5-dev` and build h5py from source. Remove the
 HDF5 step and add Windows / Python 3.15 once h5py ships `cp315` wheels.

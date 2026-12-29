@@ -5,9 +5,9 @@ so a declared minimum that does not work fails a test (#804). Packages without a
 minimum, and NumPy itself, are left to the job.
 """
 
-import tomllib
 from pathlib import Path
 
+import tomli
 from packaging.requirements import Requirement
 
 PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
@@ -15,7 +15,7 @@ PYPROJECT = Path(__file__).resolve().parents[1] / "pyproject.toml"
 
 def minimum_requirements(pyproject: Path = PYPROJECT) -> list[str]:
     """Return ``name==minimum`` for the core dependencies and those of the ``io`` extra."""
-    project = tomllib.loads(pyproject.read_text(encoding="utf-8"))["project"]
+    project = tomli.loads(pyproject.read_text(encoding="utf-8"))["project"]
     pins = []
     for text in [*project["dependencies"], *project["optional-dependencies"]["io"]]:
         requirement = Requirement(text)

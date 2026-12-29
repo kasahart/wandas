@@ -1,6 +1,5 @@
 import re
 import shutil
-import tomllib
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
@@ -9,6 +8,7 @@ from typing import Any
 import numpy as np
 import pytest
 import soundfile as sf
+import tomli
 from matplotlib import pyplot as plt
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -202,7 +202,7 @@ def test_readme_python_examples_avoid_known_optional_api_patterns() -> None:
 def test_readme_lists_every_optional_extra() -> None:
     """Each README owns the optional-extra summary, so the whole file must name every extra in pyproject."""
     with (REPO_ROOT / "pyproject.toml").open("rb") as stream:
-        extras = set(tomllib.load(stream)["project"]["optional-dependencies"])
+        extras = set(tomli.load(stream)["project"]["optional-dependencies"])
     for path in README_PATHS:
         listed = set(re.findall(r'pip install "wandas\[([a-z0-9_-]+)\]"', path.read_text(encoding="utf-8")))
         assert listed == extras, (

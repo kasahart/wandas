@@ -3,12 +3,12 @@ import re
 import subprocess
 import sys
 import textwrap
-import tomllib
 from pathlib import Path
 from types import ModuleType
 
 import numpy as np
 import pytest
+import tomli
 import yaml
 
 from wandas.utils.optional_imports import (
@@ -48,7 +48,7 @@ REGISTRY_RULE_DOC = "docs/design/2026-06-17-ci-extras-strategy.md"
 
 
 def _pyproject() -> dict:
-    return tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    return tomli.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
 
 
 def _dependency_names(requirements: list[str]) -> set[str]:
