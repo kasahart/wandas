@@ -81,11 +81,13 @@ A version of what is on `main`:
    この版で直すものは先に`main`で直し、その版のrelease noteに書きます。次に、その
    コミットを`git cherry-pick -x`でrelease branchへ移すPRを出し、Full Compatibilityを
    もう一度実行します。ほかの変更は入れません。
-4. Once the maintainer has decided to publish, create the GitHub Release `vX.Y.Z`
-   with the release branch, not `main`, as its target. Its tag publishes to PyPI,
-   so never push one as a trial.
+4. Once the maintainer has decided to publish, create a new GitHub Release `vX.Y.Z`
+   with the release branch, not `main`, as its target. Do not publish the draft
+   that Release Drafter keeps: each merge sets its target back to `main`. The
+   tag publishes to PyPI, so never push one as a trial.
    公開が決まったら、GitHub Release `vX.Y.Z`を、`main`ではなくrelease branchをtargetに
-   して作ります。できたtagがPyPIへ公開するので、試しに打ってはいけません。
+   して新しく作ります。Release Drafterの下書きは、合併のたびにtargetが`main`へ戻るので
+   使いません。できたtagがPyPIへ公開するので、試しに打ってはいけません。
 5. When `Deploy on Tag` is green, delete the branch. The tag keeps the commit.
    `Deploy on Tag`が緑になったらブランチを消します。コミットはtagに残ります。
 
