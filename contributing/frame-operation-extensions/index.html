@@ -2913,10 +2913,16 @@ check operation-specific runtime shape, sampling rate, class, and metadata at
 apply time; the common executor checks named inputs, graph kinds, and the
 authoritative semantic lineage. Keep omitted arguments omitted in serialized
 params so input-dependent defaults are resolved by the handler during replay.
+For example, <code>fft()</code> takes its <code>n_fft</code> from the length of the new input.
+The <code>fmax</code> of <code>noct_spectrum()</code> is an exception: the resolved value is recorded, so
+a Recipe gives the same bands at every sampling rate, or an error that names the
+highest usable value.
 parameter validatorはpureで完全なplan検証時に実行します。handlerはapply時にruntimeのshape、
 sampling rate、class、metadataを検証し、common executorはnamed input、graph kind、semantic
 lineageを検証します。省略引数はserialized paramsでも省略状態を保ち、input依存defaultはreplay時に
-handlerで解決します。</p>
+handlerで解決します。たとえば<code>fft()</code>の<code>n_fft</code>は、新しい入力の長さで決まります。
+<code>noct_spectrum()</code>の<code>fmax</code>は例外で、決まった値を記録します。そのためRecipeは、どの
+サンプリング周波数でも同じ帯域を返すか、使える最大値を示すerrorになります。</p>
 <p>Add a focused test for the full probe. Cover at least the operation's metadata,
 source-time offsets, input order, mutation isolation, lazy behavior, deterministic
 schema roundtrip, and unknown operation/version rejection where applicable.
@@ -3063,7 +3069,7 @@ Recipe portabilityがscopeに含まれる場合は、上の「Operation を Reci
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 27, 2026 19:54:30 UTC">December 27, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 10:56:00 UTC">December 29, 2026</span>
   </span>
 
     
