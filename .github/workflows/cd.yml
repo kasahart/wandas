@@ -8,8 +8,23 @@ on:
             - 'v*.*.*'
 
 jobs:
+    # A tag on the wrong commit stops here, within a minute (docs/src/contributing.md, Releasing a version).
+    release-tag:
+        name: Tag is at the tip of its release branch
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        steps:
+            - name: リポジトリをチェックアウト
+              uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+              with:
+                  ref: ${{ github.sha }}
+
+            - name: Check the tag
+              run: python3 scripts/check_release_tag.py "$GITHUB_REF_NAME"
+
     full-compatibility:
         name: Full compatibility validation
+        needs: release-tag
         uses: ./.github/workflows/full-compatibility.yml
         with:
             ref: ${{ github.sha }}
