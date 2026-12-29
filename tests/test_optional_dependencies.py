@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 import tomli
 import yaml
+from packaging.requirements import Requirement
 
 from wandas.utils.optional_imports import (
     DEPENDENCY_REGISTRY,
@@ -116,6 +117,20 @@ def test_optional_dependency_groups_exist() -> None:
     assert "scikit-learn" in optional["sklearn"]
     assert any(dep.startswith("torch") for dep in optional["ml"])
     assert any(dep.startswith("tensorflow") for dep in optional["ml"])
+
+
+def test_effects_extra_keeps_uv_from_an_unbuildable_numba() -> None:
+    """Without a minimum, uv goes back to numba 0.53.1, which has no upper limit for NumPy (#811)."""
+    requirements = [Requirement(text) for text in _pyproject()["project"]["optional-dependencies"]["effects"]]
+    numba = next((requirement for requirement in requirements if requirement.name == "numba"), None)
+
+    assert numba is not None and not numba.specifier.contains("0.53.1"), (
+        f"The effects extra lets uv install numba 0.53.1: {[str(requirement) for requirement in requirements]}.\n"
+        "Rule: the effects extra sets a minimum for numba, because uv prefers the newest NumPy to a recent numba "
+        "and numba 0.53.1 does not build on Python 3.12 and later "
+        "(see docs/src/contributing.md, Development Environment Setup).\n"
+        'Fix: keep "numba>=0.60.0" or a later minimum in the effects extra of pyproject.toml.'
+    )
 
 
 def test_tensorflow_requirements_skip_python_versions_without_wheels() -> None:

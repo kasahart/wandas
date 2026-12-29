@@ -53,6 +53,9 @@ io = [
 ]
 effects = [
     "librosa",
+    # librosa allows any numba. Without this minimum, uv keeps the newest NumPy and goes back
+    # to numba 0.53.1, which does not build on Python 3.12 and later (#811).
+    "numba>=0.60.0",
 ]
 marimo = [
     "ipython",
