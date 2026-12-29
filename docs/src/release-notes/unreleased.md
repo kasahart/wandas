@@ -60,6 +60,17 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
   Python 3.11以上が必要になりました。Python 3.10は2026年10月にサポートが終わり、
   依存ライブラリのセキュリティ更新も対応しなくなったためです。Python 3.10の環境では、
   `pip`は引き続きWandas 0.16.0を入れます。
+- Wandas needs SciPy 1.15.0 and Dask 2025.4.1 or later (before: 1.13.0 and
+  2024.8.0). With SciPy 1.13 and 1.14, `resampling()` returned silence for integer
+  samples and `istft()` failed for windows shorter than `n_fft`. Files read with
+  `read()` are floating point and were not affected by the first. With older Dask,
+  the array of a cached one-channel frame could not be written to. `pip` updates
+  both packages when it installs Wandas.
+  SciPy 1.15.0以上とDask 2025.4.1以上が必要になりました（これまでは1.13.0と2024.8.0）。
+  SciPy 1.13と1.14では、整数のサンプルの`resampling()`が無音になり、`n_fft`より短い窓の
+  `istft()`が失敗していました。`read()`で読んだファイルは浮動小数点なので、前者の影響は
+  受けません。古いDaskでは、`cache()`した1チャンネルのFrameの配列に書き込めませんでした。
+  Wandasを入れるときに、`pip`が両方を更新します。
 - `trim()` and time slices that directly follow `read()` decode only the
   selected range, so `read(path).trim(600, 610)` costs the same as
   `read(path, start=600, end=610)`. For 10 s of a 20-minute, 4-channel WAV, the

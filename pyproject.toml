@@ -35,8 +35,8 @@ classifiers = [
 dependencies = [
     "numpy>=1.26.4; python_version < '3.13'",
     "numpy>=2.0; python_version >= '3.13'",
-    "scipy>=1.13.0",
-    "dask>=2024.8.0",
+    "scipy>=1.15.0",
+    "dask>=2025.4.1",
     "soundfile>=0.12.1",
     "pandas",
     "xarray>=2025.6.1",

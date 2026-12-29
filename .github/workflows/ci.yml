@@ -336,8 +336,9 @@ jobs:
       - name: NumPy下限をインストール
         if: matrix.numpy-version != ''
         run: |
-          # The locked packages may need a newer NumPy, so resolve them again with it (#758).
-          uv pip install "numpy==${{ matrix.numpy-version }}" -e ".[io,effects,marimo,psychoacoustic]" --group test
+          # Test the oldest versions that pyproject.toml allows together (#758, #804).
+          uv run --no-sync python scripts/minimum_requirements.py > "$RUNNER_TEMP/minimum.txt"
+          uv pip install "numpy==${{ matrix.numpy-version }}" -r "$RUNNER_TEMP/minimum.txt" -e ".[io,effects,marimo,psychoacoustic]" --group test
           uv pip check
 
       - name: テスト実行 (pytest、カバレッジなし)

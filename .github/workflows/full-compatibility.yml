@@ -404,8 +404,9 @@ jobs:
           raise SystemExit(0 if supported else 1)
           PY
           then
-            # The locked packages may need a newer NumPy, so resolve them again with it (#758).
-            uv pip install "numpy==$NUMPY_VERSION" -e ".[io,effects,marimo,psychoacoustic]" --group test
+            # Test the oldest versions that pyproject.toml allows together (#758, #804).
+            uv run --no-sync python scripts/minimum_requirements.py > "$RUNNER_TEMP/minimum.txt"
+            uv pip install "numpy==$NUMPY_VERSION" -r "$RUNNER_TEMP/minimum.txt" -e ".[io,effects,marimo,psychoacoustic]" --group test
             uv pip check
           else
             echo "Skipping NumPy $NUMPY_VERSION: checked-out revision does not declare support"
