@@ -194,7 +194,7 @@ def narrow_noct_bands_message(
     first_valid = fr * 10 ** (step * np.ceil(np.log10(resolution / relative_width / fr) / step))
     if first_valid <= _noct_band_center(fmax, n, G, fr) * (1 + 1e-9):
         # A nominal fmax such as 125 Hz can lie below the exact center of its band, 125.9 Hz.
-        advice += f", or fmin={min(float(f'{first_valid:.4g}'), fmax):g}"
+        advice += f", or fmin={min(float(f'{first_valid:.4g}'), fmax)}"
     return (
         f"the lowest bands of noct_synthesis are narrower than the frequency resolution of {resolution:.3g} Hz "
         f"({win_length} samples), so their levels can be wrong by many dB; {advice}"

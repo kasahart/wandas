@@ -58,8 +58,17 @@ def test_following_the_advice_computes_without_a_warning(fmin: float, n: int, G:
         assert np.all(np.isfinite(_spectrum(512).noct_synthesis(advised_fmin, 20_000, n=n, G=G).data))
 
 
-def test_the_advised_fmin_stays_within_a_nominal_fmax() -> None:
-    with pytest.warns(UserWarning, match="fmin=125$"):
-        _spectrum(2048).noct_synthesis(25, 125)
+@pytest.mark.parametrize("n", [0, -1])
+def test_a_wrong_band_setting_gets_its_own_error_only(n: int) -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        with pytest.raises((ValueError, ZeroDivisionError)):
+            _spectrum(2048).noct_synthesis(25, 20_000, n=n)
 
-    assert _spectrum(2048).noct_synthesis(125, 125).n_channels == 1
+
+@pytest.mark.parametrize("fmax", [125, 123.4567])
+def test_the_advised_fmin_stays_within_a_nominal_fmax(fmax: float) -> None:
+    with pytest.warns(UserWarning, match=f"fmin={fmax}$"):
+        _spectrum(2048).noct_synthesis(25, fmax)
+
+    assert _spectrum(2048).noct_synthesis(fmax, fmax).n_channels == 1
