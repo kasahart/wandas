@@ -12,7 +12,7 @@ from wandas.utils.optional_imports import (
     require_matplotlib_pyplot,
 )
 from wandas.visualization import notebook
-from wandas.visualization.plotting import _warn_unused_plot_kwargs
+from wandas.visualization.plotting import _DEPRECATED_DESCRIBE_KWARGS, _warn_unused_plot_kwargs
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
@@ -90,8 +90,9 @@ def describe_frame(
         "waveform": waveform or {},
         "spectral": spectral or {},
     }
-    _warn_unused_plot_kwargs(set(kwargs) - {"axis_config", "cbar_config"})
-    plot_kwargs.update(kwargs)
+    # Warn here once, not once per channel in the plot.
+    _warn_unused_plot_kwargs(set(kwargs) - _DEPRECATED_DESCRIBE_KWARGS)
+    plot_kwargs.update({name: kwargs[name] for name in _DEPRECATED_DESCRIBE_KWARGS & set(kwargs)})
     _apply_deprecated_describe_kwargs(plot_kwargs)
 
     axes_cls = require_matplotlib_axes_type("describe")

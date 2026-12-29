@@ -62,10 +62,12 @@ Changes after [Wandas 0.16.0](v0.16.0.md).
 
 - `plot()` accepts Matplotlib's short names such as `lw`, `c` and `ls`, which it
   ignored without a word. `plot()` and `describe()` warn about names that have no
-  effect, such as a misspelled `xlmi`.
+  effect, such as a misspelled `xlmi`. A short name together with its long name
+  (`lw=5, linewidth=2`) is a `TypeError`, as in Matplotlib.
   `plot()`が、これまで黙って無視していたMatplotlibの短い名前（`lw`・`c`・`ls`など）を
   受け付けます。`plot()`と`describe()`は、`xlmi`のような書き間違いなど、効果のない
-  名前を警告します。
+  名前を警告します。短い名前と長い名前を同時に渡すと（`lw=5, linewidth=2`）、
+  Matplotlibと同じく`TypeError`になります。
 - `noct_spectrum()` without `fmax` works below about 45 kHz. It used 20 kHz at
   every rate, so a 44.1 kHz recording failed when it was computed. It now stops
   at the highest band the rate allows (16 kHz at 44.1 kHz), and a Recipe records

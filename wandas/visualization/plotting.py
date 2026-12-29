@@ -214,11 +214,15 @@ def _reshape_spectrogram_data(data: Any) -> Any:
     return data
 
 
+# describe() translates these before it plots.
+_DEPRECATED_DESCRIBE_KWARGS = {"axis_config", "cbar_config"}
+
+
 def _warn_unused_plot_kwargs(names: set[str]) -> None:
     """Name the keyword arguments that a plot is about to ignore, such as misspelled ones."""
     if names:
         listed = ", ".join(repr(name) for name in sorted(names))
-        _warn_from_caller(f"plot arguments {listed} are not known here and have no effect; check the spelling")
+        _warn_from_caller(f"plot arguments {listed} are not used by this plot and have no effect")
 
 
 def _split_line_plot_kwargs(
@@ -822,6 +826,9 @@ class SpectrogramPlotStrategy(PlotStrategy["SpectrogramFrame"]):
 
         kwargs = kwargs or {}
         plt = _matplotlib_pyplot("spectrogram plot")
+        from matplotlib.cbook import normalize_kwargs
+        from matplotlib.collections import QuadMesh
+
         axes_cls = _matplotlib_axes_type("spectrogram plot")
         figure_cls = _matplotlib_figure_type("spectrogram plot")
 
@@ -842,6 +849,7 @@ class SpectrogramPlotStrategy(PlotStrategy["SpectrogramFrame"]):
         xlim = kwargs.pop("xlim", None)
         ylim = kwargs.pop("ylim", None)
         shading = kwargs.pop("shading", "auto")
+        kwargs = normalize_kwargs(kwargs, QuadMesh)
         ax_set_kwargs = filter_kwargs(axes_cls.set, kwargs, strict_mode=True)
         image_names = filter_kwargs(axes_cls.pcolormesh, kwargs, strict_mode=True)
         _warn_unused_plot_kwargs(set(kwargs) - set(ax_set_kwargs) - set(image_names))
@@ -945,6 +953,7 @@ class DescribePlotStrategy(PlotStrategy["ChannelFrame"]):
         is_aw = kwargs.pop("Aw", False)
         waveform = kwargs.pop("waveform", {})
         spectral = kwargs.pop("spectral", {"xlim": (vmin, vmax)})
+        _warn_unused_plot_kwargs(set(kwargs) - _DEPRECATED_DESCRIBE_KWARGS)
 
         gs = gridspec.GridSpec(2, 3, height_ratios=[1, 3], width_ratios=[3, 1, 0.1])
         gs.update(wspace=0.2)

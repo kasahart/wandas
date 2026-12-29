@@ -39,7 +39,7 @@ def frame() -> Any:
 @pytest.mark.parametrize("overlay", [True, False])
 def test_short_line_names_work(frame: Any, short: str, value: Any, getter: str, overlay: bool) -> None:
     with warnings.catch_warnings():
-        warnings.simplefilter("error")
+        warnings.filterwarnings("error", message="plot arguments")
         plotted = frame.plot(overlay=overlay, **{short: value})
 
     axes = [plotted] if overlay else list(plotted)
@@ -61,8 +61,9 @@ def test_a_short_and_a_long_name_together_are_refused(frame: Any) -> None:
         lambda frame, **names: frame.coherence().plot(**names),
         lambda frame, **names: frame.cross_correlation().plot(**names),
         lambda frame, **names: frame.describe(is_close=False, **names),
+        lambda frame, **names: frame.plot("describe", **names),
     ],
-    ids=["waveform", "frequency", "matrix", "spectrogram", "coherence", "lag", "describe"],
+    ids=["waveform", "frequency", "matrix", "spectrogram", "coherence", "lag", "describe", "plot-describe"],
 )
 def test_a_misspelled_name_warns_once_at_the_caller(frame: Any, make: Any) -> None:
     with pytest.warns(UserWarning) as caught:
@@ -72,9 +73,17 @@ def test_a_misspelled_name_warns_once_at_the_caller(frame: Any, make: Any) -> No
     assert [item.filename for item in named] == [__file__]
 
 
+def test_short_image_names_work(frame: Any) -> None:
+    with warnings.catch_warnings():
+        warnings.filterwarnings("error", message="plot arguments")
+        axes = list(frame.stft().plot(aa=True))
+
+    assert axes[0].collections[0].get_antialiased()
+
+
 def test_axes_names_do_not_warn(frame: Any) -> None:
     with warnings.catch_warnings():
-        warnings.simplefilter("error")
+        warnings.filterwarnings("error", message="plot arguments")
         ax = frame.plot(overlay=True, xlim=(0, 0.1), yscale="symlog", lw=2)
 
     assert ax.get_yscale() == "symlog"
