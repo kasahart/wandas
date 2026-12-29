@@ -1,4 +1,6 @@
 import math
+import tracemalloc
+from fractions import Fraction
 from unittest import mock
 
 import numpy as np
@@ -14,9 +16,11 @@ from wandas.processing.temporal import (
     RmsTrend,
     SoundLevel,
     Trim,
+    _anti_alias_filter,
     _bounded_db_from_log_ratio,
     _exponential_power_from_log_amplitude,
     _exponential_power_log,
+    _filter_table_saves_memory,
     _frame_log_rms_from_log_amplitude,
     _frame_rms,
     _frequency_weight_log_amplitude,
@@ -24,6 +28,7 @@ from wandas.processing.temporal import (
     _level_filter_scaled_channels,
     _reference_floor_requires_log_power,
     _requires_scaled_square,
+    _resample_with_filter_table,
     _resampling_ratio,
     _scaled_sos_log_amplitude,
     _scaled_sum,
@@ -723,30 +728,128 @@ class TestReSampling:
         assert r.sampling_rate == 16000
         assert r.target_sr == 22050
 
-    def test_resampling_ratio_is_bounded_for_small_rate_differences(self) -> None:
-        """Tiny sampling-rate corrections must not create huge polyphase factors."""
-        up, down = _resampling_ratio(48000.0, 48000.0001)
+    @pytest.mark.parametrize(
+        ("source", "target", "ratio"),
+        [
+            # Rates up to 65,536 Hz in whole hertz, and other simple ratios, are exact.
+            (44100, 48000, (160, 147)),
+            (48000, 44101, (44101, 48000)),
+            (65536, 11025, (11025, 65536)),
+            (192000, 44100, (147, 640)),
+            (51200, 0.5, (1, 102400)),
+            # Others are the simplest fraction within 1e-8.
+            (44100.5, 48000, (13811, 12689)),
+            (44100.12345, 48000, (2437, 2239)),
+            (48000.0, 48000.0001, (1, 1)),
+            (48000.12, 48000, (398407, 398408)),
+        ],
+    )
+    def test_resampling_ratio_takes_eight_significant_digits(
+        self, source: float, target: float, ratio: tuple[int, int]
+    ) -> None:
+        assert _resampling_ratio(source, target) == ratio
 
-        assert max(up, down) <= 1_000_000
+    def test_resampling_ratio_stays_within_its_tolerance(self) -> None:
+        """36 microseconds in an hour, whatever the rates (#805)."""
+        for source, target in np.random.default_rng(805).uniform(1000, 200_000, size=(200, 2)):
+            up, down = _resampling_ratio(source, target)
+            assert abs(Fraction(up, down) / (Fraction(str(target)) / Fraction(str(source))) - 1) <= Fraction(1, 10**8)
 
-    def test_resampling_near_identical_rate_uses_exact_output_length(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """Bounded polyphase fallback still returns the advertised duration."""
-        data = np.arange(1000, dtype=float).reshape(1, -1)
-        resampler = ReSampling(sampling_rate=1000.0, target_sr=1000.0001)
-
-        def fail_polyphase(*args: object, **kwargs: object) -> None:
-            raise AssertionError("near-identical rates should use exact-length fallback")
-
-        def fake_resample(x: NDArrayReal, num: int, axis: int) -> NDArrayReal:
-            assert num == resampler.calculate_output_shape(data.shape)[-1]
-            return np.zeros((*x.shape[:-1], num), dtype=float)
-
-        monkeypatch.setattr("scipy.signal.resample_poly", fail_polyphase)
-        monkeypatch.setattr("scipy.signal.resample", fake_resample)
+    @pytest.mark.parametrize(
+        ("source", "target", "n_samples"),
+        [
+            pytest.param(44100.12345, 48000, 53589, id="the-rounded-ratio-gives-one-sample-more"),
+            pytest.param(8000.123, 8192, 5587, id="the-rounded-ratio-gives-one-sample-less"),
+            pytest.param(1000.0, 1000.0001, 1001, id="almost-equal-rates"),
+        ],
+    )
+    def test_resampling_keeps_the_length_of_the_exact_ratio(self, source: float, target: float, n_samples: int) -> None:
+        data = np.cos(2 * np.pi * 100.0 * np.arange(n_samples) / source).reshape(1, -1)
+        resampler = ReSampling(source, target)
 
         result = resampler._process(data)
 
         assert result.shape == resampler.calculate_output_shape(data.shape)
+        expected = np.cos(2 * np.pi * 100.0 * np.arange(result.shape[-1]) / target)
+        # Away from the ends of the recording. 1.2e-3 is 0.01 dB, the ripple of the filter.
+        np.testing.assert_allclose(result[0, 200:-200], expected[200:-200], rtol=0, atol=1.2e-3)
+
+    @pytest.mark.parametrize("dtype", [np.float64, np.float32, np.int16])
+    @pytest.mark.parametrize(
+        ("up", "down", "n_samples"),
+        [
+            (12_007, 11_003, 3000),
+            (11_003, 12_007, 3000),
+            (2_003, 12_007, 6000),
+            (12_007, 2_003, 700),
+            (12_007, 11_003, 1),
+            (11_003, 12_007, 40),
+            (12_007, 11_003, 0),
+        ],
+    )
+    def test_filter_table_equals_resample_poly_to_rounding(
+        self, up: int, down: int, n_samples: int, dtype: type
+    ) -> None:
+        """The table replaces only the way to the weights, not the filter (#805)."""
+        data = (np.random.default_rng(805).standard_normal((2, n_samples)) * 1000).astype(dtype)
+        whole_filter = _anti_alias_filter(up, down, np.dtype(np.float64))
+        expected = scipy_signal.resample_poly(data.astype(np.float64), up, down, axis=-1, window=whole_filter)
+
+        result = _resample_with_filter_table(data, up, down)
+
+        # 1e-12 of the largest input: rounding of the 150 or more products in each output sample.
+        np.testing.assert_allclose(result, expected, rtol=0, atol=1e-12 * np.abs(data).max(initial=0))
+
+    @pytest.mark.parametrize("source", [44100.12345, 48000.12])
+    def test_resampling_between_measured_rates_needs_little_memory(self, source: float) -> None:
+        """Such rates took 3.9 and 2.6 GB (#805)."""
+        resampler = ReSampling(source, 48000)
+        time = np.arange(44100, dtype=np.float64) / source
+        data = np.sin(2 * np.pi * 1000.0 * time).reshape(1, -1)
+
+        tracemalloc.start()
+        try:
+            result = resampler._process(data)
+            peak = tracemalloc.get_traced_memory()[1]
+        finally:
+            tracemalloc.stop()
+
+        assert peak < 100e6
+        assert result.shape == resampler.calculate_output_shape(data.shape)
+        # Away from the ends, where the filter sees the start and the end of the tone.
+        inner = slice(200, -200)
+        expected = np.sin(2 * np.pi * 1000.0 * np.arange(result.shape[-1]) / 48000)
+        # 0.01 dB: the passband ripple of the filter at 1 kHz.
+        np.testing.assert_allclose(result[0, inner], expected[inner], rtol=0, atol=1.2e-3)
+
+    @pytest.mark.parametrize(
+        ("source", "target", "expected"),
+        [
+            (48000.12, 48000, True),
+            (44100.12345, 48000, False),
+            (44100, 48000, False),
+            # The table would be larger than the whole filter.
+            (51200, 0.5, False),
+            (100_001, 1, False),
+        ],
+    )
+    def test_filter_table_is_used_only_where_it_saves_memory(
+        self, source: float, target: float, expected: bool
+    ) -> None:
+        assert _filter_table_saves_memory(*_resampling_ratio(source, target)) is expected
+
+    @pytest.mark.parametrize(("source", "target"), [(44100, 48000), (48000, 44100), (51200, 48000), (48000, 44101)])
+    def test_resampling_between_common_rates_uses_resample_poly(
+        self, source: int, target: int, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Results between common rates must stay the same to the last bit (#805)."""
+
+        def fail_table(*args: object) -> None:
+            raise AssertionError("common rates should use the whole filter")
+
+        monkeypatch.setattr("wandas.processing.temporal._resample_with_filter_table", fail_table)
+
+        assert ReSampling(source, target)._process(np.ones((1, 100))).shape[0] == 1
 
     def test_resampling_negative_source_sr_raises(self) -> None:
         """Test negative source sampling rate provides WHAT/WHY/HOW error."""
@@ -848,6 +951,14 @@ class TestReSampling:
 
         assert result_da.dtype == np.float64
         assert result.dtype == np.float64
+
+    @pytest.mark.parametrize("target_sr", [48_000.0, 48_000.0001])
+    def test_resampling_integers_without_a_change_of_rate_gives_the_reported_dtype(self, target_sr: float) -> None:
+        data = np.array([[0, 1000, -1000, 500]], dtype=np.int16)
+        lazy = ReSampling(48_000.0, target_sr).process(da_from_array(data, chunks=(1, -1)))
+        result = lazy.compute()
+        assert result.dtype == lazy.dtype == np.float64
+        np.testing.assert_array_equal(result[:, :4], data)
 
     def test_resampling_upsample_shape_mono(self, pure_sine_440hz_dask: tuple[DaArray, int]) -> None:
         """Upsample 16 kHz -> 32 kHz doubles sample count."""

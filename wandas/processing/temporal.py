@@ -7,6 +7,7 @@ from typing import Any, cast
 
 import numpy as np
 import scipy
+from numpy.lib.stride_tricks import sliding_window_view
 
 from wandas.processing.base import (
     AudioOperation,
@@ -313,7 +314,7 @@ def _requires_scaled_square(
     return bool(np.any(((x > 0) & (x < lower)) | ((x < 0) & (x > -lower))))
 
 
-MAX_RESAMPLING_FACTOR = 1_000_000
+MAX_RESAMPLING_FACTOR = 1_000_000  # Only for the replay of Recipes saved before version 3.
 
 
 def _centered_frame_count(n_samples: int, frame_length: int, hop_length: int) -> int:
@@ -438,8 +439,24 @@ def _ceil_resampled_length(n_samples: int, ratio: Fraction) -> int:
     return (n_samples * ratio.numerator + ratio.denominator - 1) // ratio.denominator
 
 
+def _simplest_fraction_between(low: Fraction, high: Fraction) -> Fraction:
+    """Return the fraction with the smallest denominator in the interval of positive numbers."""
+    whole = math.ceil(low)
+    if whole <= high:
+        return Fraction(whole)
+    whole -= 1
+    return whole + 1 / _simplest_fraction_between(1 / (high - whole), 1 / (low - whole))
+
+
 def _resampling_ratio(source_sr: float, target_sr: float) -> tuple[int, int]:
-    ratio = _resampling_fraction(source_sr, target_sr).limit_denominator(MAX_RESAMPLING_FACTOR)
+    """Return the ratio of the rates, taken to 8 significant digits when it is not a simple one.
+
+    More digits than that say nothing about a real clock, and following them makes the filter
+    needlessly long (#805).
+    """
+    ratio = _resampling_fraction(source_sr, target_sr)
+    if max(ratio.numerator, ratio.denominator) > _MAX_WHOLE_FILTER_FACTOR:
+        ratio = _simplest_fraction_between(ratio * (1 - _RATIO_TOLERANCE), ratio * (1 + _RATIO_TOLERANCE))
     return ratio.numerator, ratio.denominator
 
 
@@ -448,16 +465,101 @@ def _resampling_ratio(source_sr: float, target_sr: float) -> tuple[int, int]:
 # frequency within 0.1 dB and put what folds back from 1.05 of it below -100 dB (#775).
 _RESAMPLING_HALF_LENGTH = 74
 _RESAMPLING_CUTOFF = 0.9565
+_RESAMPLING_KAISER_BETA = 10.0
+# Ratios up to this factor, which covers all whole-hertz rates up to it, are exact. resample_poly
+# needs the whole filter at the raised rate, about 450 MB while it is computed at this factor.
+_MAX_WHOLE_FILTER_FACTOR = 65_536
+# Relative change of a longer ratio: 36 microseconds in an hour, 1/20 of what a recorder with a
+# precise clock (0.2 ppm) is off. Rates that are almost equal have no simple ratio within it; their
+# weights are read from a table of the filter (#805).
+_RATIO_TOLERANCE = Fraction(1, 10**8)
+# Table rows per sample of the slower rate. Cubic interpolation between them is exact to rounding.
+_RESAMPLING_TABLE_PHASES = 4096
+_RESAMPLING_BLOCK_WEIGHTS = 80_000
 
 
 def _anti_alias_filter(up: int, down: int, dtype: np.dtype[Any]) -> NDArrayReal:
     """Return the linear-phase low-pass filter that ``resample_poly`` applies at the raised rate."""
     factor = max(up, down)
     taps = scipy.signal.firwin(
-        2 * _RESAMPLING_HALF_LENGTH * factor + 1, _RESAMPLING_CUTOFF / factor, window=("kaiser", 10.0)
+        2 * _RESAMPLING_HALF_LENGTH * factor + 1,
+        _RESAMPLING_CUTOFF / factor,
+        window=("kaiser", _RESAMPLING_KAISER_BETA),
     )
     # resample_poly computes in the precision of the filter.
     return taps.astype(dtype, copy=False)
+
+
+def _anti_alias_filter_at(position: NDArrayReal) -> NDArrayReal:
+    """Return the filter, before normalization, at positions in samples of the slower rate.
+
+    Past the ends of the filter, where the Kaiser window stops, the smooth continuation of the
+    window is returned, so that values can be interpolated right up to the ends.
+    """
+    inside = 1.0 - (position / _RESAMPLING_HALF_LENGTH) ** 2
+    argument = _RESAMPLING_KAISER_BETA * np.sqrt(np.abs(inside))
+    window = np.where(inside >= 0, scipy.special.i0(argument), scipy.special.j0(argument))
+    return np.sinc(_RESAMPLING_CUTOFF * position) * window
+
+
+def _filter_table_saves_memory(up: int, down: int) -> bool:
+    """Whether the whole filter is large and the table over it is clearly smaller.
+
+    Both sizes are per sample of the filter's length at the slower rate. The table has three rows more
+    than its phases, and each row is as long as the input samples under the filter, so lowering the
+    rate by a large whole number, such as 51200 to 0.5 Hz, gains nothing from it.
+    """
+    whole = max(up, down)
+    slowness = max(1.0, down / up)
+    table = (math.ceil(_RESAMPLING_TABLE_PHASES / slowness) + 3) * slowness
+    return whole > _MAX_WHOLE_FILTER_FACTOR and 2 * table < whole
+
+
+def _resample_with_filter_table(x: NDArrayReal, up: int, down: int) -> NDArrayReal:
+    """Return what ``resample_poly`` returns with ``_anti_alias_filter``, without the whole filter.
+
+    Output sample ``k`` lies ``k * down / up`` input samples after the start. Its weights depend only
+    on the fractional part of that position, so they are interpolated in a table over this part.
+    """
+    n_samples = x.shape[-1]
+    n_output = _ceil_resampled_length(n_samples, Fraction(up, down))
+    slowness = max(1.0, down / up)  # Input samples per sample of the slower rate.
+    half = math.ceil(_RESAMPLING_HALF_LENGTH * slowness) + 1
+    offsets = np.arange(1 - half, half + 1, dtype=np.int64)  # The default is int32 on Windows with NumPy 1.
+
+    # Rows for the fractional positions -1/phases, 0, ..., 1 + 1/phases: a cubic needs both neighbours.
+    phases = math.ceil(_RESAMPLING_TABLE_PHASES / slowness)
+    fractions = np.arange(-1, phases + 2) / phases
+    table = _anti_alias_filter_at((fractions[:, np.newaxis] - offsets) / slowness)
+    # firwin divides by the sum of the taps, which is this sum with a finer step in the middle.
+    grid = np.arange(-_RESAMPLING_HALF_LENGTH * _RESAMPLING_TABLE_PHASES, 1) / _RESAMPLING_TABLE_PHASES
+    values = _anti_alias_filter_at(grid)
+    area = (2.0 * values.sum() - values[0] - values[-1]) / _RESAMPLING_TABLE_PHASES + values[0] / max(up, down)
+    table = table / (area * slowness)
+
+    # Only the outermost weights can lie past the ends of the filter.
+    margin = half - math.floor(_RESAMPLING_HALF_LENGTH * slowness) + 1
+    edges = np.r_[: min(margin, half), max(2 * half - margin, half) : 2 * half]
+    reach = _RESAMPLING_HALF_LENGTH * max(up, down)
+
+    channels = x.reshape(math.prod(x.shape[:-1]), n_samples)
+    padded = np.pad(channels, ((0, 0), (half, half + 1)))
+    result = np.empty((channels.shape[0], n_output), dtype=np.float64)
+    block = max(1, _RESAMPLING_BLOCK_WEIGHTS // (2 * half))
+    for start in range(0, n_output, block):
+        steps = np.arange(start, min(start + block, n_output), dtype=np.int64) * down
+        whole, remainder = np.divmod(steps, up)
+        row, rest = np.divmod(remainder * phases, up)
+        t = (rest / up)[:, np.newaxis]
+        weights = table[row] * (-t * (t - 1) * (t - 2) / 6)
+        weights += table[row + 1] * ((t + 1) * (t - 1) * (t - 2) / 2)
+        weights += table[row + 2] * (-(t + 1) * t * (t - 2) / 2)
+        weights += table[row + 3] * ((t + 1) * t * (t - 1) / 6)
+        weights[:, edges] *= np.abs(remainder[:, np.newaxis] - offsets[edges] * up) <= reach
+        for channel, output in zip(padded, result):
+            samples = sliding_window_view(channel, 2 * half)[whole + 1]
+            np.einsum("kt,kt->k", weights, samples, out=output[start : start + len(steps)])
+    return result.reshape((*x.shape[:-1], n_output))
 
 
 class ReSampling(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
@@ -531,16 +633,22 @@ class ReSampling(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
         logger.debug(f"Applying resampling to array with shape: {x.shape}")
         up, down = _resampling_ratio(self.sampling_rate, self.target_sr)
         target_len = self.calculate_output_shape(x.shape)[-1]
-        poly_len = _ceil_resampled_length(x.shape[-1], Fraction(up, down))
-        if poly_len == target_len:
-            result: NDArrayReal = self._resample_poly(x, up, down)
-        else:
-            result = scipy.signal.resample(x, target_len, axis=-1)
+        # The length follows the exact ratio. Where the rounded one gives a shorter result, silence
+        # after the end, which the filter assumes anyway, makes up for it.
+        needed = (target_len - 1) * down // up + 1
+        if needed > x.shape[-1] > 0:
+            x = np.pad(x, [(0, 0)] * (x.ndim - 1) + [(0, needed - x.shape[-1])])
+        result = self._resample_poly(x, up, down)[..., :target_len]
         logger.debug(f"Resampling applied, returning result with shape: {result.shape}")
         return result
 
     def _resample_poly(self, x: NDArrayReal, up: int, down: int) -> NDArrayReal:
-        window = _anti_alias_filter(up, down, self._output_dtype(x.dtype))
+        dtype = self._output_dtype(x.dtype)
+        if up == down:
+            return x.astype(dtype)  # resample_poly would return integers unconverted.
+        if _filter_table_saves_memory(up, down):
+            return _resample_with_filter_table(x, up, down).astype(dtype, copy=False)
+        window = _anti_alias_filter(up, down, dtype)
         return scipy.signal.resample_poly(x, up, down, axis=-1, window=window)
 
     def calculate_output_dtype(self, input_dtype: np.dtype[Any], *input_dtypes: np.dtype[Any]) -> np.dtype[Any]:
@@ -548,7 +656,23 @@ class ReSampling(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
         return self._output_dtype(input_dtype)
 
 
-class _RecipeReSamplingV1(ReSampling):
+class _RecipeReSamplingV2(ReSampling):
+    """Replay Recipe v2, which followed the ratio of the rates to a factor of 1,000,000."""
+
+    def _process(self, x: NDArrayReal) -> NDArrayReal:
+        ratio = _resampling_fraction(self.sampling_rate, self.target_sr).limit_denominator(MAX_RESAMPLING_FACTOR)
+        target_len = self.calculate_output_shape(x.shape)[-1]
+        if _ceil_resampled_length(x.shape[-1], ratio) == target_len:
+            return self._resample_poly(x, ratio.numerator, ratio.denominator)
+        result: NDArrayReal = scipy.signal.resample(x, target_len, axis=-1)
+        return result
+
+    def _resample_poly(self, x: NDArrayReal, up: int, down: int) -> NDArrayReal:
+        window = _anti_alias_filter(up, down, self._output_dtype(x.dtype))
+        return scipy.signal.resample_poly(x, up, down, axis=-1, window=window)
+
+
+class _RecipeReSamplingV1(_RecipeReSamplingV2):
     """Replay Recipe v1, which used the default filter of ``resample_poly``."""
 
     def _resample_poly(self, x: NDArrayReal, up: int, down: int) -> NDArrayReal:

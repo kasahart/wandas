@@ -1080,7 +1080,7 @@ class ChannelProcessingMixin:
         result = self._apply_named_operation("channel_difference", other_channel=other_channel)
         return cast(T_Processing, result)
 
-    @recipe_operation("wandas.audio.resampling", version=2)
+    @recipe_operation("wandas.audio.resampling", version=3)
     def resampling(
         self: T_Processing,
         target_sr: float,
@@ -1092,6 +1092,11 @@ class ChannelProcessingMixin:
         frequency (7.2 kHz when resampling to 16 kHz) within 0.1 dB, and weakens
         those from 1.05 of it, which would fold back, by more than 80 dB. The
         result keeps its alignment in time.
+
+        A ratio that is not simple, such as that of a measured 44100.123 Hz to
+        48000 Hz, is taken to 8 significant digits: the time shifts by at most
+        36 µs in an hour, less than the clock of a recorder is off. Ratios
+        between whole-hertz rates up to 65,536 Hz stay exact.
 
         Args:
             target_sr: Target sampling rate (Hz)
@@ -1108,6 +1113,14 @@ class ChannelProcessingMixin:
                 **kwargs,
             ),
         )
+
+    @recipe_operation("wandas.audio.resampling", version=2)
+    def _resampling_recipe_v2(self: T_Processing, target_sr: float) -> T_Processing:
+        """Replay the released Recipe v2, which followed more digits of the ratio."""
+        from wandas.processing.temporal import _RecipeReSamplingV2
+
+        operation = _RecipeReSamplingV2(self.sampling_rate, target_sr=target_sr)
+        return cast(T_Processing, cast(Any, self)._apply_operation_instance(operation, operation_name="resampling"))
 
     @recipe_operation("wandas.audio.resampling", version=1)
     def _resampling_recipe_v1(self: T_Processing, target_sr: float) -> T_Processing:
@@ -1237,7 +1250,7 @@ class ChannelProcessingMixin:
             ),
         )
 
-    @recipe_operation("wandas.audio.loudness_zwtv", version=3, extras=("psychoacoustic",))
+    @recipe_operation("wandas.audio.loudness_zwtv", version=4, extras=("psychoacoustic",))
     def loudness_zwtv(self: T_Processing, field_type: Literal["free", "diffuse"] = "free") -> T_Processing:
         """
         Calculate time-varying loudness using Zwicker method (ISO 532-1:2017).
@@ -1311,6 +1324,14 @@ class ChannelProcessingMixin:
         """
         result = _apply_psychoacoustic(self, "loudness_zwtv", field_type=field_type)
         return cast(T_Processing, result)
+
+    @recipe_operation("wandas.audio.loudness_zwtv", version=3, extras=("psychoacoustic",))
+    def _loudness_zwtv_recipe_v3(self: T_Processing, field_type: Literal["free", "diffuse"] = "free") -> T_Processing:
+        """Replay released Recipe v3, which lowered rates above 48 kHz with resampling v2."""
+        from wandas.processing.psychoacoustic import _RecipeLoudnessZwtvV3
+
+        operation = _RecipeLoudnessZwtvV3(self.sampling_rate, field_type=field_type)
+        return cast(T_Processing, _apply_psychoacoustic_operation(self, "loudness_zwtv", operation))
 
     @recipe_operation("wandas.audio.loudness_zwtv", version=2, extras=("psychoacoustic",))
     def _loudness_zwtv_recipe_v2(self: T_Processing, field_type: Literal["free", "diffuse"] = "free") -> T_Processing:
@@ -1661,7 +1682,7 @@ class ChannelProcessingMixin:
         result = self._apply_named_operation("fade", fade_ms=fade_ms)
         return cast(T_Processing, result)
 
-    @recipe_operation("wandas.audio.sharpness_din", version=3, extras=("psychoacoustic",))
+    @recipe_operation("wandas.audio.sharpness_din", version=4, extras=("psychoacoustic",))
     def sharpness_din(
         self: T_Processing,
         weighting: Literal["din", "aures", "bismarck", "fastl"] = "din",
@@ -1729,6 +1750,18 @@ class ChannelProcessingMixin:
         )
         result = _apply_psychoacoustic(self, "sharpness_din", weighting=weighting, field_type=field_type)
         return cast(T_Processing, result)
+
+    @recipe_operation("wandas.audio.sharpness_din", version=3, extras=("psychoacoustic",))
+    def _sharpness_din_recipe_v3(
+        self: T_Processing,
+        weighting: Literal["din", "aures", "bismarck", "fastl"] = "din",
+        field_type: Literal["free", "diffuse"] = "free",
+    ) -> T_Processing:
+        """Replay released Recipe v3, which lowered rates above 48 kHz with resampling v2."""
+        from wandas.processing.psychoacoustic import _RecipeSharpnessDinV3
+
+        operation = _RecipeSharpnessDinV3(self.sampling_rate, weighting=weighting, field_type=field_type)
+        return cast(T_Processing, _apply_psychoacoustic_operation(self, "sharpness_din", operation))
 
     @recipe_operation("wandas.audio.sharpness_din", version=2, extras=("psychoacoustic",))
     def _sharpness_din_recipe_v2(

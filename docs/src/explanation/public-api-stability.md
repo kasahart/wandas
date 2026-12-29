@@ -137,3 +137,9 @@ API詳細は生成された[API Reference](../api/index.md)とPython docstring�
   operation version 3; released versions 1 and 2 replay the earlier filter.
   Readers without version 3 reject new Recipes at load time. The Recipe
   document schema is unchanged.
+- `resampling()` takes a ratio that is not simple to 8 significant digits. New
+  Recipes use operation version 3, and those of `loudness_zwtv()` and
+  `sharpness_din()`, which lower rates above 48 kHz the same way, version 4;
+  released versions 2 and 3 replay the longer ratio, or the FFT method for rates
+  that are almost equal. Readers without the new versions reject new Recipes at
+  load time. The Recipe document schema is unchanged.
