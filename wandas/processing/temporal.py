@@ -644,6 +644,8 @@ class ReSampling(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
 
     def _resample_poly(self, x: NDArrayReal, up: int, down: int) -> NDArrayReal:
         dtype = self._output_dtype(x.dtype)
+        if up == down:
+            return x.astype(dtype)  # resample_poly would return integers unconverted.
         if _filter_table_saves_memory(up, down):
             return _resample_with_filter_table(x, up, down).astype(dtype, copy=False)
         window = _anti_alias_filter(up, down, dtype)

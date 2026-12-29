@@ -952,6 +952,14 @@ class TestReSampling:
         assert result_da.dtype == np.float64
         assert result.dtype == np.float64
 
+    @pytest.mark.parametrize("target_sr", [48_000.0, 48_000.0001])
+    def test_resampling_integers_without_a_change_of_rate_gives_the_reported_dtype(self, target_sr: float) -> None:
+        data = np.array([[0, 1000, -1000, 500]], dtype=np.int16)
+        lazy = ReSampling(48_000.0, target_sr).process(da_from_array(data, chunks=(1, -1)))
+        result = lazy.compute()
+        assert result.dtype == lazy.dtype == np.float64
+        np.testing.assert_array_equal(result[:, :4], data)
+
     def test_resampling_upsample_shape_mono(self, pure_sine_440hz_dask: tuple[DaArray, int]) -> None:
         """Upsample 16 kHz -> 32 kHz doubles sample count."""
         dask_input, sr = pure_sine_440hz_dask
