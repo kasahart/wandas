@@ -105,6 +105,7 @@ def _printed_times(rate: float, decimals: int, samples: int, start: float = 0.0)
     [
         (48_000.0, 5, 4_800),
         (44_100.0, 6, 4_410),
+        (44_100.0, 5, 441),  # 44100.58 Hz fits best; 44100 Hz is the only whole rate that fits.
         (8_000.0, 4, 800),  # Every fourth time lies halfway between two printed ones.
         (96_000.0, 5, 96_000),
         (44_100.5, 9, 44_100),
