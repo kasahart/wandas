@@ -222,7 +222,7 @@ runner differ by up to about 20 %. `Operation Benchmark`はPR laneの外で毎�
 
 ```bash
 gh workflow run operation-benchmark.yml --repo kasahart/wandas --ref main \
-  -f base=v0.16.0 -f candidate=main
+  -f base=v0.17.0 -f candidate=main
 ```
 
 ### Pyodide checks / Pyodideの検証
