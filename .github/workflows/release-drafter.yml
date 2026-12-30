@@ -8,7 +8,8 @@ on:
     # branches to consider in the event; optional, defaults to all
     branches:
       - main
-  # pull_request event is required only for autolabeler
+  # On a pull request the action only reads: it reports a mistake in
+  # .github/release-drafter.yml and drafts nothing.
   pull_request:
     types: [opened, reopened, synchronize]
 
@@ -20,9 +21,7 @@ jobs:
     permissions:
       # write permission is required to create or update a draft GitHub Release
       contents: write
-      # write permission is required for autolabeler
-      # otherwise, read permission is required at least
-      pull-requests: write
+      pull-requests: read
     runs-on: ubuntu-latest
     steps:
       # (Optional) GitHub Enterprise requires GITHUB_TOKEN to be passed

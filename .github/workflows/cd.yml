@@ -188,6 +188,7 @@ jobs:
                 # token: ${{ secrets.GITHUB_TOKEN }}
                 tag_name: ${{ github.ref_name }} # トリガーとなったタグ名を使用
                 generate_release_notes: true # リリースノートを自動生成
+                append_body: true # 公開時に書いた本文を残し、その下に足す (これがないと v3.0.5 以降は本文を置き換える)
                 files: dist/* # distディレクトリ内の全ファイル (署名含む) をアップロード
               env:
                 GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # パーミッションで与えられたトークンを使用
