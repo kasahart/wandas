@@ -116,6 +116,7 @@ nav:
       - Spectral Numerical Contracts: explanation/spectral-numerical-contracts.md
   - Release Notes:
       - Unreleased: release-notes/unreleased.md
+      - Wandas 0.18.0: release-notes/v0.18.0.md
       - Wandas 0.17.0: release-notes/v0.17.0.md
       - Wandas 0.16.0: release-notes/v0.16.0.md
       - Wandas 0.15.0: release-notes/v0.15.0.md
