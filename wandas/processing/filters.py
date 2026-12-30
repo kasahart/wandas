@@ -46,7 +46,10 @@ def _validate_cutoff(cutoff: float, sampling_rate: float, label: str = "Cutoff")
 
 
 class _ButterworthFilter(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
-    """Shared base for the zero-phase Butterworth filters; takes a single cutoff (high-pass/low-pass)."""
+    """Shared base for the zero-phase Butterworth filters.
+
+    It takes a single cutoff (high-pass/low-pass); the filters of a band replace the cutoff with two.
+    """
 
     _btype: str  # SciPy filter type — set by subclasses
     _display: str  # set by subclasses
