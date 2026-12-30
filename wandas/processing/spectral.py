@@ -1,9 +1,10 @@
 import logging
 import math
 import numbers
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal, cast
 
+import dask.array as da
 import numpy as np
 import scipy
 from dask.array.core import Array as DaArray
@@ -952,6 +953,11 @@ class ISTFT(AudioOperation[NDArrayComplex, NDArrayReal]):
 # Upper bound on segment-spectrum elements per ``scipy.signal.welch`` call
 # (lanes x segments x n_fft); 2**22 is 32 MiB of float64 per array SciPy builds.
 _WELCH_RUN_ELEMENTS = 2**22
+
+
+def power_average(amplitudes: Sequence[DaArray]) -> DaArray:
+    """Return the lazy ``sqrt(mean(amplitude ** 2))`` over equally weighted amplitude spectra."""
+    return da.sqrt((abs(da.stack(list(amplitudes))) ** 2).mean(axis=0))
 
 
 def welch_length_advice(n_samples: int, segments: int) -> str:

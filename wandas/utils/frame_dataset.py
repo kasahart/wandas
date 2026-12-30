@@ -991,7 +991,8 @@ class ChannelFrameDataset(FrameDataset[ChannelFrame]):
 
         Raises:
             ValueError: If the dataset is empty, a recording failed to load or
-                transform, or the recordings differ in sampling rate, channel
+                transform, a recording is shorter than the window, or the
+                recordings differ in sampling rate, channel
                 labels, units, dB references or level kinds.
 
         Examples:
@@ -1008,14 +1009,20 @@ class ChannelFrameDataset(FrameDataset[ChannelFrame]):
                 f"  Got: {len(failed)} of {len(frames)} failed: {', '.join(failed)}\n"
                 "Fix these files or build the dataset without them, so the average covers what you expect."
             )
-        return _power_average(
-            [
-                frame.welch(n_fft=n_fft, hop_length=hop_length, win_length=win_length, window=window)
-                for frame in frames
-                if frame is not None
-            ],
-            names=[str(lazy_frame.file_path) for lazy_frame in self._lazy_frames],
-        )
+        names = [str(lazy_frame.file_path) for lazy_frame in self._lazy_frames]
+        window_samples = n_fft if win_length is None else win_length
+        spectra: list[SpectralFrame] = []
+        for frame, name in zip(cast("list[ChannelFrame]", frames), names, strict=True):
+            if frame.n_samples < window_samples:
+                # welch() would analyse it with a shorter window, so its frequency resolution would differ.
+                raise ValueError(
+                    "Cannot average the spectra: a recording is shorter than the analysis window\n"
+                    f"  Got: {frame.n_samples} samples in {name}\n"
+                    f"  Expected: at least {window_samples} samples\n"
+                    "Use a smaller n_fft (or win_length) or build the dataset without it."
+                )
+            spectra.append(frame.welch(n_fft=n_fft, hop_length=hop_length, win_length=win_length, window=window))
+        return _power_average(spectra, names=names)
 
     def stft(
         self,

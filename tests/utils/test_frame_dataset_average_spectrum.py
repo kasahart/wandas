@@ -109,3 +109,27 @@ def test_recordings_measured_differently_are_not_averaged(tmp_path: Path, change
     assert isinstance(dataset, ChannelFrameDataset)
     with pytest.raises(ValueError, match=message):
         dataset.average_spectrum(n_fft=1000)
+
+
+def test_a_recording_shorter_than_the_window_is_named(tmp_path: Path) -> None:
+    # welch() accepts 900 samples for a 1000-sample window by shortening the window.
+    paths = [_write(tmp_path / "long.wav", _tone(0.1)), _write(tmp_path / "short.wav", _tone(0.1, 900 / _SR))]
+    with pytest.raises(ValueError, match=r"900 samples in .*short\.wav"):
+        wd.from_files(paths).average_spectrum(n_fft=1000)
+
+
+def test_shared_annotations_are_kept_including_arrays(tmp_path: Path) -> None:
+    paths = [_write(tmp_path / f"{index}.wav", _tone(0.1)) for index in range(2)]
+
+    def annotate(frame: wd.ChannelFrame) -> wd.ChannelFrame:
+        take = Path(frame.metadata["_source_file"]).stem
+        frame = frame.with_metadata({"positions": np.array([1.0, 2.0]), "takes": np.array([int(take), 9])})
+        return frame.with_channel_extra(0, {"sensor": "A1", "take": take})
+
+    dataset = wd.from_files(paths).apply(annotate)
+    assert isinstance(dataset, ChannelFrameDataset)
+    average = dataset.average_spectrum(n_fft=1000)
+
+    assert list(average.metadata) == ["positions"]
+    np.testing.assert_array_equal(average.metadata["positions"], [1.0, 2.0])
+    assert dict(average.channels[0].extra) == {"sensor": "A1"}
