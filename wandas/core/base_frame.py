@@ -72,6 +72,14 @@ S_Out = TypeVar("S_Out", bound="BaseFrame[Any]")
 QueryType = str | Pattern[str] | Callable[["ChannelMetadata"], bool] | dict[str, Any]
 
 
+def describe_channels(frame: "BaseFrame[Any]") -> list[dict[str, Any]]:
+    """Return what each channel's values mean, as plain values."""
+    return [
+        {"label": channel.label, "level": channel.calibration.level, **channel.calibration.to_dict()}
+        for channel in frame._channel_metadata
+    ]
+
+
 def _normalize_frame_label(value: object) -> str:
     """Return the canonical Frame label without coercing runtime input."""
     if value is not None and not isinstance(value, str):
@@ -691,6 +699,8 @@ class BaseFrame(ABC, Generic[T]):
         del self._pending_channel_ids
         del self._pending_sampling_rate
         self._previous = previous
+        if lineage is None:
+            self._note_source("memory")
 
         try:
             # Display information for newer dask versions
@@ -1117,13 +1127,55 @@ class BaseFrame(ABC, Generic[T]):
 
     @property
     def operation_history(self) -> list[dict[str, Any]]:
-        """Return the sole public, JSON-safe provenance projection."""
+        """Return the operations and the arguments given to them, as JSON-safe records."""
         return lineage_history(self._lineage)
 
     @property
     def lineage(self) -> LineageNode:
         """Return runtime computation lineage for this frame."""
         return self._lineage
+
+    def _note_source(self, kind: str, file: str | None = None, read: Mapping[str, Any] | None = None) -> None:
+        """Describe on the source node where the samples of this new Frame came from."""
+        self._lineage.source.update(
+            kind=kind,
+            file=file,
+            read=dict(read or {}),
+            frame=type(self).__name__,
+            shape=list(self._xr.shape),
+            sampling_rate=self.sampling_rate,
+            channels=describe_channels(self),
+        )
+
+    def provenance(self, *, hash_files: bool = False) -> dict[str, Any]:
+        """Return what these values were computed from, how, and with which versions.
+
+        The record is a plain JSON-safe dictionary, to be saved beside a result:
+
+        - ``inputs``: each source with its kind (``"file"``, ``"wdf"``, ``"url"`` or
+          ``"memory"``), file, sampling rate, shape and channels (label, unit, dB
+          reference, level kind and calibration factor). A WDF file also lists the
+          ``earlier_steps`` saved in it.
+        - ``steps``: each operation in order with the inputs it took. ``settings``
+          holds the arguments of the call; one that was omitted has its default
+          value and ``"default": true``. ``computed_with`` holds the settings that
+          the numerical code used, so a hop length of ``None`` is a number there.
+        - ``result``: type, shape, sampling rate and channels of this Frame.
+        - ``environment``: versions of Python, Wandas, NumPy and SciPy.
+
+        It is a record to read, not one to run again; use a Recipe for that.
+        Building it does not compute the samples.
+
+        Args:
+            hash_files: Add the SHA-256 of every local input file. This reads the
+                files as they are now, so call it when the values are computed.
+
+        Raises:
+            FileNotFoundError: If ``hash_files`` is true and an input file is gone.
+        """
+        from wandas.pipeline.provenance import provenance_record
+
+        return provenance_record(self, hash_files=hash_files)
 
     def _required_semantic_lineage(self) -> LineageNode:
         """Return the active authoritative lineage or reject an internal bypass."""

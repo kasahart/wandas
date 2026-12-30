@@ -465,6 +465,7 @@ def load(path: str | Path) -> BaseFrame[Any]:
         str(name): np.asarray(coordinate.values) for name, coordinate in dataset.coords.items() if name != "channel"
     }
     restore_frame_coordinates(frame, coordinates)
+    frame._note_source("wdf", file=str(source.resolve()))
     return frame
 
 

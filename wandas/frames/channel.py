@@ -1950,6 +1950,16 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
                 cf._set_channel_labels(ch_labels)
             if ch_units is not None:
                 cf._set_channel_units([ch_units] * cf.n_channels if isinstance(ch_units, str) else ch_units)
+            cf._note_source(
+                "url" if downloaded_from_url else "file" if path_obj is not None else "memory",
+                file=source_file,
+                read={
+                    "channels": list(channels_to_load),
+                    "start_sample": start_idx,
+                    "n_samples": frames_to_read,
+                    **{name: str(value) if name == "dtype" else value for name, value in data_kwargs.items()},
+                },
+            )
         except Exception:
             if download_owner is not None:
                 download_owner.cleanup()
