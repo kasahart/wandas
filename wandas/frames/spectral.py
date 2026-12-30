@@ -14,7 +14,9 @@ from wandas.utils.types import NDArrayComplex, NDArrayReal
 
 from ..core.base_frame import BaseFrame
 from ..core.metadata import ChannelMetadata, _warn_from_caller
-from ..processing.spectral import narrow_noct_bands_message, validate_noct_recipe_params
+from ..processing.base import _config_values_equal
+from ..processing.semantic import InputBinding, LineageNode, SemanticOperation, freeze_params
+from ..processing.spectral import narrow_noct_bands_message, power_average, validate_noct_recipe_params
 from .mixins.spectral_properties_mixin import SpectralPropertiesMixin
 
 if TYPE_CHECKING:
@@ -746,3 +748,73 @@ class SpectralFrame(SpectralPropertiesMixin, BaseFrame[NDArrayComplex]):
         print(f"  Frequency resolution (ΔF): {delta_f:.1f} Hz")
         print(f"  Channel labels: {self.labels}")
         self._print_operation_history()
+
+
+def _power_average(spectra: Sequence[SpectralFrame], *, names: Sequence[str]) -> SpectralFrame:
+    """Return ``sqrt(mean(|X| ** 2))`` over spectra of recordings of one condition.
+
+    ``names`` identify the recordings in error messages. The spectra must come
+    from the same analysis settings.
+    """
+    if not spectra:
+        raise ValueError("Cannot average the spectra: there are no recordings")
+    first = spectra[0]
+    expected = _comparable_state(first)
+    for spectrum, name in zip(spectra[1:], names[1:], strict=True):
+        for what, got, want in zip(
+            ("sampling rate", "channels (label, unit, dB reference, level kind)"),
+            _comparable_state(spectrum),
+            expected,
+            strict=True,
+        ):
+            if got != want:
+                raise ValueError(
+                    f"Cannot average the spectra: the recordings differ in {what}\n"
+                    f"  Got: {got} in {name}\n"
+                    f"  Expected: {want} as in {names[0]}\n"
+                    "Average only recordings measured in the same way."
+                )
+    operation = SemanticOperation(
+        "wandas.dataset.average_spectrum",
+        1,
+        tuple(InputBinding(f"recording_{index}", "frame") for index in range(len(spectra))),
+        freeze_params({}),
+    )
+    return SpectralFrame(
+        data=power_average([spectrum._effective_data for spectrum in spectra]),
+        sampling_rate=first.sampling_rate,
+        n_fft=first.n_fft,
+        window=first.window,
+        win_length=first.win_length,
+        label=f"Power average of {len(spectra)} recordings",
+        metadata=_shared_entries([spectrum.metadata for spectrum in spectra]),
+        channel_metadata=[
+            {
+                **channel,
+                "extra": _shared_entries([spectrum.channels[index].extra for spectrum in spectra]),
+            }
+            for index, channel in enumerate(first._metadata_after_analysis())
+        ],
+        lineage=LineageNode(
+            operation,
+            tuple(spectrum.lineage for spectrum in spectra),
+            recipe_error="An average over a dataset has no fixed number of inputs, so a Recipe cannot replay it",
+        ),
+    )
+
+
+def _comparable_state(spectrum: SpectralFrame) -> tuple[float, list[tuple[str, str, float, str]]]:
+    """Return the sampling rate and what each channel's values mean."""
+    return spectrum.sampling_rate, [
+        (channel.label, channel.unit, channel.ref, channel.calibration.level) for channel in spectrum.channels
+    ]
+
+
+def _shared_entries(entries: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """Return the entries that every mapping holds with the same value."""
+    first, *others = entries
+    return {
+        key: value
+        for key, value in first.items()
+        if all(key in other and _config_values_equal(other[key], value) for other in others)
+    }

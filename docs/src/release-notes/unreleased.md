@@ -4,6 +4,13 @@ Changes after [Wandas 0.17.0](v0.17.0.md).
 
 0.17.0以降の変更です。
 
+## Added / 追加
+
+- `ChannelFrameDataset.average_spectrum()` returns the power average of the
+  spectra of every recording in a dataset.
+  `ChannelFrameDataset.average_spectrum()`が、データセットの全録音のスペクトルをパワーで
+  平均して返します。
+
 ## Changed / 変更
 
 - `resampling()` takes the ratio of measured rates, such as 44100.12345 Hz to

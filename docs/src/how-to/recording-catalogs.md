@@ -135,6 +135,34 @@ metadataに`trigger_index`（録音内のイベントID）と`trigger_time`（�
 他のDataset変換と違い項目ごとの遅延にはなりませんが、切り出した区間は遅延のままです。
 読込や変換に失敗した録音はヒットを出さず警告に示され、録音に収まらないイベントの警告にも録音が示されます。未知のチャンネル名などトリガー自体のエラーは例外になります。
 
+## Average the spectra of one condition / 同じ条件の録音のスペクトルを平均する
+
+`average_spectrum()` analyses every recording with `ChannelFrame.welch()` and
+returns one spectrum, averaged by power:
+
+```python
+import pandas as pd
+import wandas as wd
+
+table = pd.DataFrame({"audio": ["reference.wav", "motor.wav"], "condition": ["before", "after"]})
+runs = wd.from_table(table, path_column="audio")
+before = runs.select(condition="before").average_spectrum()
+after = runs.select(condition="after").average_spectrum()
+```
+
+Power here means the squared amplitude. The mean of the amplitudes or of the
+decibel values is lower whenever the recordings differ in level: when one of three
+recordings is 12 dB louder, by 1.8 dB and 3.7 dB. Every recording has the same
+weight, whatever its length. A recording that cannot be read, that is shorter than
+the analysis window, or that differs in sampling rate, channel labels, units, dB
+references or level kinds, is an error.
+
+`average_spectrum()`は各録音を`ChannelFrame.welch()`で分析し、パワー（振幅の2乗）で平均した
+1つのスペクトルを返します。振幅やdB値をそのまま平均すると、録音ごとにレベルが違うときに低い値になります。
+3本のうち1本が12 dB大きい場合、それぞれ1.8 dBと3.7 dB低くなります。長さに関係なく、どの録音も
+同じ重みです。読めない録音、分析窓より短い録音や、サンプリング周波数、チャンネル名、単位、dBの基準、レベルの種類が違う録音が
+あるときはエラーになります。
+
 ## Keep sources available until computation / 計算まで音源を保持する
 
 Construction, metadata summaries, `select()`, and `sample()` do not open audio

@@ -15,6 +15,7 @@ from wandas.core.default_dtype import resolve_dtype
 from wandas.frames._dataset_inputs import _RESERVED_METADATA_KEYS, _file_items, _InputItems, _table_items
 from wandas.frames._frame_time import TimeReference, TimeValue
 from wandas.frames.channel import ChannelFrame
+from wandas.frames.spectral import SpectralFrame, _power_average
 from wandas.frames.spectrogram import SpectrogramFrame
 from wandas.io.readers import supported_formats
 from wandas.processing.trigger import TriggerSlope
@@ -955,6 +956,73 @@ class ChannelFrameDataset(FrameDataset[ChannelFrame]):
             lazy_frame.is_loaded = True
             lazy_frame.load_attempted = True
         return result
+
+    def average_spectrum(
+        self,
+        n_fft: int = 2048,
+        hop_length: int | None = None,
+        win_length: int | None = None,
+        window: str = "hann",
+    ) -> SpectralFrame:
+        """Average the spectra of every recording into one spectrum, by power.
+
+        Each recording is analysed with :meth:`ChannelFrame.welch` and the
+        squared amplitudes are averaged across the recordings, frequency by
+        frequency and channel by channel: ``sqrt(mean(amplitude ** 2))``.
+        Averaging the amplitudes or the decibel values instead reads lower
+        whenever the recordings differ in level.
+
+        Every recording has the same weight, whatever its length, and a
+        recording listed twice counts twice. This call opens every recording;
+        the samples are read and transformed only when the result is computed.
+
+        Args:
+            n_fft: Number of FFT points. Default is 2048.
+            hop_length: Number of samples between segments. Default is
+                ``win_length // 4``.
+            win_length: Window length. Default is ``n_fft``.
+            window: Window type. Default is ``"hann"``.
+
+        Returns:
+            A lazy SpectralFrame in the same peak-amplitude scale as
+                :meth:`ChannelFrame.welch`. It keeps the metadata entries that
+                every recording shares. It cannot be extracted as a Recipe,
+                because a Recipe has a fixed number of inputs.
+
+        Raises:
+            ValueError: If the dataset is empty, a recording failed to load or
+                transform, a recording is shorter than the window, or the
+                recordings differ in sampling rate, channel
+                labels, units, dB references or level kinds.
+
+        Examples:
+            >>> import wandas as wd
+            >>> runs = wd.from_table("runs.csv", path_column="audio")
+            >>> before = runs.select(condition="before").average_spectrum()
+            >>> after = runs.select(condition="after").average_spectrum()
+        """
+        frames = [self._ensure_loaded(index) for index in _progress(range(len(self._lazy_frames)), desc="Opening")]
+        failed = [str(self._lazy_frames[index].file_path) for index, frame in enumerate(frames) if frame is None]
+        if failed:
+            raise ValueError(
+                "Cannot average the spectra: some recordings failed to load or transform\n"
+                f"  Got: {len(failed)} of {len(frames)} failed: {', '.join(failed)}\n"
+                "Fix these files or build the dataset without them, so the average covers what you expect."
+            )
+        names = [str(lazy_frame.file_path) for lazy_frame in self._lazy_frames]
+        window_samples = n_fft if win_length is None else win_length
+        spectra: list[SpectralFrame] = []
+        for frame, name in zip(cast("list[ChannelFrame]", frames), names, strict=True):
+            if frame.n_samples < window_samples:
+                # welch() would analyse it with a shorter window, so its frequency resolution would differ.
+                raise ValueError(
+                    "Cannot average the spectra: a recording is shorter than the analysis window\n"
+                    f"  Got: {frame.n_samples} samples in {name}\n"
+                    f"  Expected: at least {window_samples} samples\n"
+                    "Use a smaller n_fft (or win_length) or build the dataset without it."
+                )
+            spectra.append(frame.welch(n_fft=n_fft, hop_length=hop_length, win_length=win_length, window=window))
+        return _power_average(spectra, names=names)
 
     def stft(
         self,
