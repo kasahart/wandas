@@ -13,7 +13,7 @@ from wandas.processing.effects import (
     Normalize,
     RemoveDC,
 )
-from wandas.processing.filters import AWeighting, BandPassFilter, HighPassFilter, LowPassFilter
+from wandas.processing.filters import AWeighting, BandPassFilter, BandStopFilter, HighPassFilter, LowPassFilter
 from wandas.processing.spectral import (
     CSD,
     FFT,
@@ -48,6 +48,12 @@ _DISPLAY_NAME_CASES = (
         {"low_cutoff": 500, "high_cutoff": 2_000},
         "bpf",
         id="band-pass",
+    ),
+    pytest.param(
+        BandStopFilter,
+        {"low_cutoff": 500, "high_cutoff": 2_000},
+        "bsf",
+        id="band-stop",
     ),
     pytest.param(AWeighting, {}, "Aw", id="a-weighting"),
     pytest.param(FFT, {}, "FFT", id="fft"),

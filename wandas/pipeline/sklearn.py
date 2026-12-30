@@ -215,6 +215,25 @@ class BandPassFilter(WandasOperationTransformer):
         super().__init__("band_pass_filter")
 
 
+class BandStopFilter(WandasOperationTransformer):
+    """Stateless sklearn adapter for ``Frame.band_stop_filter``.
+
+    Args:
+        low_cutoff: Lower cutoff frequency in hertz.
+        high_cutoff: Upper cutoff frequency in hertz.
+        order: Filter order.
+    """
+
+    _param_names = ("low_cutoff", "high_cutoff", "order")
+
+    def __init__(self, low_cutoff: float, high_cutoff: float, order: int = 4) -> None:
+        """Initialize band-stop filter parameters."""
+        self.low_cutoff = low_cutoff
+        self.high_cutoff = high_cutoff
+        self.order = order
+        super().__init__("band_stop_filter")
+
+
 class Normalize(WandasOperationTransformer):
     """Stateless sklearn adapter for ``Frame.normalize``.
 
@@ -254,6 +273,7 @@ class RemoveDC(WandasOperationTransformer):
 
 __all__ = [
     "BandPassFilter",
+    "BandStopFilter",
     "HighPassFilter",
     "LowPassFilter",
     "Normalize",

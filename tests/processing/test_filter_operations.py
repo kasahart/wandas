@@ -10,6 +10,7 @@ from wandas.processing.base import create_operation, get_operation
 from wandas.processing.filters import (
     AWeighting,
     BandPassFilter,
+    BandStopFilter,
     HighPassFilter,
     LowPassFilter,
 )
@@ -468,6 +469,61 @@ class TestBandPassFilter:
         np.testing.assert_allclose(result, expected)
 
 
+class TestBandStopFilter:
+    """Band-stop filter: parameters, what it removes, and SciPy as the reference."""
+
+    _LOW = 300.0
+    _HIGH = 1000.0
+
+    def test_bandstop_registry_name_and_default_order(self) -> None:
+        operation = create_operation("bandstop_filter", _SR, low_cutoff=self._LOW, high_cutoff=self._HIGH)
+
+        assert type(operation) is BandStopFilter
+        assert (operation.low_cutoff, operation.high_cutoff, operation.order) == (self._LOW, self._HIGH, 4)
+
+    @pytest.mark.parametrize(
+        ("low", "high", "message"),
+        [
+            (0, 1000, r"Lower cutoff frequency out of valid range"),
+            (300, _SR / 2, r"Higher cutoff frequency out of valid range"),
+            (1000, 500, r"Invalid bandstop filter cutoff frequencies[\s\S]*bandstop filter removes frequencies"),
+            (500, 500, r"Invalid bandstop filter cutoff frequencies"),
+        ],
+    )
+    def test_bandstop_invalid_cutoffs_are_refused(self, low: float, high: float, message: str) -> None:
+        with pytest.raises(ValueError, match=message):
+            BandStopFilter(_SR, low, high)
+
+    def test_bandstop_removes_the_band_and_keeps_the_rest(
+        self, composite_100_500_1500hz_dask: tuple[DaArray, int]
+    ) -> None:
+        """500 Hz (in the band) loses more than 60 dB; 100 Hz and 1500 Hz keep their level within 0.1 dB."""
+        dask_input, sr = composite_100_500_1500hz_dask
+        source = dask_input.compute()
+
+        result = BandStopFilter(sr, self._LOW, self._HIGH).process(dask_input).compute()
+
+        # The middle half: the ends carry the transients of the two passes. Every tone has whole periods in it.
+        middle = slice(sr // 4, sr // 4 + sr // 2)
+        before = np.abs(np.fft.rfft(source[0, middle]))
+        after = np.abs(np.fft.rfft(result[0, middle]))
+        freqs = np.fft.rfftfreq(sr // 2, 1 / sr)
+        change_db = {
+            f: 20 * np.log10(after[i] / before[i]) for f in (100, 500, 1500) if (i := int(np.argmin(abs(freqs - f))))
+        }
+        assert change_db[500] < -60
+        assert abs(change_db[100]) < 0.1
+        assert abs(change_db[1500]) < 0.1
+
+    def test_bandstop_matches_scipy_sosfiltfilt(self, composite_100_500_1500hz_dask: tuple[DaArray, int]) -> None:
+        dask_input, sr = composite_100_500_1500hz_dask
+
+        result = BandStopFilter(sr, self._LOW, self._HIGH, order=3).process(dask_input).compute()
+
+        sos = signal.butter(3, [self._LOW, self._HIGH], btype="bandstop", output="sos", fs=sr)
+        np.testing.assert_allclose(result, signal.sosfiltfilt(sos, dask_input.compute(), axis=1))
+
+
 class TestButterworthNumericalStability:
     """High orders, low normalized cutoffs and short inputs stay finite and correct."""
 
@@ -479,11 +535,12 @@ class TestButterworthNumericalStability:
             HighPassFilter(48_000, 100.0, order=8),
             LowPassFilter(48_000, 100.0, order=8),
             BandPassFilter(48_000, 100.0, 200.0, order=4),
+            BandStopFilter(48_000, 100.0, 200.0, order=4),
         ],
-        ids=["hpf-order8-100Hz", "lpf-order8-100Hz", "bpf-order4-100-200Hz"],
+        ids=["hpf-order8-100Hz", "lpf-order8-100Hz", "bpf-order4-100-200Hz", "bsf-order4-100-200Hz"],
     )
     def test_low_cutoff_high_order_output_is_finite(
-        self, operation: HighPassFilter | LowPassFilter | BandPassFilter
+        self, operation: HighPassFilter | LowPassFilter | BandPassFilter | BandStopFilter
     ) -> None:
         """The expanded (b, a) form diverged to NaN for all samples here."""
         x = np.random.default_rng(0).standard_normal((1, 4 * self._FS))

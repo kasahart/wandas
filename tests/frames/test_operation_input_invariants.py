@@ -94,6 +94,7 @@ CASES: dict[str, Case] = {
     "high_pass_filter": Case(lambda f: f.high_pass_filter(100)),
     "low_pass_filter": Case(lambda f: f.low_pass_filter(2000)),
     "band_pass_filter": Case(lambda f: f.band_pass_filter(100, 2000)),
+    "band_stop_filter": Case(lambda f: f.band_stop_filter(100, 2000)),
     "normalize": Case(lambda f: f.normalize()),
     "remove_dc": Case(lambda f: f.remove_dc()),
     "envelope": Case(lambda f: f.envelope()),

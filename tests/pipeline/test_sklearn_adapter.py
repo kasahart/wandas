@@ -13,6 +13,7 @@ from wandas.frames.channel import ChannelFrame  # noqa: E402
 from wandas.pipeline import RecipePlan  # noqa: E402
 from wandas.pipeline.sklearn import (  # noqa: E402
     BandPassFilter,
+    BandStopFilter,
     HighPassFilter,
     LowPassFilter,
     Normalize,
@@ -100,11 +101,12 @@ def test_sklearn_pipeline_transform_applies_wandas_operations_in_order() -> None
 
 def test_named_transformers_expose_expected_sklearn_params() -> None:
     assert LowPassFilter(cutoff=1000.0).get_params() == {"cutoff": 1000.0, "order": 4}
-    assert BandPassFilter(low_cutoff=100.0, high_cutoff=1000.0, order=2).get_params() == {
-        "low_cutoff": 100.0,
-        "high_cutoff": 1000.0,
-        "order": 2,
-    }
+    for band_filter in (BandPassFilter, BandStopFilter):
+        assert band_filter(low_cutoff=100.0, high_cutoff=1000.0, order=2).get_params() == {
+            "low_cutoff": 100.0,
+            "high_cutoff": 1000.0,
+            "order": 2,
+        }
     assert Normalize(norm=np.inf, axis=-1, threshold=None, fill=None).get_params() == {
         "norm": np.inf,
         "axis": -1,
@@ -123,6 +125,16 @@ def test_named_transformer_uses_declared_public_recipe_operation() -> None:
 
     assert type(replayed) is ChannelFrame
     np.testing.assert_allclose(channel_first_values(replayed), channel_first_values(result))
+
+
+def test_band_stop_transformer_equals_the_frame_method() -> None:
+    source = _frame()
+
+    result = BandStopFilter(low_cutoff=100.0, high_cutoff=1000.0, order=2).transform(source)
+
+    np.testing.assert_array_equal(
+        channel_first_values(result), channel_first_values(source.band_stop_filter(100.0, 1000.0, order=2))
+    )
 
 
 def test_generic_transformer_dispatches_declared_public_recipe_operation() -> None:
