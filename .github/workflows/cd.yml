@@ -124,9 +124,9 @@ jobs:
             name: python-package-distributions
             path: dist/
         - name: Publish distribution to PyPI
+          # 保存した鍵は使わない (Trusted Publishing)。PyPI の wandas の設定に、この
+          # リポジトリ、cd.yml、environment `pypi` を登録してある。名前を変えるときは登録も変える
           uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
-          with:
-            password: ${{secrets.PYPI_API_TOKEN}}
 
     verify-pypi-pyodide:
         name: Verify published package in Pyodide
