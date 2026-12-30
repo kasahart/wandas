@@ -726,6 +726,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#average-the-spectra-of-one-condition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Average the spectra of one condition / 同じ条件の録音のスペクトルを平均する
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#keep-sources-available-until-computation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2327,6 +2338,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#average-the-spectra-of-one-condition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Average the spectra of one condition / 同じ条件の録音のスペクトルを平均する
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#keep-sources-available-until-computation" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2469,6 +2491,28 @@ metadataに<code>trigger_index</code>（録音内のイベントID）と<code>tr
 ヒット数は検出するまで分からないため、この呼び出しは全録音のトリガーチャンネルを読み込みます。
 他のDataset変換と違い項目ごとの遅延にはなりませんが、切り出した区間は遅延のままです。
 読込や変換に失敗した録音はヒットを出さず警告に示され、録音に収まらないイベントの警告にも録音が示されます。未知のチャンネル名などトリガー自体のエラーは例外になります。</p>
+<h2 id="average-the-spectra-of-one-condition">Average the spectra of one condition / 同じ条件の録音のスペクトルを平均する<a class="headerlink" href="#average-the-spectra-of-one-condition" title="Permanent link">&para;</a></h2>
+<p><code>average_spectrum()</code> analyses every recording with <code>ChannelFrame.welch()</code> and
+returns one spectrum, averaged by power:</p>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">wandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">wd</span>
+
+<span class="n">table</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"audio"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"reference.wav"</span><span class="p">,</span> <span class="s2">"motor.wav"</span><span class="p">],</span> <span class="s2">"condition"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"before"</span><span class="p">,</span> <span class="s2">"after"</span><span class="p">]})</span>
+<span class="n">runs</span> <span class="o">=</span> <span class="n">wd</span><span class="o">.</span><span class="n">from_table</span><span class="p">(</span><span class="n">table</span><span class="p">,</span> <span class="n">path_column</span><span class="o">=</span><span class="s2">"audio"</span><span class="p">)</span>
+<span class="n">before</span> <span class="o">=</span> <span class="n">runs</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">condition</span><span class="o">=</span><span class="s2">"before"</span><span class="p">)</span><span class="o">.</span><span class="n">average_spectrum</span><span class="p">()</span>
+<span class="n">after</span> <span class="o">=</span> <span class="n">runs</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">condition</span><span class="o">=</span><span class="s2">"after"</span><span class="p">)</span><span class="o">.</span><span class="n">average_spectrum</span><span class="p">()</span>
+</code></pre></div>
+<p>Power here means the squared amplitude. The mean of the amplitudes or of the
+decibel values is lower whenever the recordings differ in level: when one of three
+recordings is 12 dB louder, by 1.8 dB and 3.7 dB. Every recording has the same
+weight, whatever its length. A recording that cannot be read, that is shorter than
+the analysis window, or that differs in sampling rate, channel labels, units, dB
+references or level kinds, is an error.</p>
+<p><code>average_spectrum()</code>は各録音を<code>ChannelFrame.welch()</code>で分析し、パワー（振幅の2乗）で平均した
+1つのスペクトルを返します。振幅やdB値をそのまま平均すると、録音ごとにレベルが違うときに低い値になります。
+3本のうち1本が12 dB大きい場合、それぞれ1.8 dBと3.7 dB低くなります。長さに関係なく、どの録音も
+同じ重みです。読めない録音、分析窓より短い録音や、サンプリング周波数、チャンネル名、単位、dBの基準、レベルの種類が違う録音が
+あるときはエラーになります。</p>
 <h2 id="keep-sources-available-until-computation">Keep sources available until computation / 計算まで音源を保持する<a class="headerlink" href="#keep-sources-available-until-computation" title="Permanent link">&para;</a></h2>
 <p>Construction, metadata summaries, <code>select()</code>, and <code>sample()</code> do not open audio
 sources. Reading the catalog itself is separate from reading its audio files.
@@ -2530,7 +2574,7 @@ symlink対象の固定ではありません。NumPy浮動小数metadataはPython
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="November 24, 2026 15:03:35 UTC">November 24, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 30, 2026 10:04:44 UTC">December 30, 2026</span>
   </span>
 
     
