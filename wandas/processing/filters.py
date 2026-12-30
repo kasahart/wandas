@@ -4,6 +4,7 @@ from typing import Any
 import numpy as np
 import scipy
 import scipy.integrate
+from numpy.typing import ArrayLike
 
 from wandas.processing.base import (
     AudioOperation,
@@ -45,7 +46,10 @@ def _validate_cutoff(cutoff: float, sampling_rate: float, label: str = "Cutoff")
 
 
 class _ButterworthFilter(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
-    """Shared base for the zero-phase Butterworth filters; takes a single cutoff (high-pass/low-pass)."""
+    """Shared base for the zero-phase Butterworth filters.
+
+    It takes a single cutoff (high-pass/low-pass); the filters of a band replace the cutoff with two.
+    """
 
     _btype: str  # SciPy filter type — set by subclasses
     _display: str  # set by subclasses
@@ -85,6 +89,44 @@ class _ButterworthFilter(ChannelIndependentAudioOperation[NDArrayReal, NDArrayRe
         """Return a defensive copy of the second-order sections used for filtering."""
         return self._sos.copy()
 
+    def magnitude_response(self, frequencies: ArrayLike) -> NDArrayReal:
+        """Return the gain this filter applies at the given frequencies.
+
+        The filter runs forward and backward over :attr:`sos`, so the gain is that of
+        both passes: 0.5 (-6.02 dB) at a cutoff, not the 0.707 (-3.01 dB) of one pass.
+        It is the gain of a steady tone; at the ends of a recording the two passes
+        also leave transients.
+
+        Args:
+            frequencies: Frequencies in Hz, each from 0 to the Nyquist frequency.
+
+        Returns:
+            Linear amplitude gain (1 = unchanged, 0 = removed) in float64, one value per
+            frequency, in the shape of ``frequencies``. In decibels:
+            ``wandas.utils.util.amplitude_to_db(gain, ref=1.0)``.
+
+        Raises:
+            ValueError: If a frequency is negative, above the Nyquist frequency or not finite.
+
+        Examples:
+            >>> operation = LowPassFilter(48_000, cutoff=1_000)
+            >>> gain = operation.magnitude_response([100, 1_000])  # about 1 and 0.5
+        """
+        requested = np.asarray(frequencies, dtype=np.float64)
+        nyquist = self.sampling_rate / 2
+        outside = ~((requested >= 0) & (requested <= nyquist))
+        if outside.any():
+            raise ValueError(
+                f"Frequency out of valid range\n"
+                f"  Got: {requested[outside].flat[0]} Hz\n"
+                f"  Valid range: 0 <= frequency <= {nyquist} Hz (Nyquist frequency)\n"
+                f"A digital filter has no response of its own above half the sampling rate.\n"
+                f"Pass frequencies within this range"
+            )
+        _, one_pass = scipy.signal.freqz_sos(self._sos, worN=requested.ravel(), fs=self.sampling_rate)
+        gain: NDArrayReal = np.asarray(np.square(np.abs(one_pass)).reshape(requested.shape))
+        return gain
+
     @property
     def b(self) -> NDArrayReal:
         """Return the numerator of the equivalent transfer function.
@@ -116,7 +158,11 @@ class _ButterworthFilter(ChannelIndependentAudioOperation[NDArrayReal, NDArrayRe
 
 
 class HighPassFilter(_ButterworthFilter):
-    """High-pass filter operation"""
+    """High-pass filter operation
+
+    ``magnitude_response(frequencies)`` returns the gain it applies, forward and
+    backward passes together: 0.5 (-6.02 dB) at a cutoff.
+    """
 
     name = "highpass_filter"
     _btype = "high"
@@ -124,7 +170,11 @@ class HighPassFilter(_ButterworthFilter):
 
 
 class LowPassFilter(_ButterworthFilter):
-    """Low-pass filter operation"""
+    """Low-pass filter operation
+
+    ``magnitude_response(frequencies)`` returns the gain it applies, forward and
+    backward passes together: 0.5 (-6.02 dB) at a cutoff.
+    """
 
     name = "lowpass_filter"
     _btype = "low"
@@ -197,7 +247,11 @@ class _TwoCutoffButterworthFilter(_ButterworthFilter):
 
 
 class BandPassFilter(_TwoCutoffButterworthFilter):
-    """Band-pass filter operation"""
+    """Band-pass filter operation
+
+    ``magnitude_response(frequencies)`` returns the gain it applies, forward and
+    backward passes together: 0.5 (-6.02 dB) at a cutoff.
+    """
 
     name = "bandpass_filter"
     _btype = "band"
@@ -207,7 +261,11 @@ class BandPassFilter(_TwoCutoffButterworthFilter):
 
 
 class BandStopFilter(_TwoCutoffButterworthFilter):
-    """Band-stop filter operation"""
+    """Band-stop filter operation
+
+    ``magnitude_response(frequencies)`` returns the gain it applies, forward and
+    backward passes together: 0.5 (-6.02 dB) at a cutoff.
+    """
 
     name = "bandstop_filter"
     _btype = "bandstop"

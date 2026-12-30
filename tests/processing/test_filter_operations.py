@@ -13,6 +13,7 @@ from wandas.processing.filters import (
     BandStopFilter,
     HighPassFilter,
     LowPassFilter,
+    _ButterworthFilter,
 )
 
 # ---------------------------------------------------------------------------
@@ -522,6 +523,58 @@ class TestBandStopFilter:
 
         sos = signal.butter(3, [self._LOW, self._HIGH], btype="bandstop", output="sos", fs=sr)
         np.testing.assert_allclose(result, signal.sosfiltfilt(sos, dask_input.compute(), axis=1))
+
+
+_FILTERS_OF_EVERY_KIND = [
+    pytest.param(HighPassFilter(_SR, 1000.0), id="high-pass"),
+    pytest.param(LowPassFilter(_SR, 1000.0, order=3), id="low-pass"),
+    pytest.param(BandPassFilter(_SR, 500.0, 1000.0), id="band-pass"),
+    pytest.param(BandStopFilter(_SR, 500.0, 1000.0, order=2), id="band-stop"),
+]
+
+
+class TestMagnitudeResponse:
+    """The response a filter reports is the gain it applies."""
+
+    @pytest.mark.parametrize("operation", _FILTERS_OF_EVERY_KIND)
+    def test_response_is_the_gain_measured_on_filtered_sines(self, operation: _ButterworthFilter) -> None:
+        # Below, at and above each cutoff; whole periods in the middle second, away from the transients of the ends.
+        freqs = np.array([400.0, 500.0, 700.0, 1000.0, 1300.0, 2000.0])
+        sines = np.sin(2 * np.pi * freqs[:, np.newaxis] * np.arange(3 * _SR) / _SR)
+
+        filtered = operation.process(da.from_array(sines, chunks=(1, -1))).compute()
+
+        middle = slice(_SR, 2 * _SR)
+        measured = np.sqrt(np.mean(filtered[:, middle] ** 2, axis=1) / np.mean(sines[:, middle] ** 2, axis=1))
+        np.testing.assert_allclose(operation.magnitude_response(freqs), measured, rtol=1e-6, atol=1e-9)
+
+    @pytest.mark.parametrize("operation", _FILTERS_OF_EVERY_KIND)
+    def test_response_is_half_at_each_cutoff(self, operation: _ButterworthFilter) -> None:
+        """Both passes together: -6.02 dB, not the -3.01 dB of one."""
+        cutoffs = [value for key, value in operation.params.items() if key.endswith("cutoff")]
+
+        np.testing.assert_allclose(operation.magnitude_response(cutoffs), 0.5, rtol=1e-9)
+
+    def test_response_at_both_ends_of_the_frequency_range(self) -> None:
+        ends = [0.0, _SR / 2]
+
+        np.testing.assert_allclose(HighPassFilter(_SR, 1000.0).magnitude_response(ends), [0, 1], atol=1e-12)
+        np.testing.assert_allclose(LowPassFilter(_SR, 1000.0).magnitude_response(ends), [1, 0], atol=1e-12)
+        np.testing.assert_allclose(BandPassFilter(_SR, 500.0, 1000.0).magnitude_response(ends), 0, atol=1e-12)
+        np.testing.assert_allclose(BandStopFilter(_SR, 500.0, 1000.0).magnitude_response(ends), 1, atol=1e-12)
+
+    @pytest.mark.parametrize("shape", [(), (0,), (3,), (2, 3)])
+    def test_response_has_the_shape_of_the_frequencies(self, shape: tuple[int, ...]) -> None:
+        gain = LowPassFilter(_SR, 1000.0).magnitude_response(np.full(shape, 1000.0))
+
+        assert isinstance(gain, np.ndarray)
+        assert gain.shape == shape
+        assert gain.dtype == np.float64
+
+    @pytest.mark.parametrize("frequency", [-1.0, _SR / 2 + 1, np.nan, np.inf])
+    def test_frequency_outside_the_range_is_refused(self, frequency: float) -> None:
+        with pytest.raises(ValueError, match=r"Frequency out of valid range"):
+            LowPassFilter(_SR, 1000.0).magnitude_response([100.0, frequency])
 
 
 class TestButterworthNumericalStability:

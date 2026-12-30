@@ -23,6 +23,13 @@ Changes after [Wandas 0.17.0](v0.17.0.md).
   `band_stop_filter(low_cutoff, high_cutoff, order=4)`が、1つの周波数帯域を取り除きます。
   作りは`band_pass_filter()`と同じで、遅れはなく、両端の周波数で-6 dBです。scikit-learn用は
   `BandStopFilter`です。
+- `magnitude_response(frequencies)` on the high-pass, low-pass, band-pass and
+  band-stop operations returns the gain of the filter that is applied, forward and
+  backward passes together: 0.5 (-6 dB) at a cutoff. For example,
+  `wandas.processing.filters.LowPassFilter(48_000, cutoff=1_000).magnitude_response([100, 1_000])`.
+  ハイパス、ローパス、バンドパス、バンドストップの各操作の`magnitude_response(frequencies)`が、
+  実際にかかるフィルタの倍率を返します。前向きと後ろ向きの2回分を合わせた値で、カットオフ
+  周波数で0.5（-6 dB）です。
 
 ## Changed / 変更
 
