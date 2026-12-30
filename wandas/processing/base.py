@@ -16,6 +16,7 @@ from dask.array.core import Array as DaArray
 from dask.base import tokenize
 from dask.delayed import delayed
 
+from wandas.processing.semantic import active_semantic_lineage
 from wandas.utils.types import NDArrayComplex, NDArrayReal
 
 logger = logging.getLogger(__name__)
@@ -225,6 +226,7 @@ class AudioOperation(Generic[InputArrayType, OutputArrayType]):
         @wraps(process)
         def validated_process(self: "AudioOperation[Any, Any]", data: Any, *inputs: Any) -> Any:
             self._validate_process_inputs(data, *inputs)
+            self._note_use()
             return process(self, data, *inputs)
 
         setattr(validated_process, "_wandas_validates_process_inputs", True)
@@ -328,6 +330,12 @@ class AudioOperation(Generic[InputArrayType, OutputArrayType]):
         """
         return getattr(self, "_display", None)
 
+    def _note_use(self) -> None:
+        """Tell the public call being recorded that it ran this operation, once."""
+        lineage = active_semantic_lineage()
+        if lineage is not None and not any(kernel is self for kernel in lineage.kernels):
+            lineage.kernels.append(self)
+
     def _validate_process_input_count(self, input_count: int) -> None:
         """Validate process input arity using the operation class contract."""
         expected = self._expected_input_count
@@ -414,6 +422,7 @@ class AudioOperation(Generic[InputArrayType, OutputArrayType]):
         pass additional channel-first Dask arrays through ``*inputs``.
         """
         self._validate_process_inputs(data, *inputs)
+        self._note_use()
         logger.debug("Adding delayed operation to computation graph")
         output_shape = self.calculate_output_shape(data.shape)
         output_dtype = self.calculate_output_dtype(data.dtype, *(input_data.dtype for input_data in inputs))

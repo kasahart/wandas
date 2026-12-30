@@ -1670,6 +1670,7 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
             if isinstance(ch_units, str):
                 ch_units = [ch_units] * cf.n_channels
             cf._set_channel_units(ch_units)
+        cf._note_source("memory")
 
         return cf
 
@@ -1808,6 +1809,7 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
         data_dtype = resolve_dtype(dtype)
         download_owner: DownloadedTemporaryFile | None = None
         downloaded_from_url = False
+        requested_url: str | None = None
 
         # Validate optional CSV dependencies before starting a remote download.
         if isinstance(path, str) and path.lower().startswith(("http://", "https://")):
@@ -1820,6 +1822,7 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
             if url_file_type is not None and url_file_type.lower().lstrip(".") == "csv":
                 require_pandas("CSV file reading")
 
+            requested_url = path
             path, download_owner, file_type, source_name = _download_url(path, file_type, source_name, timeout)
             downloaded_from_url = True
 
@@ -1950,6 +1953,16 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
                 cf._set_channel_labels(ch_labels)
             if ch_units is not None:
                 cf._set_channel_units([ch_units] * cf.n_channels if isinstance(ch_units, str) else ch_units)
+            cf._note_source(
+                "url" if downloaded_from_url else "file" if path_obj is not None else "memory",
+                file=requested_url if downloaded_from_url else source_file,
+                read={
+                    "channels": list(channels_to_load),
+                    "start_sample": start_idx,
+                    "n_samples": frames_to_read,
+                    **{name: str(value) if name == "dtype" else value for name, value in data_kwargs.items()},
+                },
+            )
         except Exception:
             if download_owner is not None:
                 download_owner.cleanup()

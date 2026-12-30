@@ -10,6 +10,13 @@ Changes after [Wandas 0.17.0](v0.17.0.md).
   spectra of every recording in a dataset.
   `ChannelFrameDataset.average_spectrum()`が、データセットの全録音のスペクトルをパワーで
   平均して返します。
+- `provenance()` on every Frame returns a JSON-safe record of the inputs, the
+  settings that were used, defaults included, and the versions of Wandas, NumPy and
+  SciPy. `hash_files=True` adds the SHA-256 of the input files. Recipes and
+  `operation_history` are unchanged.
+  すべてのFrameの`provenance()`が、入力、使われた設定（省略した既定値を含む）、Wandas・NumPy・
+  SciPyの版をJSONにできる記録として返します。`hash_files=True`で入力ファイルのSHA-256も加わります。
+  Recipeと`operation_history`は変わりません。
 
 ## Changed / 変更
 

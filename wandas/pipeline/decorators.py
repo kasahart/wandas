@@ -166,11 +166,29 @@ def recipe_operation(
         ):
             raise ValueError("Default Recipe handlers do not support positional-only or variadic positional parameters")
         capture_resolver = capture if capture is not None else _unary_capture(patterns[0][0])
+        defaults = {
+            parameter.name: parameter.default
+            for parameter in method_parameters
+            if parameter.default is not inspect.Parameter.empty
+        }
+
+        def left_out(params: Mapping[str, Any]) -> dict[str, Any]:
+            """Return the defaults of the arguments that a call did not give."""
+            return {name: default for name, default in defaults.items() if name not in params}
 
         @wraps(method)
         def semantic_call(*args: P.args, **kwargs: P.kwargs) -> R:
             """Capture a public call once, then execute it under that lineage."""
-            if active_semantic_lineage() is not None:
+            active = active_semantic_lineage()
+            if active is not None:
+                operation = active.operation
+                if (
+                    not active.omitted
+                    and operation is not None
+                    and (operation.operation_id, operation.version) == (operation_id, version)
+                ):
+                    # A Recipe replays this operation: its node exists before the call.
+                    active.omitted.append(left_out(_bound_arguments(signature, cast(tuple[Any, ...], args), kwargs)))
                 return method(*args, **kwargs)
             params = _bound_arguments(signature, cast(tuple[Any, ...], args), kwargs)
             captured = capture_resolver(cast(tuple[Any, ...], args), params)
@@ -181,7 +199,7 @@ def recipe_operation(
                 frozen = _freeze_display_params(captured.params)
                 recipe_error = captured.recipe_error or f"Public arguments are not portable Recipe values: {exc}"
             operation = __operation_for_capture(captured.bindings, frozen)
-            lineage = LineageNode(operation, captured.parents, recipe_error=recipe_error)
+            lineage = LineageNode(operation, captured.parents, recipe_error=recipe_error, omitted=[left_out(params)])
             return cast(R, invoke_semantic(method, lineage, *args, **kwargs))
 
         def default_handler(inputs: tuple[Any, ...], params: Mapping[str, Any]) -> Any:
