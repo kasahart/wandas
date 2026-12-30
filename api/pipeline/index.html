@@ -11928,22 +11928,22 @@ methods such as <code>__add__</code>.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>wandas/pipeline/decorators.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">217</span>
-<span class="normal">218</span>
-<span class="normal">219</span>
-<span class="normal">220</span>
-<span class="normal">221</span>
-<span class="normal">222</span>
-<span class="normal">223</span>
-<span class="normal">224</span>
-<span class="normal">225</span>
-<span class="normal">226</span>
-<span class="normal">227</span>
-<span class="normal">228</span>
-<span class="normal">229</span>
-<span class="normal">230</span>
-<span class="normal">231</span>
-<span class="normal">232</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">recipe_definition</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RecipeOperation</span><span class="p">:</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">235</span>
+<span class="normal">236</span>
+<span class="normal">237</span>
+<span class="normal">238</span>
+<span class="normal">239</span>
+<span class="normal">240</span>
+<span class="normal">241</span>
+<span class="normal">242</span>
+<span class="normal">243</span>
+<span class="normal">244</span>
+<span class="normal">245</span>
+<span class="normal">246</span>
+<span class="normal">247</span>
+<span class="normal">248</span>
+<span class="normal">249</span>
+<span class="normal">250</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">recipe_definition</span><span class="p">(</span><span class="n">value</span><span class="p">:</span> <span class="nb">object</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">RecipeOperation</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Return the operation declaration attached by :func:`recipe_operation`.</span>
 
 <span class="sd">    Args:</span>
@@ -12322,7 +12322,25 @@ capture or handler is missing, or the method signature is unsupported.</p>
 <span class="normal">211</span>
 <span class="normal">212</span>
 <span class="normal">213</span>
-<span class="normal">214</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">recipe_operation</span><span class="p">(</span>
+<span class="normal">214</span>
+<span class="normal">215</span>
+<span class="normal">216</span>
+<span class="normal">217</span>
+<span class="normal">218</span>
+<span class="normal">219</span>
+<span class="normal">220</span>
+<span class="normal">221</span>
+<span class="normal">222</span>
+<span class="normal">223</span>
+<span class="normal">224</span>
+<span class="normal">225</span>
+<span class="normal">226</span>
+<span class="normal">227</span>
+<span class="normal">228</span>
+<span class="normal">229</span>
+<span class="normal">230</span>
+<span class="normal">231</span>
+<span class="normal">232</span></pre></div></td><td class="code"><div><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">recipe_operation</span><span class="p">(</span>
     <span class="n">operation_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">version</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
@@ -12404,11 +12422,29 @@ capture or handler is missing, or the method signature is unsupported.</p>
         <span class="p">):</span>
             <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Default Recipe handlers do not support positional-only or variadic positional parameters"</span><span class="p">)</span>
         <span class="n">capture_resolver</span> <span class="o">=</span> <span class="n">capture</span> <span class="k">if</span> <span class="n">capture</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_unary_capture</span><span class="p">(</span><span class="n">patterns</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+        <span class="n">defaults</span> <span class="o">=</span> <span class="p">{</span>
+            <span class="n">parameter</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">parameter</span><span class="o">.</span><span class="n">default</span>
+            <span class="k">for</span> <span class="n">parameter</span> <span class="ow">in</span> <span class="n">method_parameters</span>
+            <span class="k">if</span> <span class="n">parameter</span><span class="o">.</span><span class="n">default</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">inspect</span><span class="o">.</span><span class="n">Parameter</span><span class="o">.</span><span class="n">empty</span>
+        <span class="p">}</span>
+
+        <span class="k">def</span><span class="w"> </span><span class="nf">left_out</span><span class="p">(</span><span class="n">params</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]:</span>
+<span class="w">            </span><span class="sd">"""Return the defaults of the arguments that a call did not give."""</span>
+            <span class="k">return</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="n">default</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">default</span> <span class="ow">in</span> <span class="n">defaults</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">name</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">params</span><span class="p">}</span>
 
         <span class="nd">@wraps</span><span class="p">(</span><span class="n">method</span><span class="p">)</span>
         <span class="k">def</span><span class="w"> </span><span class="nf">semantic_call</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">:</span> <span class="n">P</span><span class="o">.</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">:</span> <span class="n">P</span><span class="o">.</span><span class="n">kwargs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">R</span><span class="p">:</span>
 <span class="w">            </span><span class="sd">"""Capture a public call once, then execute it under that lineage."""</span>
-            <span class="k">if</span> <span class="n">active_semantic_lineage</span><span class="p">()</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">active</span> <span class="o">=</span> <span class="n">active_semantic_lineage</span><span class="p">()</span>
+            <span class="k">if</span> <span class="n">active</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="n">operation</span> <span class="o">=</span> <span class="n">active</span><span class="o">.</span><span class="n">operation</span>
+                <span class="k">if</span> <span class="p">(</span>
+                    <span class="ow">not</span> <span class="n">active</span><span class="o">.</span><span class="n">omitted</span>
+                    <span class="ow">and</span> <span class="n">operation</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span>
+                    <span class="ow">and</span> <span class="p">(</span><span class="n">operation</span><span class="o">.</span><span class="n">operation_id</span><span class="p">,</span> <span class="n">operation</span><span class="o">.</span><span class="n">version</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="n">operation_id</span><span class="p">,</span> <span class="n">version</span><span class="p">)</span>
+                <span class="p">):</span>
+                    <span class="c1"># A Recipe replays this operation: its node exists before the call.</span>
+                    <span class="n">active</span><span class="o">.</span><span class="n">omitted</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">left_out</span><span class="p">(</span><span class="n">_bound_arguments</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">cast</span><span class="p">(</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">args</span><span class="p">),</span> <span class="n">kwargs</span><span class="p">)))</span>
                 <span class="k">return</span> <span class="n">method</span><span class="p">(</span><span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
             <span class="n">params</span> <span class="o">=</span> <span class="n">_bound_arguments</span><span class="p">(</span><span class="n">signature</span><span class="p">,</span> <span class="n">cast</span><span class="p">(</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">args</span><span class="p">),</span> <span class="n">kwargs</span><span class="p">)</span>
             <span class="n">captured</span> <span class="o">=</span> <span class="n">capture_resolver</span><span class="p">(</span><span class="n">cast</span><span class="p">(</span><span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">args</span><span class="p">),</span> <span class="n">params</span><span class="p">)</span>
@@ -12419,7 +12455,7 @@ capture or handler is missing, or the method signature is unsupported.</p>
                 <span class="n">frozen</span> <span class="o">=</span> <span class="n">_freeze_display_params</span><span class="p">(</span><span class="n">captured</span><span class="o">.</span><span class="n">params</span><span class="p">)</span>
                 <span class="n">recipe_error</span> <span class="o">=</span> <span class="n">captured</span><span class="o">.</span><span class="n">recipe_error</span> <span class="ow">or</span> <span class="sa">f</span><span class="s2">"Public arguments are not portable Recipe values: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
             <span class="n">operation</span> <span class="o">=</span> <span class="n">__operation_for_capture</span><span class="p">(</span><span class="n">captured</span><span class="o">.</span><span class="n">bindings</span><span class="p">,</span> <span class="n">frozen</span><span class="p">)</span>
-            <span class="n">lineage</span> <span class="o">=</span> <span class="n">LineageNode</span><span class="p">(</span><span class="n">operation</span><span class="p">,</span> <span class="n">captured</span><span class="o">.</span><span class="n">parents</span><span class="p">,</span> <span class="n">recipe_error</span><span class="o">=</span><span class="n">recipe_error</span><span class="p">)</span>
+            <span class="n">lineage</span> <span class="o">=</span> <span class="n">LineageNode</span><span class="p">(</span><span class="n">operation</span><span class="p">,</span> <span class="n">captured</span><span class="o">.</span><span class="n">parents</span><span class="p">,</span> <span class="n">recipe_error</span><span class="o">=</span><span class="n">recipe_error</span><span class="p">,</span> <span class="n">omitted</span><span class="o">=</span><span class="p">[</span><span class="n">left_out</span><span class="p">(</span><span class="n">params</span><span class="p">)])</span>
             <span class="k">return</span> <span class="n">cast</span><span class="p">(</span><span class="n">R</span><span class="p">,</span> <span class="n">invoke_semantic</span><span class="p">(</span><span class="n">method</span><span class="p">,</span> <span class="n">lineage</span><span class="p">,</span> <span class="o">*</span><span class="n">args</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">))</span>
 
         <span class="k">def</span><span class="w"> </span><span class="nf">default_handler</span><span class="p">(</span><span class="n">inputs</span><span class="p">:</span> <span class="nb">tuple</span><span class="p">[</span><span class="n">Any</span><span class="p">,</span> <span class="o">...</span><span class="p">],</span> <span class="n">params</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
