@@ -47,7 +47,7 @@ y.operation_history  # [{'operation': 'wandas.audio.remove_dc', ...}, ...]
 | Area | Main features |
 |------|---------------|
 | Input | WAV / FLAC / OGG / MP3 / CSV, URLs, NumPy arrays |
-| Preprocessing | DC removal, high/low/band-pass, A-weighting, resampling, trimming |
+| Preprocessing | DC removal, high/low/band-pass, band-stop, A-weighting, resampling, trimming |
 | Levels | Per-channel calibration, RMS, dB SPL |
 | Frequency analysis | FFT, Welch, STFT, 1/N-octave bands, coherence, transfer functions |
 | Psychoacoustics | Loudness, roughness, sharpness (via MoSQITo) |

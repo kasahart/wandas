@@ -45,9 +45,9 @@ def _validate_cutoff(cutoff: float, sampling_rate: float, label: str = "Cutoff")
 
 
 class _ButterworthFilter(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
-    """Shared base for single-cutoff Butterworth filters (high-pass/low-pass)."""
+    """Shared base for the zero-phase Butterworth filters; takes a single cutoff (high-pass/low-pass)."""
 
-    _btype: str  # "high" or "low" — set by subclasses
+    _btype: str  # SciPy filter type — set by subclasses
     _display: str  # set by subclasses
     _sos: NDArrayReal
 
@@ -131,12 +131,11 @@ class LowPassFilter(_ButterworthFilter):
     _display = "lpf"
 
 
-class BandPassFilter(_ButterworthFilter):
-    """Band-pass filter operation"""
+class _TwoCutoffButterworthFilter(_ButterworthFilter):
+    """Shared base for the Butterworth filters of a band (band-pass/band-stop)."""
 
-    name = "bandpass_filter"
-    _btype = "band"
-    _display = "bpf"
+    _kind: str  # "bandpass" or "bandstop" — names the filter in error messages
+    _band_effect: str  # what the filter does to the frequencies between the cutoffs
 
     def __init__(
         self,
@@ -146,7 +145,7 @@ class BandPassFilter(_ButterworthFilter):
         order: int = 4,
     ):
         """
-        Initialize band-pass filter
+        Initialize the filter of a band
 
         Args:
             sampling_rate: float. Sampling rate (Hz)
@@ -154,7 +153,7 @@ class BandPassFilter(_ButterworthFilter):
             high_cutoff: float. Higher cutoff frequency (Hz). Must be between 0 and Nyquist frequency
                 and greater than low_cutoff.
             order: int, optional. Order of the Butterworth prototype, default is 4.
-                The resulting band-pass filter has order ``2 * order``, and because it
+                The resulting filter has order ``2 * order``, and because it
                 is applied forward and backward the magnitude response is squared.
 
         Raises:
@@ -182,11 +181,11 @@ class BandPassFilter(_ButterworthFilter):
         _validate_cutoff(high_cutoff, self.sampling_rate, "Higher cutoff")
         if low_cutoff >= high_cutoff:
             raise ValueError(
-                f"Invalid bandpass filter cutoff frequencies\n"
+                f"Invalid {self._kind} filter cutoff frequencies\n"
                 f"  Lower cutoff: {low_cutoff} Hz\n"
                 f"  Higher cutoff: {high_cutoff} Hz\n"
                 f"  Problem: Lower cutoff must be less than higher cutoff\n"
-                f"A bandpass filter passes frequencies between low and high\n"
+                f"A {self._kind} filter {self._band_effect} frequencies between low and high\n"
                 f"  cutoffs.\n"
                 f"Ensure low_cutoff < high_cutoff\n"
                 f"  (e.g., low_cutoff=100, high_cutoff=1000)"
@@ -195,6 +194,26 @@ class BandPassFilter(_ButterworthFilter):
     def _normalized_cutoff(self) -> float | list[float]:
         nyquist = 0.5 * self.sampling_rate
         return [self.low_cutoff / nyquist, self.high_cutoff / nyquist]
+
+
+class BandPassFilter(_TwoCutoffButterworthFilter):
+    """Band-pass filter operation"""
+
+    name = "bandpass_filter"
+    _btype = "band"
+    _display = "bpf"
+    _kind = "bandpass"
+    _band_effect = "passes"
+
+
+class BandStopFilter(_TwoCutoffButterworthFilter):
+    """Band-stop filter operation"""
+
+    name = "bandstop_filter"
+    _btype = "bandstop"
+    _display = "bsf"
+    _kind = "bandstop"
+    _band_effect = "removes"
 
 
 def _released_filtfilt(operation: _ButterworthFilter, x: NDArrayReal) -> NDArrayReal:

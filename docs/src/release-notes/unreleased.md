@@ -17,6 +17,12 @@ Changes after [Wandas 0.17.0](v0.17.0.md).
   すべてのFrameの`provenance()`が、入力、使われた設定（省略した既定値を含む）、Wandas・NumPy・
   SciPyの版をJSONにできる記録として返します。`hash_files=True`で入力ファイルのSHA-256も加わります。
   Recipeと`operation_history`は変わりません。
+- `band_stop_filter(low_cutoff, high_cutoff, order=4)` removes one frequency band.
+  It is built like `band_pass_filter()`: no delay, and -6 dB at each cutoff. The
+  scikit-learn adapter is `BandStopFilter`.
+  `band_stop_filter(low_cutoff, high_cutoff, order=4)`が、1つの周波数帯域を取り除きます。
+  作りは`band_pass_filter()`と同じで、遅れはなく、両端の周波数で-6 dBです。scikit-learn用は
+  `BandStopFilter`です。
 
 ## Changed / 変更
 

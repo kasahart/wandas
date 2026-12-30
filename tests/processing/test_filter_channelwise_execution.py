@@ -9,7 +9,7 @@ import pytest
 from dask.array.core import Array as DaArray
 
 from wandas.processing.base import AudioOperation
-from wandas.processing.filters import BandPassFilter, HighPassFilter, LowPassFilter
+from wandas.processing.filters import BandPassFilter, BandStopFilter, HighPassFilter, LowPassFilter
 from wandas.utils.dask_helpers import da_from_array
 
 FilterFactory = Callable[[], AudioOperation[Any, Any]]
@@ -27,6 +27,10 @@ def _band_pass() -> BandPassFilter:
     return BandPassFilter(8_000, low_cutoff=500, high_cutoff=1_500, order=2)
 
 
+def _band_stop() -> BandStopFilter:
+    return BandStopFilter(8_000, low_cutoff=500, high_cutoff=1_500, order=2)
+
+
 def _deterministic_input(channels: int) -> DaArray:
     time_axis = np.arange(256) / 8_000
     values = np.stack(
@@ -38,7 +42,7 @@ def _deterministic_input(channels: int) -> DaArray:
     return da_from_array(values, chunks=(1, 64))
 
 
-@pytest.mark.parametrize("factory", [_low_pass, _high_pass, _band_pass])
+@pytest.mark.parametrize("factory", [_low_pass, _high_pass, _band_pass, _band_stop])
 @pytest.mark.parametrize("channels", [1, 2, 4, 8])
 def test_butterworth_channel_wise_kernel_matches_whole_frame_exactly(
     monkeypatch: pytest.MonkeyPatch,

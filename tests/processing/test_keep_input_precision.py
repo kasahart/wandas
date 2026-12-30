@@ -21,6 +21,7 @@ _CASES: dict[str, Callable[[ChannelFrame], Any]] = {
     "high_pass_filter": lambda frame: frame.high_pass_filter(cutoff=100),
     "low_pass_filter": lambda frame: frame.low_pass_filter(cutoff=5_000),
     "band_pass_filter": lambda frame: frame.band_pass_filter(low_cutoff=100, high_cutoff=5_000),
+    "band_stop_filter": lambda frame: frame.band_stop_filter(low_cutoff=100, high_cutoff=5_000),
     "a_weighting": lambda frame: frame.a_weighting(),
     "rms_trend": lambda frame: frame.rms_trend(),
     "rms_trend_db": lambda frame: frame.rms_trend(dB=True),

@@ -438,6 +438,42 @@ class ChannelProcessingMixin:
         )
         return cast(T_Processing, result)
 
+    @recipe_operation("wandas.audio.bandstop_filter")
+    def band_stop_filter(self: T_Processing, low_cutoff: float, high_cutoff: float, order: int = 4) -> T_Processing:
+        """Remove one frequency band from the signal.
+
+        The filter runs forwards and backwards, so it adds no delay, the level at
+        each cutoff is -6.02 dB, and the slope is that of twice the ``order``.
+
+        Args:
+            low_cutoff: Lower cutoff frequency (Hz)
+            high_cutoff: Higher cutoff frequency (Hz)
+            order: Order of the Butterworth prototype. Default is 4. The
+                band-stop filter itself has order ``2 * order``.
+
+        Returns:
+            New ChannelFrame after filter application
+
+        Raises:
+            ValueError: If either cutoff is outside ``(0, Nyquist)`` or
+                ``low_cutoff >= high_cutoff``. When the result
+                is computed, ``scipy.signal.sosfiltfilt`` also raises it if a
+                channel is no longer than its padding.
+
+        Examples:
+            >>> without_hum = signal.band_stop_filter(45, 55)
+        """
+        logger.debug(
+            f"Setting up bandstop filter: low_cutoff={low_cutoff}, high_cutoff={high_cutoff}, order={order} (lazy)"
+        )
+        result = self._apply_named_operation(
+            "bandstop_filter",
+            low_cutoff=low_cutoff,
+            high_cutoff=high_cutoff,
+            order=order,
+        )
+        return cast(T_Processing, result)
+
     @recipe_operation("wandas.audio.highpass_filter", version=1)
     def _high_pass_filter_recipe_v1(self: T_Processing, cutoff: float, order: int = 4) -> T_Processing:
         """Replay the released Recipe v1 transfer-function filter numerics."""

@@ -50,6 +50,9 @@ def _assert_replay(source: ChannelFrame, processed: Any) -> Any:
         pytest.param(
             lambda frame: frame.band_pass_filter(low_cutoff=100.0, high_cutoff=2000.0, order=2), id="band-pass"
         ),
+        pytest.param(
+            lambda frame: frame.band_stop_filter(low_cutoff=100.0, high_cutoff=2000.0, order=2), id="band-stop"
+        ),
     ],
 )
 def test_supported_unary_audio_operations_replay(build: Callable[[ChannelFrame], ChannelFrame]) -> None:
