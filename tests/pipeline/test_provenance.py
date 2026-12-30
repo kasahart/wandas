@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
+from typing import Any, cast
 
 import numpy as np
 import pytest
@@ -54,6 +55,36 @@ def test_in_memory_bytes_named_like_a_file_are_not_hashed_from_disk(wav: Path) -
 
     assert source["kind"] == "memory"
     assert "sha256" not in source
+
+
+def test_array_input_is_described_with_the_labels_and_units_it_was_given() -> None:
+    record = wd.from_numpy(np.zeros((2, 100)), _SR, ch_labels=["L", "R"], ch_units="Pa").provenance()
+
+    assert record["inputs"][0]["kind"] == "memory"
+    assert [(channel["label"], channel["unit"]) for channel in record["inputs"][0]["channels"]] == [
+        ("L", "Pa"),
+        ("R", "Pa"),
+    ]
+    assert record["inputs"][0]["channels"] == record["result"]["channels"]
+
+
+def test_settings_that_json_cannot_hold_stay_readable(wav: Path) -> None:
+    frame = wd.read(wav)
+
+    def scale(data: np.ndarray, gain: np.ndarray, check: Any) -> np.ndarray:
+        return data * gain
+
+    settings = [
+        frame.normalize().provenance()["steps"][-1]["settings"]["norm"],
+        (frame * cast(Any, np.float32(0.5))).provenance()["steps"][-1]["settings"]["operand"],
+        cast(wd.ChannelFrame, np.abs(frame)).provenance()["steps"][-1]["settings"].get("operand"),
+    ]
+    assert settings == [{"value": "inf", "default": True}, {"value": 0.5}, None]
+    applied = frame.apply(scale, gain=np.array([0.5]), check=len).provenance()
+    json.dumps(applied, allow_nan=False)
+    (used,) = applied["steps"][-1]["computed_with"]
+    assert used["settings"]["gain"] == {"array": [1], "dtype": "float64"}
+    assert used["settings"]["check"] == {"not_recorded": "len"}
 
 
 def test_missing_input_file_is_an_error_when_hashing(wav: Path) -> None:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import inspect
+import math
 import platform
 from collections.abc import Mapping
 from importlib.metadata import version
@@ -12,13 +13,12 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from wandas.core.base_frame import describe_channels
+from wandas.core.base_frame import _UNARY, describe_channels
 from wandas.pipeline.registry import default_recipe_registry
 from wandas.processing.semantic import (
     LineageNode,
     SemanticOperation,
-    freeze_params,
-    params_to_display,
+    thaw_params,
 )
 
 if TYPE_CHECKING:
@@ -79,10 +79,11 @@ def _input(node: LineageNode, *, hash_files: bool) -> dict[str, Any]:
 
 
 def _step(node: LineageNode, operation: SemanticOperation) -> dict[str, Any]:
-    given = params_to_display(operation.params)
-    settings: dict[str, dict[str, Any]] = {name: {"value": value} for name, value in given.items()}
+    given = thaw_params(operation.params)
+    settings: dict[str, dict[str, Any]] = {name: {"value": _plain(value)} for name, value in given.items()}
     for name, default in _defaults(operation).items():
-        settings.setdefault(name, {"value": _plain(default), "default": True})
+        if default is not _UNARY:  # Says that a call took no second value; not an argument.
+            settings.setdefault(name, {"value": _plain(default), "default": True})
     return {
         "operation": operation.operation_id,
         "version": operation.version,
@@ -103,9 +104,7 @@ def _defaults(operation: SemanticOperation) -> dict[str, Any]:
         method = default_recipe_registry().require(operation.operation_id, operation.version).method
     except KeyError:
         return {}
-    if method is None:
-        return {}
-    parameters = list(inspect.signature(method).parameters.values())[1:]
+    parameters = [] if method is None else list(inspect.signature(method).parameters.values())[1:]
     if not {name for name, _ in operation.params.entries} <= {parameter.name for parameter in parameters}:
         return {}
     return {
@@ -123,7 +122,10 @@ def _plain(value: Any) -> Any:
         return [_plain(item) for item in value]
     if isinstance(value, np.ndarray):
         return {"array": list(value.shape), "dtype": str(value.dtype)}
-    try:
-        return params_to_display(freeze_params({"value": value}))["value"]
-    except TypeError:
-        return {"not_recorded": getattr(value, "__qualname__", type(value).__name__)}
+    if isinstance(value, np.generic):
+        value = value.item()
+    if isinstance(value, complex) or (isinstance(value, float) and not math.isfinite(value)):
+        return str(value)
+    if value is None or isinstance(value, bool | int | float | str):
+        return value
+    return {"not_recorded": getattr(value, "__qualname__", type(value).__name__)}

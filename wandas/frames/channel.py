@@ -1670,6 +1670,7 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
             if isinstance(ch_units, str):
                 ch_units = [ch_units] * cf.n_channels
             cf._set_channel_units(ch_units)
+        cf._note_source("memory")
 
         return cf
 
