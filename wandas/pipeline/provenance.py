@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import hashlib
-import inspect
 import math
 import platform
 from collections.abc import Mapping
@@ -13,8 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from wandas.core.base_frame import _UNARY, describe_channels
-from wandas.pipeline.registry import default_recipe_registry
+from wandas.core.base_frame import _Unary, describe_channels
 from wandas.processing.semantic import (
     LineageNode,
     SemanticOperation,
@@ -81,8 +79,8 @@ def _input(node: LineageNode, *, hash_files: bool) -> dict[str, Any]:
 def _step(node: LineageNode, operation: SemanticOperation) -> dict[str, Any]:
     given = thaw_params(operation.params)
     settings: dict[str, dict[str, Any]] = {name: {"value": _plain(value)} for name, value in given.items()}
-    for name, default in _defaults(operation).items():
-        if default is not _UNARY:  # Says that a call took no second value; not an argument.
+    for name, default in (item for omitted in node.omitted for item in omitted.items()):
+        if not isinstance(default, _Unary):  # Says that a call took no second value; not an argument.
             settings.setdefault(name, {"value": _plain(default), "default": True})
     return {
         "operation": operation.operation_id,
@@ -91,26 +89,6 @@ def _step(node: LineageNode, operation: SemanticOperation) -> dict[str, Any]:
         "computed_with": [
             {"operation": kernel.name, "settings": _plain(kernel.to_params())} for kernel in node.kernels
         ],
-    }
-
-
-def _defaults(operation: SemanticOperation) -> dict[str, Any]:
-    """Return the default of every argument, or nothing when they cannot be told.
-
-    An operation from outside the built-in registry, or one that records other
-    names than its arguments, gives no way to tell which arguments were omitted.
-    """
-    try:
-        method = default_recipe_registry().require(operation.operation_id, operation.version).method
-    except KeyError:
-        return {}
-    parameters = [] if method is None else list(inspect.signature(method).parameters.values())[1:]
-    if not {name for name, _ in operation.params.entries} <= {parameter.name for parameter in parameters}:
-        return {}
-    return {
-        parameter.name: parameter.default
-        for parameter in parameters
-        if parameter.default is not inspect.Parameter.empty
     }
 
 

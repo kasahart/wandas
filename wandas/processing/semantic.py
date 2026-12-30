@@ -409,9 +409,11 @@ class LineageNode:
         source: On a source node, where the samples came from; for ``provenance()``.
         kernels: On an operation node, the numerical operations the call ran, in
             order, holding the settings they used; for ``provenance()``.
+        omitted: On an operation node, one mapping with the defaults of the arguments
+            that the call left out, or nothing if that is unknown; for ``provenance()``.
 
-    ``source`` and ``kernels`` are filled while the Frame is built and describe the
-    node without being part of its identity: equality and Recipes ignore them.
+    ``source``, ``kernels`` and ``omitted`` describe the node without being part of
+    its identity: equality and Recipes ignore them.
     """
 
     operation: SemanticOperation | None = None
@@ -420,6 +422,7 @@ class LineageNode:
     recipe_error: str | None = None
     source: dict[str, Any] = field(default_factory=dict, compare=False, repr=False)
     kernels: list[Any] = field(default_factory=list, compare=False, repr=False)
+    omitted: list[Mapping[str, Any]] = field(default_factory=list, compare=False, repr=False)
 
     def __post_init__(self) -> None:
         """Validate source and operation-node invariants."""

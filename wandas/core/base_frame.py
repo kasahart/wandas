@@ -1155,13 +1155,16 @@ class BaseFrame(ABC, Generic[T]):
         - ``inputs``: each source with its kind (``"file"``, ``"wdf"``, ``"url"`` or
           ``"memory"``), file, sampling rate, shape and channels (label, unit, dB
           reference, level kind and calibration factor). A WDF file also lists the
-          ``earlier_steps`` saved in it.
+          ``earlier_steps`` saved in it. A URL is recorded as it was given, with
+          any access token in it.
         - ``steps``: each operation in order with the inputs it took. ``settings``
           holds the arguments of the call; one that was omitted has its default
           value and ``"default": true``. ``computed_with`` holds the settings that
           the numerical code used, so a hop length of ``None`` is a number there.
         - ``result``: type, shape, sampling rate and channels of this Frame.
         - ``environment``: versions of Python, Wandas, NumPy and SciPy.
+
+        A number that JSON cannot hold is written as text, such as ``"inf"``.
 
         It is a record to read, not one to run again; use a Recipe for that.
         Building it does not compute the samples.

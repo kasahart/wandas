@@ -12,6 +12,7 @@ import pytest
 import soundfile as sf
 
 import wandas as wd
+from tests.io_helpers import mock_urlopen_stream
 from wandas.pipeline import RecipePlan
 
 _SR = 8000
@@ -85,6 +86,29 @@ def test_settings_that_json_cannot_hold_stay_readable(wav: Path) -> None:
     (used,) = applied["steps"][-1]["computed_with"]
     assert used["settings"]["gain"] == {"array": [1], "dtype": "float64"}
     assert used["settings"]["check"] == {"not_recorded": "len"}
+
+
+def test_only_arguments_that_were_left_out_are_marked_as_defaults(wav: Path) -> None:
+    frame = wd.read(wav)
+    array = np.ones((2, _SR))
+
+    def settings(result: Any) -> dict[str, Any]:
+        return result.provenance()["steps"][-1]["settings"]
+
+    # The Frame method runs with reverse=True, which the order of the inputs records.
+    reversed_call = np.arctan2(array, frame)
+    assert settings(reversed_call) == {"ufunc": {"value": "arctan2"}}
+    assert cast(Any, reversed_call).provenance()["steps"][-1]["inputs"] == ["array", "input 1"]
+    assert settings(frame.welch(window="hann"))["window"] == {"value": "hann"}
+
+
+def test_url_input_keeps_the_url_that_was_read(wav: Path) -> None:
+    url = "https://example.com/a.wav"
+    with mock_urlopen_stream(wav.read_bytes()):
+        frame = wd.read(url, source_name="motor.wav")
+
+    (source,) = frame.provenance(hash_files=True)["inputs"]
+    assert (source["kind"], source["file"]) == ("url", url)
 
 
 def test_missing_input_file_is_an_error_when_hashing(wav: Path) -> None:
