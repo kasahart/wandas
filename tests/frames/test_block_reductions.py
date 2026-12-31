@@ -14,7 +14,7 @@ from wandas.frames.channel import ChannelFrame
 from wandas.io.readers import SoundFileReader
 from wandas.pipeline import RecipePlan
 from wandas.processing import _blocks, spectral
-from wandas.processing.filters import LowPassFilter
+from wandas.processing.filters import AWeighting, LowPassFilter, _RecipeAWeightingV1
 
 _SR = 16000
 _BLOCK = 1000
@@ -204,3 +204,13 @@ def test_an_operation_without_a_block_kernel_says_so(tmp_path: Path) -> None:
     assert not operation._takes_blocks(source.shape)
     with pytest.raises(NotImplementedError, match="LowPassFilter needs the whole recording at once"):
         operation.process_blocks(source).compute()
+
+
+@pytest.mark.parametrize("operation_class", [AWeighting, _RecipeAWeightingV1])
+def test_each_weighting_version_filters_blocks_as_the_whole(operation_class: type[AWeighting]) -> None:
+    samples = np.random.default_rng(0).standard_normal((2, 3 * _BLOCK))
+    operation = operation_class(_SR)
+
+    blocks = list(operation.filter_blocks(np.split(samples, 3, axis=1)))
+
+    np.testing.assert_array_equal(np.concatenate(blocks, axis=1), operation._process(samples))
