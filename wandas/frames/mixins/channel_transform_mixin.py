@@ -502,6 +502,9 @@ class ChannelTransformMixin:
         The band filters start from rest, so short recordings read low in the
         low bands: a 25 Hz tone reads -1.4 dB at 0.5 s and -0.2 dB at 5 s.
 
+        When the samples come straight from a long WAV, AIFF or FLAC file, they are
+        read block by block, so peak memory does not grow with the length.
+
         Args:
             fmin: Minimum center frequency (Hz). Default is 25 Hz.
             fmax: Maximum center frequency (Hz). Default is 20000 Hz, or the
@@ -534,7 +537,7 @@ class ChannelTransformMixin:
         operation = cast("NOctSpectrum", operation)
         require_usable_noct_fmax(fmax, self.sampling_rate, n, G, fr)
         # Apply processing to data
-        spectrum_data = operation.process(self._effective_data)
+        spectrum_data = cast(Any, self)._reduce(operation)
 
         logger.debug(f"Created new SpectralFrame with operation {operation_name} added to graph")
 

@@ -11,6 +11,7 @@ from dask.array.core import Array as DaArray
 from scipy import fft as sp_fft
 
 from wandas.processing._blocks import SampleBlocks, iter_blocks, iter_ranges
+from wandas.processing._noct_blocks import decimates_as_whole, noct_rms_of_blocks
 from wandas.processing.base import (
     AudioOperation,
     ChannelIndependentAudioOperation,
@@ -1116,9 +1117,9 @@ class Welch(AudioOperation[NDArrayReal, NDArrayReal]):
             return self._peak_amplitude(self._power(x))
         return self._peak_amplitude(self._mean_power(runs, (x[..., start:stop] for _, start, stop in runs)))
 
-    def _takes_blocks(self, input_shape: tuple[int, ...]) -> bool:
+    def _takes_blocks(self, source: SampleBlocks) -> bool:
         # The median of the runs is not the median of all segments.
-        return self.average == "mean" and input_shape[-1] >= self.win_length
+        return self.average == "mean" and source.shape[-1] >= self.win_length
 
     def _process_blocks(self, source: SampleBlocks) -> NDArrayReal:
         runs = self._segment_runs(source.shape)
@@ -1275,6 +1276,10 @@ class _NOctBase(AudioOperation[NDArrayReal, NDArrayReal]):
         return (input_shape[0], noct_band_labels(f_exact, f_nom).shape[0])
 
 
+# Channels computed at once from a file, each task reading its own channels.
+_NOCT_MAX_BLOCK_TASKS = 8
+
+
 class NOctSpectrum(_NOctBase, ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
     """N-octave spectrum operation"""
 
@@ -1306,6 +1311,26 @@ class NOctSpectrum(_NOctBase, ChannelIndependentAudioOperation[NDArrayReal, NDAr
         spec = np.asarray(spec).reshape(n_bands, x.shape[0]).T
         logger.debug(f"NoctSpectrum applied, returning result with shape: {spec.shape}")
         return np.array(spec)
+
+    def _centers(self) -> list[float]:
+        """Return the exact center frequency of each band."""
+        f_exact, _ = _center_freq(fmin=self.fmin, fmax=self.fmax, n=self.n, G=self.G, fr=self.fr)
+        return [float(center) for center in np.atleast_1d(f_exact)]
+
+    def _takes_blocks(self, source: SampleBlocks) -> bool:
+        return decimates_as_whole(self._centers(), self.sampling_rate, source.dtype)
+
+    def _process_blocks(self, source: SampleBlocks) -> NDArrayReal:
+        return noct_rms_of_blocks(source, self.sampling_rate, self._centers(), _noct_edge_ratio(self.n))
+
+    def process_blocks(self, source: SampleBlocks) -> DaArray:
+        """Execute lazily with one task per channel, or per group of channels when there are many.
+
+        The band filters take far longer than reading the file again for each task.
+        """
+        groups = np.array_split(np.arange(source.shape[0]), min(source.shape[0], _NOCT_MAX_BLOCK_TASKS))
+        process = super().process_blocks
+        return da.concatenate([process(source.select([int(row) for row in group])) for group in groups])
 
 
 class NOctSynthesis(_NOctBase):

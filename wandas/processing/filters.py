@@ -360,6 +360,10 @@ class _RecipeAWeightingV1(AWeighting):
     def _process(self, x: NDArrayReal) -> NDArrayReal:
         return _apply_weighting(x, self.sampling_rate, "A", bilinear=True)
 
+    def filter_blocks(self, blocks: Iterable[NDArrayReal]) -> Iterator[NDArrayReal]:
+        """Return the samples of the released filter, block by block."""
+        return sosfilt_blocks(_weighting_sos(self.sampling_rate, "A", bilinear=True), blocks)
+
 
 class Integrate(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
     """Time integration with the trapezoidal rule.

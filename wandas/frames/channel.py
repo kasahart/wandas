@@ -509,7 +509,7 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
     def _reduce(self, operation: AudioOperation[Any, Any]) -> DaArray:
         """Apply a reduction over time, reading a long file block by block when the operation can."""
         source = self._calibrated_blocks()
-        if source is not None and is_long(source) and operation._takes_blocks(source.shape):
+        if source is not None and is_long(source) and operation._takes_blocks(source):
             return operation.process_blocks(source)
         return operation.process(self._effective_data)
 
