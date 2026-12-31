@@ -4,6 +4,28 @@ Changes after [Wandas 0.18.0](v0.18.0.md).
 
 0.18.0以降の変更です。
 
-No changes are currently pending after 0.18.0.
+## Added / 追加
 
-0.18.0以降の変更はまだありません。
+- `welch()` with `average="mean"`, `rms` and `leq()` read a long recording block by
+  block when it comes straight from a file, also after `a_weighting()`. The memory they
+  need no longer grows with the length. This applies to files that decode exactly from any
+  sample, such as WAV, AIFF and FLAC, longer than about one million samples over all
+  channels. Nothing changes in how they are called, and the result Frame, its metadata and
+  its Recipe are the same. [#837](https://github.com/kasahart/wandas/issues/837)
+
+  ファイルから直接読んだ長い録音では、`welch()`（`average="mean"`）、`rms`、`leq()`が、
+  少しずつ読みながら計算します。`a_weighting()`の後でも同じです。必要なメモリが録音の長さに
+  比例して増えなくなりました。対象は、WAV、AIFF、FLACなど、どのサンプルからでも正確に
+  読めるファイルで、全チャンネル合計で約100万サンプルを超えるものです。呼び出し方、
+  結果のFrame、metadata、Recipeは変わりません。
+  [#837](https://github.com/kasahart/wandas/issues/837)
+
+## Compatibility / 互換性
+
+| Surface | Class / change | Fallback | Migration | Target | Reason |
+| --- | --- | --- | --- | --- | --- |
+| `rms` and `leq()` of a long file | Stable, numeric change at rounding level | None | None needed; results match the earlier ones within the rounding of the input precision (about 1e-15 relative for float64, 1e-7 for float32). `welch()` and the A-weighted samples are identical | Next release | The energy is added up block by block in float64 [#837](https://github.com/kasahart/wandas/issues/837) |
+
+| 対象 | 分類・変更 | 代替動作 | 移行方法 | 対象version | 理由 |
+| --- | --- | --- | --- | --- | --- |
+| 長いファイルの`rms`と`leq()` | Stable、丸め程度の数値の変更 | なし | 対応は不要です。以前の値と、入力の精度の丸め誤差（float64で相対1e-15程度、float32で1e-7程度）の範囲で一致します。`welch()`とA特性後の波形は同じ値です | 次のリリース | エネルギーを区間ごとにfloat64で足すため [#837](https://github.com/kasahart/wandas/issues/837) |

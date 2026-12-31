@@ -1,7 +1,7 @@
 import logging
 import math
 import numbers
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, Literal, cast
 
 import dask.array as da
@@ -10,6 +10,7 @@ import scipy
 from dask.array.core import Array as DaArray
 from scipy import fft as sp_fft
 
+from wandas.processing._blocks import SampleBlocks, iter_blocks, iter_ranges
 from wandas.processing.base import (
     AudioOperation,
     ChannelIndependentAudioOperation,
@@ -1107,51 +1108,76 @@ class Welch(AudioOperation[NDArrayReal, NDArrayReal]):
         Converts ``scipy.signal.welch(..., scaling="spectrum")`` power to
         peak amplitude for consistency with FFT/STFT.
         """
-        from scipy import signal as ss
-
         if not isinstance(x, np.ndarray):
             raise ValueError("Welch operation requires a numpy ndarray, but received a non-ndarray.")
         x = _as_spectral_samples(x)
+        runs = self._segment_runs(x.shape) if self.average == "mean" else []
+        if len(runs) <= 1:
+            return self._peak_amplitude(self._power(x))
+        return self._peak_amplitude(self._mean_power(runs, (x[..., start:stop] for _, start, stop in runs)))
 
-        def welch_power(samples: NDArrayReal) -> NDArrayReal:
-            _, power = ss.welch(
-                samples,
-                nperseg=self.win_length,
-                noverlap=self.noverlap,
-                nfft=self.n_fft,
-                window=self.window,
-                average=self.average,
-                detrend=self.detrend,
-                scaling="spectrum",
-            )
-            return power
+    def _takes_blocks(self, input_shape: tuple[int, ...]) -> bool:
+        # The median of the runs is not the median of all segments.
+        return self.average == "mean" and input_shape[-1] >= self.win_length
 
-        # SciPy holds every segment and its FFT at once, about ten times the input for a
-        # long recording. For the mean, call it on runs of whole segments (overlapping by
-        # ``noverlap`` so the segments are the same) and weight each run by its segment
-        # count. The median of the runs is not the median of all segments, so it keeps one
-        # call.
-        n_samples = x.shape[-1]
+    def _process_blocks(self, source: SampleBlocks) -> NDArrayReal:
+        runs = self._segment_runs(source.shape)
+        ranges = iter_ranges(iter_blocks(source), ((start, stop) for _, start, stop in runs))
+        return self._peak_amplitude(self._mean_power(runs, (_as_spectral_samples(run) for run in ranges)))
+
+    def _power(self, samples: NDArrayReal) -> NDArrayReal:
+        """Return the averaged power spectrum of all segments in ``samples``."""
+        from scipy import signal as ss
+
+        _, power = ss.welch(
+            samples,
+            nperseg=self.win_length,
+            noverlap=self.noverlap,
+            nfft=self.n_fft,
+            window=self.window,
+            average=self.average,
+            detrend=self.detrend,
+            scaling="spectrum",
+        )
+        return power
+
+    def _segment_runs(self, shape: tuple[int, ...]) -> list[tuple[int, int, int]]:
+        """Return the segment count, first sample and last sample + 1 of each run of whole segments.
+
+        SciPy holds every segment and its FFT at once, about ten times the input for a
+        long recording. For the mean, call it on runs of whole segments (overlapping by
+        ``noverlap`` so the segments are the same) and weight each run by its segment
+        count. The median of the runs is not the median of all segments, so it keeps one
+        call.
+        """
+        n_samples = shape[-1]
         n_segments = (n_samples - self.win_length) // self.hop_length + 1 if n_samples >= self.win_length else 0
-        lanes = max(1, int(np.prod(x.shape[:-1])))
+        lanes = max(1, int(np.prod(shape[:-1])))
         segments_per_run = max(1, _WELCH_RUN_ELEMENTS // (lanes * self.n_fft))
-        if self.average != "mean" or n_segments <= segments_per_run:
-            result = welch_power(x)
-        else:
-            weighted_sum: NDArrayReal | None = None
-            for first in range(0, n_segments, segments_per_run):
-                count = min(segments_per_run, n_segments - first)
-                start = first * self.hop_length
-                stop = start + (count - 1) * self.hop_length + self.win_length
-                power = welch_power(x[..., start:stop])
-                # Scale by a scalar of the spectrum's dtype: NumPy 1.x promotes float32 by a
-                # Python int above 65535 to float64.
-                run = power * power.dtype.type(count)
-                weighted_sum = run if weighted_sum is None else weighted_sum + run
-            assert weighted_sum is not None
-            result = weighted_sum / weighted_sum.dtype.type(n_segments)
+        runs = []
+        for first in range(0, n_segments, segments_per_run):
+            count = min(segments_per_run, n_segments - first)
+            start = first * self.hop_length
+            runs.append((count, start, start + (count - 1) * self.hop_length + self.win_length))
+        return runs
 
-        # Convert power spectrum to amplitude spectrum for consistency with FFT/STFT.
+    def _mean_power(self, runs: list[tuple[int, int, int]], samples: Iterable[NDArrayReal]) -> NDArrayReal:
+        """Return the mean power spectrum of all segments from the samples of each run."""
+        weighted_sum: NDArrayReal | None = None
+        for (count, _, _), run_samples in zip(runs, samples, strict=True):
+            power = self._power(run_samples)
+            if len(runs) == 1:
+                return power
+            # Scale by a scalar of the spectrum's dtype: NumPy 1.x promotes float32 by a
+            # Python int above 65535 to float64.
+            run = power * power.dtype.type(count)
+            weighted_sum = run if weighted_sum is None else weighted_sum + run
+        assert weighted_sum is not None
+        mean: NDArrayReal = weighted_sum / weighted_sum.dtype.type(sum(count for count, _, _ in runs))
+        return mean
+
+    def _peak_amplitude(self, power: NDArrayReal) -> NDArrayReal:
+        """Convert a power spectrum to an amplitude spectrum for consistency with FFT/STFT."""
         # scipy.signal.welch with scaling='spectrum' returns a one-sided power spectrum
         # where for a sine wave with amplitude A:
         #   - DC component (f=0): P = A^2 (no factor of 2 since DC is not mirrored)
@@ -1159,9 +1185,8 @@ class Welch(AudioOperation[NDArrayReal, NDArrayReal]):
         # To recover amplitude A:
         #   - DC: A = sqrt(P)
         #   - AC: A = sqrt(2*P) = sqrt(2) * sqrt(P)
-        result = np.sqrt(result)
+        result: NDArrayReal = np.sqrt(power)
         result[_rfft_positive_frequency_bins(result.ndim, n_fft=self.n_fft, axis=-1)] *= np.sqrt(2)
-
         return result
 
 

@@ -15,7 +15,10 @@ from dask.array.core import Array as DaArray
 from dask.array.core import concatenate
 
 from wandas.pipeline.decorators import OperationCapture, recipe_operation
+from wandas.processing._blocks import SampleBlocks, is_long, rms_of_blocks
+from wandas.processing.base import AudioOperation
 from wandas.processing.calibration import _derive_absolute_calibration_factors
+from wandas.processing.filters import AWeighting
 from wandas.processing.semantic import InputBinding, independent_semantic_lineage, thaw_params
 from wandas.processing.trigger import TriggerSlope, find_level_crossings
 from wandas.utils.dask_helpers import da_from_array as _da_from_array
@@ -33,7 +36,7 @@ from ..io.readers import (
     get_file_reader,
     source_text,
 )
-from ._file_read import FileRead, decodes_ranges_exactly
+from ._file_read import CalibratedBlocks, FileRead, WeightedBlocks, decodes_ranges_exactly
 from .mixins import ChannelProcessingMixin, ChannelTransformMixin
 
 if TYPE_CHECKING:
@@ -408,6 +411,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
     # The file read that produced the array of this name, until the samples are processed.
     # It only lets a time selection decode less; the values never depend on it.
     _pending_read: tuple[str, FileRead] | None = None
+    # The same for samples that are a file read after a filter that can run block by block.
+    _pending_blocks: tuple[str, SampleBlocks] | None = None
 
     def __init__(
         self,
@@ -479,9 +484,40 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
 
     def _carry_state_to(self, derived: BaseFrame[Any]) -> None:
         """Keep the pending read while the derived Frame has the same samples."""
-        read = self._pending_read
-        if isinstance(derived, ChannelFrame) and read is not None and read[0] == derived._data.name:
+        if not isinstance(derived, ChannelFrame):
+            return
+        read, blocks = self._pending_read, self._pending_blocks
+        if read is not None and read[0] == derived._data.name:
             derived._pending_read = read
+        if blocks is not None and blocks[0] == derived._data.name:
+            derived._pending_blocks = blocks
+
+    def _raw_blocks(self) -> SampleBlocks | None:
+        """Return the uncalibrated samples in blocks, or None when they do not come straight from a file."""
+        if self._pending_blocks is not None and self._pending_blocks[0] == self._data.name:
+            return self._pending_blocks[1]
+        return self._current_read()
+
+    def _calibrated_blocks(self) -> SampleBlocks | None:
+        """Return the samples of ``_effective_data`` in blocks, or None."""
+        source = self._raw_blocks()
+        factors = tuple(channel.calibration.factor for channel in self.channels)
+        if source is None or all(factor == 1.0 for factor in factors):
+            return source
+        return CalibratedBlocks(source, factors)
+
+    def _reduce(self, operation: AudioOperation[Any, Any]) -> DaArray:
+        """Apply a reduction over time, reading a long file block by block when the operation can."""
+        source = self._calibrated_blocks()
+        if source is not None and is_long(source) and operation._takes_blocks(source.shape):
+            return operation.process_blocks(source)
+        return operation.process(self._effective_data)
+
+    def _keep_blocks_weighted(self, weighted: BaseFrame[Any], operation: AWeighting) -> None:
+        """Let ``weighted``, this Frame after ``operation``, still be read block by block."""
+        source = self._calibrated_blocks()
+        if source is not None and isinstance(weighted, ChannelFrame):
+            weighted._pending_blocks = (weighted._data.name, WeightedBlocks(source, operation))
 
     def _select_channels(self: CF, indices: list[int], lineage: Any) -> CF:
         """Select channels, so that a later time selection still decodes only its range."""
@@ -489,6 +525,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
         read = self._current_read()
         if read is not None:
             result._pending_read = (result._data.name, read.select(indices))
+        elif (blocks := self._raw_blocks()) is not None:
+            result._pending_blocks = (result._data.name, blocks.select(indices))
         return result
 
     def _select_data(self, indices: list[int], axis_selectors: tuple[slice, ...]) -> DaArray:
@@ -810,6 +848,10 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
 
         where ``x[i]`` is the sample array for channel ``i``.
 
+        When the samples come straight from a long WAV, AIFF or FLAC file, also
+        after :meth:`a_weighting`, they are read block by block, so peak memory
+        does not grow with the length.
+
         Returns:
             NDArrayReal of shape ``(n_channels,)`` containing the RMS value
                 for each channel in its calibrated linear unit.
@@ -825,6 +867,9 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
         # Compute RMS per channel.  axis=1 is the sample axis for data of
         # shape (channels, samples).  .compute() materialises the Dask graph
         # and np.array() ensures the result is a concrete NumPy ndarray.
+        source = self._calibrated_blocks()
+        if source is not None and is_long(source):
+            return rms_of_blocks(source)
         data = self._float_data
         rms_values = da.sqrt((data**2).mean(axis=1))
         return np.array(rms_values.compute())
@@ -948,6 +993,8 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
         reference gives dB SPL (``leq("A")`` is L_Aeq) and an uncalibrated
         channel gives dB re 1 input unit.
 
+        Like :attr:`rms`, a long file is read block by block.
+
         Args:
             freq_weighting: ``"A"``, ``"C"``, or flat ``"Z"`` (default).
                 ``None`` is treated as ``"Z"``.
@@ -965,15 +1012,24 @@ class ChannelFrame(BaseFrame[NDArrayReal], ChannelProcessingMixin, ChannelTransf
             >>> laeq = cf.leq("A")
         """
         from wandas.core.metadata import _require_amplitude_channels
-        from wandas.processing.temporal import equivalent_level_db, log10_weighted_rms, normalize_freq_weighting
+        from wandas.processing.temporal import (
+            equivalent_level_db,
+            log10_weighted_rms,
+            log10_weighted_rms_of_blocks,
+            normalize_freq_weighting,
+        )
 
         _require_amplitude_channels(self.channels, "leq")
         curve = normalize_freq_weighting(freq_weighting)
         # Reduce the raw samples and apply calibration in the log domain, so
         # neither squaring nor the calibration factor can overflow.
-        log10_rms = da.map_blocks(
-            log10_weighted_rms, self._data, self.sampling_rate, curve, drop_axis=1, dtype=np.float64
-        ).compute()
+        source = self._raw_blocks()
+        if source is not None and is_long(source):
+            log10_rms = log10_weighted_rms_of_blocks(source, self.sampling_rate, curve)
+        else:
+            log10_rms = da.map_blocks(
+                log10_weighted_rms, self._data, self.sampling_rate, curve, drop_axis=1, dtype=np.float64
+            ).compute()
         return equivalent_level_db(
             np.asarray(log10_rms),
             np.array([channel.calibration.factor for channel in self.channels], dtype=np.float64),

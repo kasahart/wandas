@@ -5,7 +5,7 @@ import logging
 from collections import defaultdict
 from collections.abc import Callable, Iterator, Mapping, MutableMapping
 from dataclasses import dataclass
-from functools import wraps
+from functools import partial, wraps
 from threading import Lock
 from typing import Any, ClassVar, Generic, NoReturn, TypeAlias, TypeVar, cast
 from uuid import uuid4
@@ -16,6 +16,7 @@ from dask.array.core import Array as DaArray
 from dask.base import tokenize
 from dask.delayed import delayed
 
+from wandas.processing._blocks import SampleBlocks
 from wandas.processing.semantic import active_semantic_lineage
 from wandas.utils.types import NDArrayComplex, NDArrayReal
 
@@ -44,9 +45,19 @@ def precision_complex_dtype(input_dtype: np.dtype[Any]) -> np.dtype[Any]:
 def _execute_wandas_operation(operation: "AudioOperation[Any, Any]", *inputs: Any) -> Any:
     """Execute a Wandas operation from a Dask task."""
     result = operation._process(*inputs)
+    return _as_advertised_dtype(operation, result, *(np.asarray(value).dtype for value in inputs))
+
+
+def _execute_wandas_operation_on_blocks(operation: "AudioOperation[Any, Any]", source: SampleBlocks) -> Any:
+    """Execute a Wandas operation from a Dask task that reads its input block by block."""
+    return _as_advertised_dtype(operation, operation._process_blocks(source), source.dtype)
+
+
+def _as_advertised_dtype(operation: "AudioOperation[Any, Any]", result: Any, *input_dtypes: np.dtype[Any]) -> Any:
+    """Return a kernel result in the dtype that the operation advertises, if it keeps the input precision."""
     if operation._keeps_input_precision and isinstance(result, np.ndarray):
         # The kernel may compute in float64 (SciPy, MoSQITo); return the advertised precision.
-        output_dtype = operation.calculate_output_dtype(*(np.asarray(value).dtype for value in inputs))
+        output_dtype = operation.calculate_output_dtype(*input_dtypes)
         if result.dtype != output_dtype:
             if output_dtype.kind not in "fc":
                 # Casting a float kernel result to an integer dtype would truncate it.
@@ -431,6 +442,27 @@ class AudioOperation(Generic[InputArrayType, OutputArrayType]):
             inputs,
             output_shape=output_shape,
             output_dtype=output_dtype,
+        )
+
+    def _takes_blocks(self, input_shape: tuple[int, ...]) -> bool:
+        """Return whether :meth:`_process_blocks` gives the values of :meth:`_process` for this input."""
+        return False
+
+    def _process_blocks(self, source: SampleBlocks) -> OutputArrayType:
+        """Compute the result of :meth:`_process` on the whole recording, reading it block by block."""
+        raise NotImplementedError(f"{type(self).__name__} needs the whole recording at once")
+
+    def process_blocks(self, source: SampleBlocks) -> DaArray:
+        """Execute a reduction lazily on samples that the task reads block by block.
+
+        Only for an operation whose ``_takes_blocks`` accepts ``source.shape``.
+        """
+        self._note_use()
+        return _da_from_delayed(
+            # A partial hides the source from Dask, which would otherwise walk through its fields.
+            delayed(partial(_execute_wandas_operation_on_blocks, self, source), pure=False)(),
+            shape=self.calculate_output_shape(source.shape),
+            dtype=self.calculate_output_dtype(source.dtype),
         )
 
 
