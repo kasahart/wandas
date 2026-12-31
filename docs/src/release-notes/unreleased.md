@@ -19,13 +19,20 @@ Changes after [Wandas 0.18.0](v0.18.0.md).
   読めるファイルで、全チャンネル合計で約100万サンプルを超えるものです。呼び出し方、
   結果のFrame、metadata、Recipeは変わりません。
   [#837](https://github.com/kasahart/wandas/issues/837)
+- `noct_spectrum()` also reads a long file block by block, with one task for each channel
+  (at most eight tasks). [#838](https://github.com/kasahart/wandas/issues/838)
+
+  `noct_spectrum()`も、長いファイルを少しずつ読みながら計算します。チャンネルごとに
+  （最大8つに分けて）並列に計算します。[#838](https://github.com/kasahart/wandas/issues/838)
 
 ## Compatibility / 互換性
 
 | Surface | Class / change | Fallback | Migration | Target | Reason |
 | --- | --- | --- | --- | --- | --- |
 | `rms` and `leq()` of a long file | Stable, numeric change at rounding level | None | None needed; results match the earlier ones within the rounding of the input precision (about 1e-15 relative for float64, 1e-7 for float32). `welch()` and the A-weighted samples are identical | Next release | The energy is added up block by block in float64 [#837](https://github.com/kasahart/wandas/issues/837) |
+| `noct_spectrum()` of a long file | Stable, numeric change at rounding level | None | None needed; float64 levels match the earlier ones within 1e-10 dB. For float32 samples SciPy decimates the lowest bands in float32; the levels match within 0.0001 dB, less than the rounding error they already had | Next release | The band filters run block by block [#838](https://github.com/kasahart/wandas/issues/838) |
 
 | 対象 | 分類・変更 | 代替動作 | 移行方法 | 対象version | 理由 |
 | --- | --- | --- | --- | --- | --- |
 | 長いファイルの`rms`と`leq()` | Stable、丸め程度の数値の変更 | なし | 対応は不要です。以前の値と、入力の精度の丸め誤差（float64で相対1e-15程度、float32で1e-7程度）の範囲で一致します。`welch()`とA特性後の波形は同じ値です | 次のリリース | エネルギーを区間ごとにfloat64で足すため [#837](https://github.com/kasahart/wandas/issues/837) |
+| 長いファイルの`noct_spectrum()` | Stable、丸め程度の数値の変更 | なし | 対応は不要です。float64のレベルは以前の値と1e-10 dB以内で一致します。float32の波形では、SciPyが低い帯域の間引きをfloat32で計算するため、0.0001 dB以内の一致です。これは以前からある丸め誤差より小さい差です | 次のリリース | 帯域フィルタを区間ごとにかけるため [#838](https://github.com/kasahart/wandas/issues/838) |
