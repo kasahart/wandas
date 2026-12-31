@@ -7,7 +7,8 @@ row, so a value outside its tolerance fails CI.
 Expected values must not come from wandas or from a library routine wandas calls.
 Changing an expected value or a tolerance needs the maintainer's approval.
 
-Run ``uv run python scripts/calculation_verification.py`` to print the tables.
+Run ``uv run --python 3.12 --group docs python scripts/calculation_verification.py`` to
+print the tables. The ``docs`` group installs phonometry, the independent LAeq.
 """
 
 from __future__ import annotations
@@ -288,7 +289,7 @@ def a_weighting_groups() -> list[Group]:
             ),
             tuple(
                 _row(
-                    f"Sampling rate / サンプリング周波数 {fs:,} Hz",
+                    f"Largest error at / 最大の誤差 {fs:,} Hz",
                     0.0,
                     _largest_response_error_db(fs),
                     WEIGHTING_LIMIT_DB,
@@ -518,7 +519,7 @@ def fft_groups() -> list[Group]:
             ),
             (
                 _row(
-                    "Noise / 雑音, Hann, all bins / 全ビン", 0.0, float(np.max(np.abs(computed - direct))), ROUNDING, ""
+                    "Largest error over all bins / 全ビンでの最大の誤差", 0.0, float(np.max(np.abs(computed - direct))), ROUNDING, ""
                 ),
             ),
         ),
