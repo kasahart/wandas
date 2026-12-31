@@ -112,6 +112,7 @@ nav:
       - Pipeline Recipes: api/pipeline.md
   - Theory & Architecture:
       - Overview: explanation/index.md
+      - Calculation Verification: explanation/calculation-verification.md
       - Scalability Contract: explanation/scalability-contract.md
       - Spectral Numerical Contracts: explanation/spectral-numerical-contracts.md
   - Release Notes:

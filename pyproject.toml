@@ -94,6 +94,8 @@ docs = [
     "mkdocs-git-revision-date-localized-plugin>=1.4.5",
     "markdown-exec>=1.10.3",
     "marimo>=0.23.3",
+    # Independent LAeq for the calculation verification page (#844). It has no Python 3.11 release.
+    "phonometry>=4.2; python_version >= '3.12'",
 ]
 
 # 開発補助ツール（ローカル開発用）
