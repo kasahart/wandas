@@ -14,6 +14,7 @@ from wandas.frames.channel import ChannelFrame
 from wandas.io.readers import SoundFileReader
 from wandas.pipeline import RecipePlan
 from wandas.processing import _blocks, spectral
+from wandas.processing.filters import LowPassFilter
 
 _SR = 16000
 _BLOCK = 1000
@@ -58,8 +59,10 @@ _REDUCTIONS: list[Any] = [
     pytest.param(lambda f: f.welch(n_fft=512).data, id="welch"),
     pytest.param(lambda f: f.welch(n_fft=512, win_length=400, hop_length=400).data, id="welch-no-overlap"),
     pytest.param(lambda f: f.welch(n_fft=2048, hop_length=100).data, id="welch-window-over-a-block"),
+    pytest.param(lambda f: f.welch(n_fft=8192).data, id="welch-one-run"),
     pytest.param(lambda f: f.rms, id="rms"),
     pytest.param(lambda f: f.a_weighting().rms, id="a-weighted-rms"),
+    pytest.param(lambda f: f.a_weighting().with_label("x").rms, id="a-weighted-then-labelled-rms"),
     pytest.param(lambda f: f.a_weighting()["Aw(ch1)"].rms, id="a-weighted-channel-rms"),
     pytest.param(lambda f: _calibrated(f.a_weighting()).rms, id="a-weighted-then-calibrated-rms"),
     pytest.param(lambda f: f.a_weighting().welch(n_fft=512).data, id="a-weighted-welch"),
@@ -191,3 +194,13 @@ def test_peak_memory_does_not_grow_with_the_length(tmp_path: Path, monkeypatch: 
 
     assert long < 1.2 * short
     assert long < 2**21 * 2 * 8 / 4
+
+
+def test_an_operation_without_a_block_kernel_says_so(tmp_path: Path) -> None:
+    source = wd.read(_write(tmp_path / "long.wav", 10 * _BLOCK))._raw_blocks()
+    assert source is not None
+    operation = LowPassFilter(_SR, 1000)
+
+    assert not operation._takes_blocks(source.shape)
+    with pytest.raises(NotImplementedError, match="LowPassFilter needs the whole recording at once"):
+        operation.process_blocks(source).compute()
