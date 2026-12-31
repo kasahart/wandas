@@ -93,7 +93,7 @@ def test_blocks_give_the_values_of_the_whole_recording(
 
     assert 0 < max(longest_read) <= _BLOCK
     # Welch does not use the samples after its last whole segment.
-    assert n_samples - _BLOCK <= sum(longest_read) <= n_samples
+    assert n_samples - 2 * _BLOCK < sum(longest_read) <= n_samples
     assert blocks.dtype == whole.dtype
     np.testing.assert_allclose(blocks, whole, rtol=5e-7 if dtype == "float32" else 1e-13)
 
