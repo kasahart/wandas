@@ -111,11 +111,18 @@ A version of what is on `main`:
    for levels, and within 1e-9 of the largest value of the channel for the others.
    Never edit or replace saved results to make it pass. If a change is meant to reach
    saved Recipes, record it and ask the maintainer first.
+   Keep a saved release for at least 12 months after it was published: the
+   [compatibility policy](explanation/public-api-stability.md) promises that long for
+   what these tests replay. When a route is added to the script, or saved releases are
+   removed, update the table there.
    `tests/pipeline/test_released_recipes.py`が今のコードでやり直します。最新のrelease noteの
    1つ前の版以降が1つも保存されていないときも失敗します。「読めること」と「同じ値になること」は別々に試験します。
    許容差は、レベルが1e-6 dB、ほかはチャンネルの最大値の1e-9倍です。試験を通すために、
    保存した結果を書き換えたり置き換えたりしてはいけません。保存済みのRecipeの結果を変えたい
    ときは、記録したうえで、先にメンテナーに確認してください。
+   保存した版は、公開から少なくとも12か月は残します。[互換性方針](explanation/public-api-stability.md)が、
+   この試験でやり直す範囲にその期間を約束しているためです。スクリプトに処理を足したときと、保存した版を
+   外したときは、方針の表も直してください。
 
 An urgent fix of a published version, while `main` has changes that are not ready:
 fix it on `main`, make `release/vX.Y.Z` from the tag of the published version, and

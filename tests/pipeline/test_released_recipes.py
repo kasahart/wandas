@@ -19,6 +19,7 @@ from wandas.pipeline import RecipePlan
 
 ROOT = Path(__file__).resolve().parents[2]
 DOC = "docs/src/contributing.md"
+POLICY = "docs/src/explanation/public-api-stability.md"
 
 # Largest accepted difference. The recorded numbers come from other NumPy and SciPy builds, so the last digits differ.
 DB_TOLERANCE = 1e-6  # dB, for results that are levels
@@ -90,6 +91,21 @@ def test_released_recipe_gives_the_same_frame_type_and_units(path: Path) -> None
     _, expected = _recorded(path)
     _, state = _replay(path)
     assert {name: state[name] for name in expected} == expected, _fix(path)
+
+
+def test_the_policy_promises_what_is_replayed() -> None:
+    """The 12-month promise lists each saved route, from the first release it was saved with."""
+    rows = re.findall(r"^\| `(\w+)` \|.*\| (\d+\.\d+\.\d+) or later", (ROOT / POLICY).read_text(encoding="utf-8"), re.M)
+    promised = {route: _version(release) for route, release in rows}
+    replayed: dict[str, tuple[int, ...]] = {}
+    for path in RELEASED.glob("v*/*.recipe.json"):
+        route, release = path.name.removesuffix(".recipe.json"), _version(path.parent.name)
+        replayed[route] = min(release, replayed.get(route, release))
+    assert promised == replayed, (
+        f"The policy promises {promised}, but the saved Recipes cover {replayed}.\n"
+        f"Rule: the 12-month promise covers exactly what the tests replay (see {POLICY}).\n"
+        f"Fix: update the table in {POLICY}, or restore the saved release if its 12 months are not over (see {DOC})."
+    )
 
 
 def test_the_recipes_of_the_last_published_release_are_saved() -> None:

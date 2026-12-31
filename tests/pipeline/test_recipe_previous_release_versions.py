@@ -146,6 +146,7 @@ def test_versions_written_by_the_previous_release_stay_registered(operation_id: 
             f"{RULE}.\n"
             f"Fix: restore the @recipe_operation({operation_id!r}, version={version}) replay declaration "
             "(keep it under a private method name when a newer version is written). It may be dropped once "
-            "CATALOG_RELEASE moves past a release that writes it; record the removal in that release's notes."
+            "CATALOG_RELEASE moves past a release that writes it and no Recipe in tests/pipeline/released_recipes "
+            "uses it (those are promised for 12 months); record the removal in that release's notes."
         )
     assert (operation.operation_id, operation.version) == (operation_id, version)

@@ -101,6 +101,12 @@ JSON or storage layer. Saving does not overwrite an existing artifact unless
 that is requested explicitly. The format-specific schema and API errors are in
 the [Pipeline API Reference](../api/pipeline.md).
 
+How long later releases load a saved Recipe and give the same value is in the
+[compatibility policy](../explanation/public-api-stability.md#saved-recipes-recipe).
+
+保存したRecipeを、後の版でいつまで読めて、いつまで同じ値になるかは、
+[互換性方針](../explanation/public-api-stability.md#saved-recipes-recipe)にあります。
+
 ## Apply a saved Recipe to many recordings
 
 `apply_files` reads each recording, applies a one-input plan, and saves each
