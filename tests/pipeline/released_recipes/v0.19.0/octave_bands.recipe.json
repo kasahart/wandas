@@ -1,0 +1,100 @@
+{
+  "schema": "wandas.recipe",
+  "version": 3,
+  "inputs": [
+    {
+      "id": "input-0",
+      "name": "signal",
+      "kind": "frame"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "node-0",
+      "operation": "wandas.channel.with_calibration",
+      "version": 1,
+      "inputs": [
+        "input-0"
+      ],
+      "params": {
+        "$type": "map",
+        "entries": [
+          [
+            "calibrations",
+            {
+              "$type": "map",
+              "entries": [
+                [
+                  "c0",
+                  {
+                    "$type": "map",
+                    "entries": [
+                      [
+                        "factor",
+                        2.5
+                      ],
+                      [
+                        "ref",
+                        2e-05
+                      ],
+                      [
+                        "unit",
+                        "Pa"
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "c1",
+                  {
+                    "$type": "map",
+                    "entries": [
+                      [
+                        "factor",
+                        9.8
+                      ],
+                      [
+                        "ref",
+                        1e-06
+                      ],
+                      [
+                        "unit",
+                        "m/s^2"
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "node-1",
+      "operation": "wandas.audio.noct_spectrum",
+      "version": 1,
+      "inputs": [
+        "node-0"
+      ],
+      "params": {
+        "$type": "map",
+        "entries": [
+          [
+            "fmax",
+            2500
+          ],
+          [
+            "fmin",
+            100
+          ],
+          [
+            "n",
+            3
+          ]
+        ]
+      }
+    }
+  ],
+  "output": "node-1"
+}

@@ -96,6 +96,26 @@ A version of what is on `main`:
    使いません。できたtagがPyPIへ公開するので、試しに打ってはいけません。
 5. When `Deploy on Tag` is green, delete the branch. The tag keeps the commit.
    `Deploy on Tag`が緑になったらブランチを消します。コミットはtagに残ります。
+6. In a pull request into `main`, save the Recipes that the version writes and the
+   results it gives, from the package on PyPI:
+   公開した版が書くRecipeと、その版の計算結果を、PyPIのpackageから保存し、`main`への
+   PRに入れます:
+
+   ```bash
+   uv run python scripts/add_released_recipes.py X.Y.Z
+   ```
+
+   `tests/pipeline/test_released_recipes.py` replays them with the current code, and
+   fails when neither the version before the newest release note nor a later one is
+   saved. It tests separately that a Recipe loads and that it gives the same values: within 1e-6 dB
+   for levels, and within 1e-9 of the largest value of the channel for the others.
+   Never edit or replace saved results to make it pass. If a change is meant to reach
+   saved Recipes, record it and ask the maintainer first.
+   `tests/pipeline/test_released_recipes.py`が今のコードでやり直します。最新のrelease noteの
+   1つ前の版以降が1つも保存されていないときも失敗します。「読めること」と「同じ値になること」は別々に試験します。
+   許容差は、レベルが1e-6 dB、ほかはチャンネルの最大値の1e-9倍です。試験を通すために、
+   保存した結果を書き換えたり置き換えたりしてはいけません。保存済みのRecipeの結果を変えたい
+   ときは、記録したうえで、先にメンテナーに確認してください。
 
 An urgent fix of a published version, while `main` has changes that are not ready:
 fix it on `main`, make `release/vX.Y.Z` from the tag of the published version, and

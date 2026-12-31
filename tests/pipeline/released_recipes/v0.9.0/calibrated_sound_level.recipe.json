@@ -1,0 +1,116 @@
+{
+  "schema": "wandas.recipe",
+  "version": 2,
+  "inputs": [
+    {
+      "id": "input-0",
+      "name": "signal",
+      "kind": "frame"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "node-0",
+      "operation": "wandas.channel.with_calibration",
+      "version": 1,
+      "inputs": [
+        "input-0"
+      ],
+      "params": {
+        "$type": "map",
+        "entries": [
+          [
+            "calibrations",
+            {
+              "$type": "map",
+              "entries": [
+                [
+                  "c0",
+                  {
+                    "$type": "map",
+                    "entries": [
+                      [
+                        "factor",
+                        {
+                          "$type": "number",
+                          "kind": "python-float",
+                          "data": "4004000000000000"
+                        }
+                      ],
+                      [
+                        "ref",
+                        {
+                          "$type": "number",
+                          "kind": "python-float",
+                          "data": "3ef4f8b588e368f1"
+                        }
+                      ],
+                      [
+                        "unit",
+                        "Pa"
+                      ]
+                    ]
+                  }
+                ],
+                [
+                  "c1",
+                  {
+                    "$type": "map",
+                    "entries": [
+                      [
+                        "factor",
+                        {
+                          "$type": "number",
+                          "kind": "python-float",
+                          "data": "402399999999999a"
+                        }
+                      ],
+                      [
+                        "ref",
+                        {
+                          "$type": "number",
+                          "kind": "python-float",
+                          "data": "3eb0c6f7a0b5ed8d"
+                        }
+                      ],
+                      [
+                        "unit",
+                        "m/s^2"
+                      ]
+                    ]
+                  }
+                ]
+              ]
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": "node-1",
+      "operation": "wandas.audio.sound_level",
+      "version": 2,
+      "inputs": [
+        "node-0"
+      ],
+      "params": {
+        "$type": "map",
+        "entries": [
+          [
+            "dB",
+            true
+          ],
+          [
+            "freq_weighting",
+            "A"
+          ],
+          [
+            "time_weighting",
+            "Fast"
+          ]
+        ]
+      }
+    }
+  ],
+  "output": "node-1"
+}

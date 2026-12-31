@@ -1,0 +1,91 @@
+{
+  "written_with": {
+    "wandas": "0.19.0",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "mosqito": "1.2.1",
+    "python": "3.12.3"
+  },
+  "results": {
+    "calibrated_sound_level": {
+      "frame": "ChannelFrame",
+      "sampling_rate": 8000.0,
+      "units": [
+        "dB SPL re 2e-05 Pa",
+        "dB re 1e-06 m/s^2"
+      ],
+      "refs": [
+        1.0,
+        1.0
+      ],
+      "levels": [
+        "none",
+        "none"
+      ]
+    },
+    "calibrated_rms_trend": {
+      "frame": "ChannelFrame",
+      "sampling_rate": 62.5,
+      "units": [
+        "dB SPL re 2e-05 Pa",
+        "dB re 1e-06 m/s^2"
+      ],
+      "refs": [
+        1.0,
+        1.0
+      ],
+      "levels": [
+        "none",
+        "none"
+      ]
+    },
+    "filtered_spectrum": {
+      "frame": "SpectralFrame",
+      "sampling_rate": 8000.0,
+      "units": [
+        "Pa",
+        "m/s^2"
+      ],
+      "refs": [
+        2e-05,
+        1e-06
+      ],
+      "levels": [
+        "amplitude",
+        "amplitude"
+      ]
+    },
+    "averaged_spectrum": {
+      "frame": "SpectralFrame",
+      "sampling_rate": 8000.0,
+      "units": [
+        "Pa",
+        "m/s^2"
+      ],
+      "refs": [
+        2e-05,
+        1e-06
+      ],
+      "levels": [
+        "amplitude",
+        "amplitude"
+      ]
+    },
+    "octave_bands": {
+      "frame": "NOctFrame",
+      "sampling_rate": 8000.0,
+      "units": [
+        "Pa",
+        "m/s^2"
+      ],
+      "refs": [
+        2e-05,
+        1e-06
+      ],
+      "levels": [
+        "amplitude",
+        "amplitude"
+      ]
+    }
+  }
+}
