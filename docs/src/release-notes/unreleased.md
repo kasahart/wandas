@@ -10,13 +10,14 @@ Changes after [Wandas 0.18.0](v0.18.0.md).
   block when it comes straight from a file, also after `a_weighting()`. The memory they
   need no longer grows with the length. This applies to files that decode exactly from any
   sample, such as WAV, AIFF and FLAC, longer than about one million samples over all
-  channels. Nothing changes in how they are called, and the result Frame, its metadata and
+  channels (with more than 64 channels, longer than 16,384 samples each). Nothing changes in how they are called, and the result Frame, its metadata and
   its Recipe are the same. [#837](https://github.com/kasahart/wandas/issues/837)
 
   ファイルから直接読んだ長い録音では、`welch()`（`average="mean"`）、`rms`、`leq()`が、
   少しずつ読みながら計算します。`a_weighting()`の後でも同じです。必要なメモリが録音の長さに
   比例して増えなくなりました。対象は、WAV、AIFF、FLACなど、どのサンプルからでも正確に
-  読めるファイルで、全チャンネル合計で約100万サンプルを超えるものです。呼び出し方、
+  読めるファイルで、全チャンネル合計で約100万サンプルを超えるもの
+  （64チャンネルより多いときは、1チャンネルが16,384サンプルを超えるもの）です。呼び出し方、
   結果のFrame、metadata、Recipeは変わりません。
   [#837](https://github.com/kasahart/wandas/issues/837)
 - `noct_spectrum()` also reads a long file block by block, with one task for each channel
