@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import re
 from pathlib import Path
@@ -14,7 +15,7 @@ from typing import Any
 import numpy as np
 import pytest
 
-from scripts.add_released_recipes import RELEASED, describe_result, read_input
+from scripts.add_released_recipes import RELEASED, ROUTES, describe_result, read_input
 from wandas.pipeline import RecipePlan
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -105,6 +106,19 @@ def test_the_policy_promises_what_is_replayed() -> None:
         f"The policy promises {promised}, but the saved Recipes cover {replayed}.\n"
         f"Rule: the 12-month promise covers exactly what the tests replay (see {POLICY}).\n"
         f"Fix: update the table in {POLICY}, or restore the saved release if its 12 months are not over (see {DOC})."
+    )
+
+
+@pytest.mark.parametrize("route", ROUTES)
+def test_the_policy_shows_the_replayed_settings(route: str) -> None:
+    row = re.search(rf"^\| `{route}` \| (.*?) \|", (ROOT / POLICY).read_text(encoding="utf-8"), re.M)
+    source = inspect.getsource(ROUTES[route]).split("_calibrated(x)", 1)[1]
+    replayed = re.findall(r"\.(\w+\([^()]*\))", source)
+    promised = re.findall(r"`([^`]+)`", row[1]) if row else []
+    assert promised == replayed, (
+        f"The policy promises {route} as {promised}, but the tests replay {replayed}.\n"
+        f"Rule: the 12-month promise covers exactly what the tests replay (see {POLICY}).\n"
+        f"Fix: update the table in {POLICY} to match ROUTES in scripts/add_released_recipes.py."
     )
 
 

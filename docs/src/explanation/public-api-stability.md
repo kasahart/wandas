@@ -53,12 +53,15 @@ PyPI. They cover the processing below, with these settings and in this order, be
 that is what [the tests](https://github.com/kasahart/wandas/blob/main/tests/pipeline/test_released_recipes.py)
 replay from Recipes that released versions saved. The same operations with other
 settings usually replay as well, but no test compares them with the earlier release.
+The tests calibrate one channel with `ChannelCalibration(2.5, unit="Pa")` and the other
+with `ChannelCalibration(9.8, unit="m/s^2", ref=1e-6)`.
 
 12か月は、Recipeを書いた版がPyPIで公開された日から数えます。対象は、下の表の処理を、この設定と
 順番で使ったRecipeです。公開済みの版が保存したRecipeを
 [試験](https://github.com/kasahart/wandas/blob/main/tests/pipeline/test_released_recipes.py)で
 やり直しているのが、この範囲だからです。同じ操作を別の設定で使ったRecipeも、たいていはやり直せますが、
-前の版の値と比べる試験はありません。
+前の版の値と比べる試験はありません。試験の校正は、1つのチャンネルが
+`ChannelCalibration(2.5, unit="Pa")`、もう1つが`ChannelCalibration(9.8, unit="m/s^2", ref=1e-6)`です。
 
 | Name in the tests / 試験での名前 | Processing after `with_calibration()` / `with_calibration()`の後の処理 | Written by / 書いた版 |
 | --- | --- | --- |
