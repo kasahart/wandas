@@ -16,6 +16,8 @@ library, understand its contracts, and contribute to it.
 - **Complete a task:** start with a [How-to guide](how-to/cepstral-analysis.md).
 - **Check an API contract:** open the [API Reference](api/index.md), generated
   from Python docstrings.
+- **Decide whether to trust a number:** see the
+  [Calculation Verification](explanation/calculation-verification.md) tables.
 - **Understand a design or guarantee:** read the [Explanation](explanation/index.md).
 - **Help build Wandas:** use the [Contributor Guide](contributing.md).
 - **Use a browser environment:** see the [Pyodide browser guide](how-to/pyodide-browser.md).

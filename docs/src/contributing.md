@@ -424,6 +424,14 @@ Other technical pages may be English-only; do not duplicate API contracts there.
   が実行します。実行できないブロックは理由とともにそのテストに列挙します。
 - `docs/src/explanation/` owns cross-API concepts, reasons, guarantees, and
   constraints. `docs/src/explanation/` は API 横断の概念、理由、保証、制約を扱います。
+  `scripts/calculation_verification.py` computes the tables of its Calculation
+  Verification page while the site is built, and
+  `tests/docs/test_calculation_verification.py` checks every row. The
+  comparison with phonometry needs the `docs` group and Python 3.12 or later.
+  Calculation Verification ページの表は、サイトの組み立て時に
+  `scripts/calculation_verification.py` が計算し、
+  `tests/docs/test_calculation_verification.py` がすべての行を確かめます。
+  phonometry との比較には、`docs` グループと Python 3.12 以上が必要です。
 - `docs/src/api/` contains only a short module overview and a mkdocstrings
   directive. API-specific contracts stay in Google-style Python docstrings.
   `docs/src/api/` は短い概要と mkdocstrings directive のみを持ちます。

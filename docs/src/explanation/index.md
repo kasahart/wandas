@@ -5,6 +5,8 @@ are not a second API reference or a catalog of every implementation detail.
 
 ## Concepts and guarantees
 
+- [Calculation Verification](calculation-verification.md) compares calibration,
+  A-weighting, LAeq, and FFT amplitude with values that do not come from wandas.
 - [Scalability Contract](scalability-contract.md) describes the supported flow
   for bounded recordings, lazy graphs, and materialization boundaries.
 - [Spectral Numerical Contracts](spectral-numerical-contracts.md) compares
