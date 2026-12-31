@@ -9,6 +9,7 @@ import numpy as np
 import scipy
 from numpy.lib.stride_tricks import sliding_window_view
 
+from wandas.processing._blocks import SampleBlocks, iter_blocks
 from wandas.processing.base import (
     AudioOperation,
     ChannelIndependentAudioOperation,
@@ -1057,6 +1058,35 @@ def log10_weighted_rms(x: NDArrayReal, sampling_rate: float, freq_weighting: str
         scaled = np.asarray(frequency_weight(scaled, sampling_rate, curve=freq_weighting), dtype=np.float64)
     with np.errstate(divide="ignore"):
         result: NDArrayReal = np.log10(safe_peak[..., 0]) + 0.5 * np.log10(np.mean(scaled * scaled, axis=-1))
+    return result
+
+
+def log10_weighted_rms_of_blocks(source: SampleBlocks, sampling_rate: float, freq_weighting: str) -> NDArrayReal:
+    """Return :func:`log10_weighted_rms` of the whole recording, read block by block.
+
+    The samples are divided by the largest peak so far. When a block raises it, the
+    filter state and the energy so far are brought to the new scale, so the last
+    scale is the peak of the whole recording.
+    """
+    n_channels, n_samples = source.shape
+    sos = None if freq_weighting == "Z" else _weighting_sos(sampling_rate, freq_weighting)
+    state = np.zeros((0 if sos is None else sos.shape[0], n_channels, 2))
+    peak = np.zeros(n_channels)
+    energy = np.zeros(n_channels)
+    for block in iter_blocks(source):
+        values = np.asarray(block, dtype=np.float64)
+        new_peak = np.maximum(peak, np.max(np.abs(values), axis=-1))
+        safe_peak = np.where(new_peak > 0, new_peak, 1.0)
+        ratio = np.where(new_peak > 0, peak / safe_peak, 1.0)
+        state *= ratio[:, np.newaxis]
+        energy *= ratio**2
+        peak = new_peak
+        scaled = values / safe_peak[:, np.newaxis]
+        if sos is not None:
+            scaled, state = scipy.signal.sosfilt(sos, scaled, zi=state)
+        energy += np.sum(scaled * scaled, axis=-1)
+    with np.errstate(divide="ignore"):
+        result: NDArrayReal = np.log10(np.where(peak > 0, peak, 1.0)) + 0.5 * np.log10(energy / n_samples)
     return result
 
 

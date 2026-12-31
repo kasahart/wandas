@@ -226,6 +226,17 @@ metadata, lineage, Recipe behavior, and lazy boundary. Use focused numerical
 evidence at representative channel counts and parameter boundaries; task counts,
 timing, RSS, and worker topology are implementation evidence, not public promises.
 
+An operation that reduces the time axis can also read a long file block by block. Override
+`_takes_blocks()` and `_process_blocks()` when the blocks give the values of `_process()` on
+the whole recording, and call it from the Frame method through `ChannelFrame._reduce()`.
+Averages add up, and a filter that runs once from start to end carries its state
+(`sosfilt_blocks()` in `wandas/processing/_blocks.py`). Test it against `frame.cache()`, as
+`tests/frames/test_block_reductions.py` does.
+時間軸を集約するoperationは、長いファイルを少しずつ読んで計算することもできます。区間ごとの計算が、
+録音全体での`_process()`と同じ値になる場合だけ、`_takes_blocks()`と`_process_blocks()`を上書きし、
+Frameメソッドから`ChannelFrame._reduce()`で呼びます。平均は足し合わせ、先頭から1回だけかける
+フィルタは状態を次の区間へ引き継ぎます。`frame.cache()`の結果と比べるtestを追加します。
+
 Never retain a user-supplied mutable list, mapping, or NumPy array on a separate
 public attribute that must stay synchronized with the base configuration. Read it
 through `_config_value()` or `_config_snapshot()`.

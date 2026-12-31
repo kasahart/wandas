@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Iterable, Iterator
 from typing import Any
 
 import numpy as np
@@ -6,13 +7,14 @@ import scipy
 import scipy.integrate
 from numpy.typing import ArrayLike
 
+from wandas.processing._blocks import sosfilt_blocks
 from wandas.processing.base import (
     AudioOperation,
     ChannelIndependentAudioOperation,
     _register_module_operations,
     precision_real_dtype,
 )
-from wandas.processing.weighting import A_weight, _apply_weighting
+from wandas.processing.weighting import A_weight, _apply_weighting, _weighting_sos
 from wandas.utils.types import NDArrayReal
 
 logger = logging.getLogger(__name__)
@@ -344,6 +346,10 @@ class AWeighting(ChannelIndependentAudioOperation[NDArrayReal, NDArrayReal]):
 
         logger.debug(f"A-weighting applied, returning result with shape: {result.shape}")
         return np.array(result)
+
+    def filter_blocks(self, blocks: Iterable[NDArrayReal]) -> Iterator[NDArrayReal]:
+        """Return the samples that :meth:`process` gives for the whole recording, block by block."""
+        return sosfilt_blocks(_weighting_sos(self.sampling_rate, "A"), blocks)
 
 
 class _RecipeAWeightingV1(AWeighting):

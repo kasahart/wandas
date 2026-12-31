@@ -401,7 +401,9 @@ class ChannelTransformMixin:
 
         With ``average="mean"``, a long channel is passed to SciPy in runs of
         whole segments and the run means are weighted by their segment counts,
-        so peak memory stays near the input size. ``average="median"`` needs all
+        so peak memory stays near the input size. When the samples come straight
+        from a long WAV, AIFF or FLAC file, they are also read run by run, so peak
+        memory does not grow with the length. ``average="median"`` needs all
         segments at once and uses several times the input size.
 
         Args:
@@ -459,7 +461,7 @@ class ChannelTransformMixin:
         """Build a SpectralFrame for the public or released Recipe operation."""
         from wandas.frames.spectral import SpectralFrame
 
-        spectrum_data = operation.process(self._effective_data)
+        spectrum_data = cast(Any, self)._reduce(operation)
         logger.debug("Created new SpectralFrame with Welch operation added to graph")
         return SpectralFrame(
             data=spectrum_data,

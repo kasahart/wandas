@@ -670,7 +670,10 @@ class ChannelProcessingMixin:
         Returns:
             New ChannelFrame containing the A-weighted signal
         """
+        from wandas.processing.filters import AWeighting
+
         result = self._apply_named_operation("a_weighting")
+        cast(Any, self)._keep_blocks_weighted(result, AWeighting(self.sampling_rate))
         return cast(T_Processing, result)
 
     @recipe_operation("wandas.audio.a_weighting", version=1)
