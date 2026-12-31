@@ -4,8 +4,8 @@ Run after a version is on PyPI::
 
     uv run python scripts/add_released_recipes.py 0.19.0
 
-Each version is installed from PyPI into a temporary environment. This file runs there, and calls
-only public methods, so the Recipes and the numbers are those of that release, not of this checkout.
+Each version is installed from PyPI into a temporary environment. This file runs there with
+the API of that release, so the Recipes and the numbers are those of that release, not of this checkout.
 Results that are already saved are what that release produced; they are never overwritten.
 """
 

@@ -73,7 +73,7 @@ def test_released_recipe_gives_the_same_values(path: Path) -> None:
     arrays, _ = _replay(path)
 
     np.testing.assert_allclose(arrays["axis"], expected["axis"], rtol=1e-12, err_msg=_fix(path))
-    assert arrays["values"].dtype == expected["values"].dtype
+    assert arrays["values"].dtype == expected["values"].dtype, _fix(path)
     assert arrays["values"].shape == expected["values"].shape, _fix(path)
     # Per channel: the two channels have different units and sizes.
     difference = np.abs(arrays["values"] - expected["values"]).max(axis=-1)

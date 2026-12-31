@@ -106,13 +106,13 @@ A version of what is on `main`:
    ```
 
    `tests/pipeline/test_released_recipes.py` replays them with the current code, and
-   fails when the version before the newest release note is missing. It tests
-   separately that a Recipe loads and that it gives the same values: within 1e-6 dB
+   fails when neither the version before the newest release note nor a later one is
+   saved. It tests separately that a Recipe loads and that it gives the same values: within 1e-6 dB
    for levels, and within 1e-9 of the largest value of the channel for the others.
    Never edit or replace saved results to make it pass. If a change is meant to reach
    saved Recipes, record it and ask the maintainer first.
    `tests/pipeline/test_released_recipes.py`が今のコードでやり直します。最新のrelease noteの
-   1つ前の版がないときも失敗します。「読めること」と「同じ値になること」は別々に試験します。
+   1つ前の版以降が1つも保存されていないときも失敗します。「読めること」と「同じ値になること」は別々に試験します。
    許容差は、レベルが1e-6 dB、ほかはチャンネルの最大値の1e-9倍です。試験を通すために、
    保存した結果を書き換えたり置き換えたりしてはいけません。保存済みのRecipeの結果を変えたい
    ときは、記録したうえで、先にメンテナーに確認してください。
