@@ -459,6 +459,7 @@ def fft_groups() -> list[Group]:
     noise = np.random.default_rng(844).normal(size=256)
     direct = np.array(direct_dft_amplitude(noise.tolist()))
     computed = _frame(noise).fft().data
+    largest_error = float(np.max(np.abs(computed - direct)))
     return [
         Group(
             CLOSED_FORM,
@@ -517,11 +518,7 @@ def fft_groups() -> list[Group]:
                 "256 サンプルの雑音を、NumPy も SciPy も使わず、Python の `math` だけで 1 項ずつ足したフーリエ和と"
                 "比べます。値は、129 個のビンでの複素数の差のうち最も大きいものです。許容差は float64 の丸めです。",
             ),
-            (
-                _row(
-                    "Largest error over all bins / 全ビンでの最大の誤差", 0.0, float(np.max(np.abs(computed - direct))), ROUNDING, ""
-                ),
-            ),
+            (_row("Largest error over all bins / 全ビンでの最大の誤差", 0.0, largest_error, ROUNDING, ""),),
         ),
     ]
 
