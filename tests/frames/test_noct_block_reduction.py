@@ -143,3 +143,31 @@ def test_the_block_kernel_is_used(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     monkeypatch.setattr(NOctSpectrum, "_process", fail)
 
     assert np.isfinite(frame.noct_spectrum().data).all()
+
+
+@pytest.mark.parametrize(
+    ("dtype", "sampling_rate", "fmin", "in_blocks"),
+    [
+        ("float32", 48000, 12.5, True),
+        ("float32", 48000, 2, False),
+        ("float32", 192000, 25, False),
+        ("float64", 48000, 2, True),
+        ("float64", 192000, 25, True),
+    ],
+)
+def test_very_low_bands_of_float32_samples_are_computed_at_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, dtype: Any, sampling_rate: int, fmin: float, in_blocks: bool
+) -> None:
+    frame = wd.read(_write(tmp_path / "a.wav", 40 * _BLOCK, sampling_rate), dtype=dtype)
+    whole = frame.cache().noct_spectrum(fmin=fmin, fmax=50).data
+    used: list[bool] = []
+    original = NOctSpectrum._process_blocks
+    monkeypatch.setattr(NOctSpectrum, "_process_blocks", lambda *args: used.append(True) or original(*args))
+
+    result = frame.noct_spectrum(fmin=fmin, fmax=50).data
+
+    assert bool(used) is in_blocks
+    if in_blocks:
+        _assert_same_levels(result, whole, dtype)
+    else:
+        np.testing.assert_array_equal(result, whole)

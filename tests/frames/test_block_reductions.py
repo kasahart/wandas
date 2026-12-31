@@ -201,7 +201,7 @@ def test_an_operation_without_a_block_kernel_says_so(tmp_path: Path) -> None:
     assert source is not None
     operation = LowPassFilter(_SR, 1000)
 
-    assert not operation._takes_blocks(source.shape)
+    assert not operation._takes_blocks(source)
     with pytest.raises(NotImplementedError, match="LowPassFilter needs the whole recording at once"):
         operation.process_blocks(source).compute()
 

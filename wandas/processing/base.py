@@ -444,8 +444,8 @@ class AudioOperation(Generic[InputArrayType, OutputArrayType]):
             output_dtype=output_dtype,
         )
 
-    def _takes_blocks(self, input_shape: tuple[int, ...]) -> bool:
-        """Return whether :meth:`_process_blocks` gives the values of :meth:`_process` for this input."""
+    def _takes_blocks(self, source: SampleBlocks) -> bool:
+        """Return whether :meth:`_process_blocks` gives the values of :meth:`_process` for ``source``."""
         return False
 
     def _process_blocks(self, source: SampleBlocks) -> OutputArrayType:
@@ -455,7 +455,7 @@ class AudioOperation(Generic[InputArrayType, OutputArrayType]):
     def process_blocks(self, source: SampleBlocks) -> DaArray:
         """Execute a reduction lazily on samples that the task reads block by block.
 
-        Only for an operation whose ``_takes_blocks`` accepts ``source.shape``.
+        Only for an operation whose ``_takes_blocks`` accepts ``source``.
         """
         self._note_use()
         return _da_from_delayed(

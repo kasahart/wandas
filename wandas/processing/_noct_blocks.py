@@ -20,6 +20,8 @@ from wandas.utils.types import NDArrayReal
 
 # Share of the state at the start of the backward pass that may be left in a result.
 _SETTLED = 1e-20
+# Up to this factor, float32 levels from blocks and from the whole recording agree within 1e-4 dB.
+_MAX_FLOAT32_FACTOR = 20
 
 
 def _decimation_factor(center: float, sampling_rate: float) -> int:
@@ -43,11 +45,16 @@ def _settling_samples(sos: NDArrayReal) -> int | None:
     return math.ceil(math.log(_SETTLED) / math.log(radius)) if radius < 1 else None
 
 
-def bands_settle(centers: Sequence[float], sampling_rate: float) -> bool:
-    """Return whether every decimation filter forgets its state, also when rounded to float32."""
+def decimates_as_whole(centers: Sequence[float], sampling_rate: float, dtype: np.dtype[Any]) -> bool:
+    """Return whether decimating in blocks gives the levels of decimating the whole recording.
+
+    Float64 samples agree within 1e-10 dB. SciPy decimates float32 samples in float32, where the rounding errors of
+    a backward pass depend on where it started, and they grow with the factor.
+    """
     factors = {_decimation_factor(center, sampling_rate) for center in centers} - {1}
-    dtypes = (np.dtype(np.float32), np.dtype(np.float64))
-    return all(_settling_samples(_anti_alias_sos(factor, dtype)) for factor in factors for dtype in dtypes)
+    if dtype == np.float32 and max(factors, default=1) > _MAX_FLOAT32_FACTOR:
+        return False
+    return all(_settling_samples(_anti_alias_sos(factor, dtype)) for factor in factors)
 
 
 class _Decimator:
