@@ -38,9 +38,6 @@ guardrails. Write every comment in Japanese.
   replaying through a private copy of the old kernel, unless the PR records
   an approved serialized-compatibility exception (a Compatibility row with a
   linked maintainer decision, as in `docs/src/release-notes/template.md`).
-  A released operation version may be removed only when the previous release
-  does not write it and no Recipe in `tests/pipeline/released_recipes` uses
-  it; those are kept for 12 months from their release.
   This also covers changes that reach an operation through the frames it
   receives (for example new state set by `welch` or `get_frame_at` changing
   `ifft`). Do not conclude that no bump is needed without checking: record a
