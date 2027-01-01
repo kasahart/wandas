@@ -177,6 +177,10 @@ if (guideModes.has(mode)) {
 
   pyodide.globals.set("wandas_install_spec", wandasInstallSpec);
   pyodide.globals.set("expected_wandas_version", expectedWandasVersion);
+  pyodide.globals.set("index_wait_seconds", Number(options["index-wait-seconds"] ?? 0));
+  pyodide.runPython(
+    fs.readFileSync(path.join(repositoryRoot, "scripts", "pyodide", "install_when_listed.py"), "utf8"),
+  );
   await pyodide.runPythonAsync(`
 import importlib.metadata
 import json
@@ -184,9 +188,11 @@ from io import BytesIO
 
 import micropip
 
-await micropip.install(
+await install_when_listed(
+    micropip.install,
     wandas_install_spec,
     constraints=json.loads(wandas_locked_constraints_json),
+    wait_seconds=index_wait_seconds,
 )
 
 import matplotlib.pyplot as plt
