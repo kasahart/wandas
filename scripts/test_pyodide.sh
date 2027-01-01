@@ -2,6 +2,9 @@
 set -euo pipefail
 
 PYODIDE_VERSION="314.0.3"
+# PyPI lets its package list be cached for 10 minutes, so a version uploaded a moment
+# ago can be missing from it that long. cd.yml stops the job after 20 minutes.
+INDEX_WAIT_SECONDS=720
 
 test_target="${1:-candidate}"
 published_version=""
@@ -132,7 +135,8 @@ if [[ "${test_target}" == "published" ]]; then
         --runtime-dir "${runtime_dir}" \
         --expected-pyodide-version "${PYODIDE_VERSION}" \
         --wandas-install-spec "wandas==${published_version}" \
-        --expected-wandas-version "${published_version}"
+        --expected-wandas-version "${published_version}" \
+        --index-wait-seconds "${INDEX_WAIT_SECONDS}"
     exit 0
 fi
 
