@@ -2281,10 +2281,14 @@ Wandasは0.xのプロジェクトのため、後方互換性を損なう変更�
 <li>Migration guidance is recorded in the applicable release notes.</li>
 <li>Readers reject unsupported WDF or Recipe schemas explicitly; they do not
   guess, silently upgrade, or reinterpret unknown data.</li>
-<li>A release replays the Recipe operation versions written by the previous
-  release. Older operation versions may be removed; loading a Recipe that uses
-  one fails with an "unregistered operation" error, and the Recipe must be
-  saved again with a supported release.</li>
+<li>Loading a saved Recipe: a release loads the Recipe operation versions written
+  by the previous release. Older operation versions may be removed; loading a
+  Recipe that uses one fails with an "unregistered operation" error, and the
+  Recipe must be saved again with a supported release.</li>
+<li>Values of a saved Recipe: <a href="https://github.com/kasahart/wandas/blob/main/tests/pipeline/test_released_recipes.py">tests</a>
+  replay Recipes saved by released versions and compare the values with those of
+  that release. When a wrong value is corrected, the value changes; the release
+  notes record it, and whether saved Recipes change too.</li>
 <li>Signatures, parameters, returns, exceptions, units, and numerical behavior are
   authoritative in the generated <a href="../../api/">API Reference</a> and its
   Python docstrings.</li>
@@ -2296,7 +2300,9 @@ Wandasは0.xのプロジェクトのため、後方互換性を損なう変更�
 </ul>
 <p>安定した公開APIを変更する場合は、原則としてruntime deprecation warningを出し、
 移行方法をrelease notesに記載します。未対応のWDF／Recipe schemaは推測せず明示的に失敗します。
-Recipeの操作versionは直前のリリースが書いたものまで再生し、それより古いversionは削除する場合があります。
+Recipeの操作versionは直前のリリースが書いたものまで読み込み、それより古いversionは削除する場合があります。
+Recipeの値は、公開済みの版が保存したRecipeをやり直す<a href="https://github.com/kasahart/wandas/blob/main/tests/pipeline/test_released_recipes.py">試験</a>で、その版の値と比べています。
+値の誤りを直すと値は変わります。そのことと、保存済みのRecipeの値も変わるかどうかをrelease notesに記載します。
 API詳細は生成された<a href="../../api/">API Reference</a>とPython docstringを正本とします。</p>
 <ul>
 <li><code>inspect</code> is additive audio-header preflight. It accepts built-in local audio,
@@ -2440,7 +2446,7 @@ API詳細は生成された<a href="../../api/">API Reference</a>とPython docst
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 29, 2026 15:03:49 UTC">December 29, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="January 1, 2027 02:13:54 UTC">January 1, 2027</span>
   </span>
 
     
