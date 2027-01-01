@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: If you use wandas in your work, please cite it as below.
+title: wandas
+type: software
+authors:
+  - alias: kasahart
+version: 0.19.0
+date-released: "2026-12-31"
+license: MIT
+repository-code: https://github.com/kasahart/wandas
+url: https://kasahart.github.io/wandas/

@@ -70,10 +70,10 @@ keep merging into `main` meanwhile; there is no `develop` branch.
 A version of what is on `main`:
 `main`にあるものを版にするとき:
 
-1. Merge a pull request into `main` that sets the version in `pyproject.toml` and
-   `uv.lock` and turns `docs/src/release-notes/unreleased.md` into the notes of
-   the version. Later pull requests write in the emptied `unreleased.md`.
-   `pyproject.toml`と`uv.lock`の版を上げ、`docs/src/release-notes/unreleased.md`を
+1. Merge a pull request into `main` that sets the version in `pyproject.toml`,
+   `uv.lock` and `CITATION.cff` (with its `date-released`) and turns
+   `docs/src/release-notes/unreleased.md` into the notes of the version. Later pull requests write in the emptied `unreleased.md`.
+   `pyproject.toml`、`uv.lock`、`CITATION.cff`の版（`CITATION.cff`は`date-released`も）を上げ、`docs/src/release-notes/unreleased.md`を
    その版のrelease noteにするPRを`main`に合併します。以後のPRは空にした
    `unreleased.md`に書きます。
 2. Make `release/vX.Y.Z` at that merge commit, and run Full Compatibility on it
