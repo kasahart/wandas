@@ -2726,11 +2726,12 @@ keep merging into <code>main</code> meanwhile; there is no <code>develop</code> 
 <p>A version of what is on <code>main</code>:
 <code>main</code>にあるものを版にするとき:</p>
 <ol>
-<li>Merge a pull request into <code>main</code> that sets the version in <code>pyproject.toml</code> and
-   <code>uv.lock</code> and turns <code>docs/src/release-notes/unreleased.md</code> into the notes of
-   the version. Later pull requests write in the emptied <code>unreleased.md</code>.
-   <code>pyproject.toml</code>と<code>uv.lock</code>の版を上げ、<code>docs/src/release-notes/unreleased.md</code>を
-   その版のrelease noteにするPRを<code>main</code>に合併します。以後のPRは空にした
+<li>Merge a pull request into <code>main</code> that sets the version in <code>pyproject.toml</code>,
+   <code>uv.lock</code> and <code>CITATION.cff</code> (with its <code>date-released</code>) and turns
+   <code>docs/src/release-notes/unreleased.md</code> into the notes of the version. Later
+   pull requests write in the emptied <code>unreleased.md</code>.
+   <code>pyproject.toml</code>、<code>uv.lock</code>、<code>CITATION.cff</code>の版（<code>CITATION.cff</code>は<code>date-released</code>も）を上げ、
+   <code>docs/src/release-notes/unreleased.md</code>をその版のrelease noteにするPRを<code>main</code>に合併します。以後のPRは空にした
    <code>unreleased.md</code>に書きます。</li>
 <li>Make <code>release/vX.Y.Z</code> at that merge commit, and run Full Compatibility on it
    (<code>-f ref=release/vX.Y.Z</code>).
@@ -2772,13 +2773,13 @@ keep merging into <code>main</code> meanwhile; there is no <code>develop</code> 
    ときは、記録したうえで、先にメンテナーに確認してください。</p>
 <p>An urgent fix of a published version, while <code>main</code> has changes that are not ready:
 fix it on <code>main</code>, make <code>release/vX.Y.Z</code> from the tag of the published version, and
-bring over the fix, the new version, and its release note in a pull request into
-that branch. Run Full Compatibility on it and continue at step 4. Then bring the
+bring over the fix, the new version (in the files of step 1), and its release note
+in a pull request into that branch. Run Full Compatibility on it and continue at step 4. Then bring the
 release note to <code>main</code>, take its lines out of <code>unreleased.md</code>, and set the version
 there too unless <code>main</code> is already ahead.
 公開済みの版を急いで直すとき（<code>main</code>にまだ出せない変更があるとき）は、<code>main</code>で直し、
 公開済みの版のtagから<code>release/vX.Y.Z</code>を作ります。そのブランチへのPRで、直し、新しい版の
-番号、release noteを入れ、Full Compatibilityを実行して手順4へ進みます。公開したら
+番号（手順1のファイル）、release noteを入れ、Full Compatibilityを実行して手順4へ進みます。公開したら
 release noteを<code>main</code>にも入れ、その行を<code>unreleased.md</code>から外します。版の番号も、<code>main</code>の
 ほうが進んでいなければ合わせます。</p>
 <p><code>Deploy on Tag</code> stops before it builds anything when the tag is not at the tip of
@@ -3109,7 +3110,7 @@ README 日英版、Home、main Tutorial の共通内容は同期します。</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="December 31, 2026 22:58:31 UTC">December 31, 2026</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-date" title="January 1, 2027 06:50:59 UTC">January 1, 2027</span>
   </span>
 
     
