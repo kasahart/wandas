@@ -6,6 +6,13 @@ Changes after [Wandas 0.19.0](v0.19.0.md).
 
 ## Documentation / ドキュメント
 
+- The [compatibility policy](../explanation/public-api-stability.md) describes loading a
+  saved Recipe and the values it gives separately.
+  [#846](https://github.com/kasahart/wandas/issues/846)
+
+  [互換性方針](../explanation/public-api-stability.md)で、保存したRecipeの読み込みと値を分けて
+  説明しました。[#846](https://github.com/kasahart/wandas/issues/846)
+
 - The new [Calculation Verification](../explanation/calculation-verification.md) page
   compares calibration, A-weighting, LAeq and FFT amplitude with values that do not come
   from wandas. The tables are computed when the site is built, and CI fails when a value

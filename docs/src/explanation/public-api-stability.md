@@ -8,10 +8,14 @@ Wandasは0.xのプロジェクトのため、後方互換性を損なう変更�
 - Migration guidance is recorded in the applicable release notes.
 - Readers reject unsupported WDF or Recipe schemas explicitly; they do not
   guess, silently upgrade, or reinterpret unknown data.
-- A release replays the Recipe operation versions written by the previous
-  release. Older operation versions may be removed; loading a Recipe that uses
-  one fails with an "unregistered operation" error, and the Recipe must be
-  saved again with a supported release.
+- Loading a saved Recipe: a release loads the Recipe operation versions written
+  by the previous release. Older operation versions may be removed; loading a
+  Recipe that uses one fails with an "unregistered operation" error, and the
+  Recipe must be saved again with a supported release.
+- Values of a saved Recipe: [tests](https://github.com/kasahart/wandas/blob/main/tests/pipeline/test_released_recipes.py)
+  replay Recipes saved by released versions and compare the values with those of
+  that release. When a wrong value is corrected, the value changes; the release
+  notes record it, and whether saved Recipes change too.
 - Signatures, parameters, returns, exceptions, units, and numerical behavior are
   authoritative in the generated [API Reference](../api/index.md) and its
   Python docstrings.
@@ -23,7 +27,9 @@ Wandasは0.xのプロジェクトのため、後方互換性を損なう変更�
 
 安定した公開APIを変更する場合は、原則としてruntime deprecation warningを出し、
 移行方法をrelease notesに記載します。未対応のWDF／Recipe schemaは推測せず明示的に失敗します。
-Recipeの操作versionは直前のリリースが書いたものまで再生し、それより古いversionは削除する場合があります。
+Recipeの操作versionは直前のリリースが書いたものまで読み込み、それより古いversionは削除する場合があります。
+Recipeの値は、公開済みの版が保存したRecipeをやり直す[試験](https://github.com/kasahart/wandas/blob/main/tests/pipeline/test_released_recipes.py)で、その版の値と比べています。
+値の誤りを直すと値は変わります。そのことと、保存済みのRecipeの値も変わるかどうかをrelease notesに記載します。
 API詳細は生成された[API Reference](../api/index.md)とPython docstringを正本とします。
 
 - `inspect` is additive audio-header preflight. It accepts built-in local audio,
