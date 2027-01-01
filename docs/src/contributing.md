@@ -70,11 +70,12 @@ keep merging into `main` meanwhile; there is no `develop` branch.
 A version of what is on `main`:
 `main`にあるものを版にするとき:
 
-1. Merge a pull request into `main` that sets the version in `pyproject.toml` and
-   `uv.lock` and turns `docs/src/release-notes/unreleased.md` into the notes of
-   the version. Later pull requests write in the emptied `unreleased.md`.
-   `pyproject.toml`と`uv.lock`の版を上げ、`docs/src/release-notes/unreleased.md`を
-   その版のrelease noteにするPRを`main`に合併します。以後のPRは空にした
+1. Merge a pull request into `main` that sets the version in `pyproject.toml`,
+   `uv.lock` and `CITATION.cff` (with its `date-released`) and turns
+   `docs/src/release-notes/unreleased.md` into the notes of the version. Later
+   pull requests write in the emptied `unreleased.md`.
+   `pyproject.toml`、`uv.lock`、`CITATION.cff`の版（`CITATION.cff`は`date-released`も）を上げ、
+   `docs/src/release-notes/unreleased.md`をその版のrelease noteにするPRを`main`に合併します。以後のPRは空にした
    `unreleased.md`に書きます。
 2. Make `release/vX.Y.Z` at that merge commit, and run Full Compatibility on it
    (`-f ref=release/vX.Y.Z`).
@@ -119,13 +120,13 @@ A version of what is on `main`:
 
 An urgent fix of a published version, while `main` has changes that are not ready:
 fix it on `main`, make `release/vX.Y.Z` from the tag of the published version, and
-bring over the fix, the new version, and its release note in a pull request into
-that branch. Run Full Compatibility on it and continue at step 4. Then bring the
+bring over the fix, the new version (in the files of step 1), and its release note
+in a pull request into that branch. Run Full Compatibility on it and continue at step 4. Then bring the
 release note to `main`, take its lines out of `unreleased.md`, and set the version
 there too unless `main` is already ahead.
 公開済みの版を急いで直すとき（`main`にまだ出せない変更があるとき）は、`main`で直し、
 公開済みの版のtagから`release/vX.Y.Z`を作ります。そのブランチへのPRで、直し、新しい版の
-番号、release noteを入れ、Full Compatibilityを実行して手順4へ進みます。公開したら
+番号（手順1のファイル）、release noteを入れ、Full Compatibilityを実行して手順4へ進みます。公開したら
 release noteを`main`にも入れ、その行を`unreleased.md`から外します。版の番号も、`main`の
 ほうが進んでいなければ合わせます。
 
